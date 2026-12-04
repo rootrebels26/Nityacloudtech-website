@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Environment (never commit real values; the template is tracked)
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+# Local schema backups made by scripts/sync_dev_sqlite_schema.py (never commit data)
+*.db.bak*
+
+# Uploads (private user files never enter git)
+uploads/
+
+# Tooling
+.mypy_cache/
+.ruff_cache/

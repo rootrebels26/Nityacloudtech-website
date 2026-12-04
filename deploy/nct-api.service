@@ -1,0 +1,34 @@
+[Unit]
+Description=Nitya CloudTech FastAPI core
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=nct
+Group=nct
+WorkingDirectory=/home/nct/app/backend
+EnvironmentFile=/home/nct/app/backend/.env
+# 2 workers keeps the API inside ~300-350 MB on a 4 GB VPS
+ExecStart=/home/nct/app/backend/venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 2 \
+    --proxy-headers \
+    --forwarded-allow-ips=127.0.0.1 \
+    --timeout-keep-alive 30 \
+    --no-server-header
+Restart=always
+RestartSec=5
+LimitNOFILE=4096
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=false
+ReadWritePaths=/home/nct/app/backend/uploads
+StandardOutput=append:/var/log/nct/api.log
+StandardError=append:/var/log/nct/api.log
+
+[Install]
+WantedBy=multi-user.target

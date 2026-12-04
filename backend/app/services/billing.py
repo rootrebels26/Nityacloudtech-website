@@ -1,0 +1,457 @@
+"""Billing: the single authority for prices, orders and fulfilment.
+
+Nothing here trusts the browser. The client may name what it wants to buy;
+the server decides what it costs and whether it was paid.
+"""
+from __future__ import annotations
+
+import logging
+import secrets
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Optional, Sequence
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.db import utcnow
+from app.core.errors import Conflict, NotFound, PaymentNotVerified, ProviderUnavailable, ValidationError
+from app.models.billing import Subscription, SubscriptionPlan
+from app.models.catalog import Course
+from app.models.commerce import (
+    ORDER_PAID,
+    Enrollment,
+    Invoice,
+    Order,
+    OrderItem,
+    Payment,
+    WhatsAppAccess,
+)
+from app.models.content import Coupon, CouponRedemption
+from app.models.identity import User
+from app.core.security import encrypt_field
+from app.services.periods import business_now
+
+logger = logging.getLogger("nitya.billing")
+
+TWO_PLACES = Decimal("0.01")
+
+
+def money(value) -> Decimal:
+    return Decimal(str(value)).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+
+# --------------------------------------------------------------------- refs
+def generate_order_ref() -> str:
+    """Human-friendly reference the customer can quote to support."""
+    stamp = business_now().strftime("%Y%m%d")
+    suffix = secrets.token_hex(3).upper()
+    return f"NCT-{stamp}-{suffix}"
+
+
+def generate_invoice_no(sequence: int) -> str:
+    """FY-based invoice number, e.g. NCT/2026-27/000123."""
+    now = business_now()
+    fy_start = now.year if now.month >= 4 else now.year - 1
+    return f"NCT/{fy_start}-{str(fy_start + 1)[-2:]}/{sequence:06d}"
+
+
+# --------------------------------------------------------------------- coupons
+def _validate_coupon(
+    db: Session, code: str, subtotal: Decimal, course_ids: Sequence[int]
+) -> tuple[Optional[Coupon], Decimal]:
+    coupon = db.execute(
+        select(Coupon).where(Coupon.code == code.strip().upper(), Coupon.is_active.is_(True))
+    ).scalar_one_or_none()
+    if coupon is None:
+        raise ValidationError("This coupon code is not valid.", details={"field": "coupon_code"})
+
+    now = utcnow()
+    if coupon.starts_at and coupon.starts_at > now:
+        raise ValidationError("This coupon is not active yet.")
+    if coupon.ends_at and coupon.ends_at < now:
+        raise ValidationError("This coupon has expired.")
+    if coupon.usage_limit is not None and coupon.used_count >= coupon.usage_limit:
+        raise ValidationError("This coupon has reached its usage limit.")
+    if coupon.min_order_inr is not None and subtotal < Decimal(coupon.min_order_inr):
+        raise ValidationError(
+            f"This coupon requires a minimum order of Rs.{coupon.min_order_inr}."
+        )
+    if coupon.scope == "course" and coupon.course_id and coupon.course_id not in course_ids:
+        raise ValidationError("This coupon does not apply to the selected course.")
+
+    if coupon.discount_type == "percent":
+        discount = subtotal * Decimal(coupon.discount_value) / Decimal("100")
+    else:
+        discount = Decimal(coupon.discount_value)
+
+    if coupon.max_discount_inr is not None:
+        discount = min(discount, Decimal(coupon.max_discount_inr))
+    discount = min(discount, subtotal)
+    return coupon, money(discount)
+
+
+# --------------------------------------------------------------------- pricing
+def price_courses(db: Session, course_slugs: Sequence[str]) -> tuple[list[Course], Decimal, list[OrderItem]]:
+    """Resolve references of the form ``slug`` or ``type:slug``.
+
+    A bare slug that matches more than one course type is rejected instead of
+    silently picking one (the legacy data reuses ``microsoft-fabric``).
+    """
+    if not course_slugs:
+        raise ValidationError("At least one item is required.", details={"field": "items"})
+    courses: list[Course] = []
+    subtotal = Decimal("0")
+    for ref in dict.fromkeys(course_slugs):  # de-duplicate, keep order
+        course_type, _, slug = ref.partition(":") if ":" in ref else (None, "", ref)
+        stmt = select(Course).where(Course.slug == slug)
+        if course_type:
+            stmt = stmt.where(Course.type == course_type)
+        matches = db.execute(stmt).scalars().all()
+        if not matches:
+            raise NotFound(f"Course '{ref}' was not found.")
+        if len(matches) > 1:
+            raise ValidationError(
+                f"'{slug}' exists for more than one course type. "
+                "Send it as 'type:slug' (recorded:microsoft-fabric)."
+            )
+        course = matches[0]
+        if course.status != "published":
+            raise ValidationError(f"Course '{ref}' is not open for enrollment.")
+        if not course.enrollment_open and course.type == "live":
+            raise ValidationError(f"Enrollment for '{course.title}' is currently closed.")
+        price = money(course.charge_price)
+        subtotal += price
+        courses.append(course)
+    return courses, money(subtotal), []
+
+
+def price_plan(db: Session, plan_slug: str) -> tuple[SubscriptionPlan, Decimal]:
+    plan = db.execute(
+        select(SubscriptionPlan).where(
+            SubscriptionPlan.slug == plan_slug, SubscriptionPlan.status == "active"
+        )
+    ).scalar_one_or_none()
+    if plan is None:
+        raise NotFound("That plan is not available.")
+    return plan, money(plan.effective_price)
+
+
+# --------------------------------------------------------------------- orders
+def create_pending_order(
+    db: Session,
+    *,
+    course_slugs: Sequence[str] = (),
+    plan_slug: Optional[str] = None,
+    coupon_code: Optional[str] = None,
+    user: Optional[User] = None,
+    guest: Optional[dict] = None,
+) -> Order:
+    """Build a pending order with server-computed totals."""
+    if not course_slugs and not plan_slug:
+        raise ValidationError("Select a course or a plan to continue.")
+
+    subtotal = Decimal("0")
+    items: list[OrderItem] = []
+    course_ids: list[int] = []
+
+    if course_slugs:
+        courses, courses_total, _ = price_courses(db, course_slugs)
+        subtotal += courses_total
+        for course in courses:
+            course_ids.append(course.id)
+            items.append(
+                OrderItem(
+                    item_type="course",
+                    course_id=course.id,
+                    title_snapshot=course.title,
+                    unit_price_inr=money(course.charge_price),
+                    quantity=1,
+                    line_total_inr=money(course.charge_price),
+                )
+            )
+
+    plan: Optional[SubscriptionPlan] = None
+    if plan_slug:
+        plan, plan_price = price_plan(db, plan_slug)
+        subtotal += plan_price
+        items.append(
+            OrderItem(
+                item_type="plan",
+                plan_id=plan.id,
+                title_snapshot=plan.name,
+                unit_price_inr=plan_price,
+                quantity=1,
+                line_total_inr=plan_price,
+            )
+        )
+
+    coupon = None
+    discount = Decimal("0")
+    if coupon_code:
+        coupon, discount = _validate_coupon(db, coupon_code, subtotal, course_ids)
+
+    total = max(subtotal - discount, Decimal("0"))
+
+    guest_customer = None
+    if user is None:
+        if not guest or not guest.get("email"):
+            raise ValidationError("Name, email and phone are required to complete the purchase.")
+        from app.models.commerce import GuestCustomer
+
+        email = str(guest["email"]).strip().lower()
+        guest_customer = db.execute(
+            select(GuestCustomer).where(GuestCustomer.email == email)
+        ).scalar_one_or_none()
+        if guest_customer is None:
+            guest_customer = GuestCustomer(
+                email=email,
+                full_name=str(guest.get("full_name", "")).strip()[:120],
+                phone=str(guest.get("phone", "")).strip()[:20],
+                college=(str(guest.get("college", "")).strip()[:160] or None),
+            )
+            db.add(guest_customer)
+            db.flush()
+        else:
+            guest_customer.full_name = str(guest.get("full_name", guest_customer.full_name))[:120]
+            guest_customer.phone = str(guest.get("phone", guest_customer.phone))[:20]
+
+    order = Order(
+        order_ref=generate_order_ref(),
+        user_id=user.id if user else None,
+        guest_customer_id=guest_customer.id if guest_customer else None,
+        status="pending",
+        subtotal_inr=subtotal,
+        discount_inr=discount,
+        total_inr=total,
+        currency="INR",
+        coupon_id=coupon.id if coupon else None,
+        source="web_user" if user else "web_guest",
+    )
+    for item in items:
+        order.items.append(item)
+    db.add(order)
+    db.flush()
+
+    payment = Payment(
+        order_id=order.id,
+        razorpay_order_id=f"local_{order.order_ref}",  # replaced after Razorpay call
+        amount_inr=total,
+        status="created",
+    )
+    db.add(payment)
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def create_razorpay_order(amount_inr: Decimal, receipt: str, notes: Optional[dict] = None) -> dict:
+    """POST /orders on Razorpay. Raises ProviderUnavailable on any failure."""
+    import httpx
+
+    from app.core.config import settings
+
+    if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
+        raise ProviderUnavailable("Payment gateway is not configured.")
+
+    payload = {
+        "amount": int(money(amount_inr) * 100),
+        "currency": "INR",
+        "receipt": receipt,
+        "notes": notes or {},
+    }
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            response = client.post(
+                f"{settings.RAZORPAY_API_BASE}/orders",
+                json=payload,
+                auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET),
+            )
+    except httpx.HTTPError as exc:  # network failure, timeout, DNS
+        logger.error("Razorpay order creation failed: %s", exc.__class__.__name__)
+        raise ProviderUnavailable("Could not reach the payment gateway. Please retry.")
+
+    if response.status_code >= 400:
+        logger.error("Razorpay order rejected: status=%s", response.status_code)
+        raise ProviderUnavailable("The payment gateway rejected this order.")
+
+    data = response.json()
+    if not data.get("id"):
+        raise ProviderUnavailable("The payment gateway returned an unexpected response.")
+    return data
+
+
+# --------------------------------------------------------------------- fulfilment
+def _grant_course_entitlements(db: Session, order: Order) -> None:
+    for item in order.items:
+        if item.item_type != "course" or not item.course_id:
+            continue
+        existing = db.execute(
+            select(Enrollment).where(Enrollment.order_item_id == item.id)
+        ).scalar_one_or_none()
+        if existing:
+            continue  # idempotent; the unique key also protects this
+        enrollment = Enrollment(
+            order_id=order.id,
+            order_item_id=item.id,
+            course_id=item.course_id,
+            user_id=order.user_id,
+            guest_customer_id=order.guest_customer_id,
+            status="active",
+        )
+        db.add(enrollment)
+        db.flush()
+
+        link = None
+        if enrollment.course is not None:
+            link = enrollment.course.batch_whatsapp_link or enrollment.course.whatsapp_link
+        if link:
+            db.add(
+                WhatsAppAccess(
+                    enrollment_id=enrollment.id,
+                    course_id=item.course_id,
+                    link_ciphertext=encrypt_field(link),
+                )
+            )
+            enrollment.whatsapp_access_granted_at = utcnow()
+
+
+def _grant_plan_entitlement(db: Session, order: Order) -> None:
+    if order.user_id is None:
+        # A plan bought without an account is attached later by support; we
+        # never invent a user silently.
+        logger.warning("Plan order %s has no user_id; subscription deferred", order.order_ref)
+        return
+
+    for item in order.items:
+        if item.item_type != "plan" or not item.plan_id:
+            continue
+        plan = db.get(SubscriptionPlan, item.plan_id)
+        if plan is None:
+            continue
+        now = utcnow()
+        db.add(
+            Subscription(
+                user_id=order.user_id,
+                plan_id=plan.id,
+                status="active",
+                source="razorpay",
+                started_at=now,
+                current_period_start=now,
+                current_period_end=now + timedelta(days=max(plan.validity_days, 1)),
+            )
+        )
+        logger.info("Activated plan %s for user %s", plan.slug, order.user_id)
+
+
+def _issue_invoice(db: Session, order: Order) -> None:
+    exists = db.execute(select(Invoice).where(Invoice.order_id == order.id)).scalar_one_or_none()
+    if exists:
+        return
+    count = len(db.execute(select(Invoice.id)).all())
+    db.add(
+        Invoice(
+            invoice_no=generate_invoice_no(count + 1),
+            order_id=order.id,
+            user_id=order.user_id,
+            guest_customer_id=order.guest_customer_id,
+            total_inr=order.total_inr,
+            status="issued",
+        )
+    )
+
+
+def _mark_coupon_used(db: Session, order: Order) -> None:
+    if not order.coupon_id:
+        return
+    already = db.execute(
+        select(CouponRedemption).where(CouponRedemption.order_id == order.id)
+    ).scalar_one_or_none()
+    if already:
+        return
+    coupon = db.get(Coupon, order.coupon_id)
+    if coupon is None:
+        return
+    coupon.used_count += 1
+    email_hash = None
+    guest_email = order.guest.email if order.guest else None
+    if guest_email:
+        import hashlib
+
+        email_hash = hashlib.sha256(guest_email.encode()).hexdigest()
+    db.add(
+        CouponRedemption(
+            coupon_id=coupon.id, order_id=order.id, user_id=order.user_id, email_hash=email_hash
+        )
+    )
+
+
+def fulfil_order(
+    db: Session,
+    order_ref: str,
+    razorpay_payment_id: str,
+    razorpay_signature: str,
+    razorpay_order_id: Optional[str] = None,
+    method: Optional[str] = None,
+) -> Order:
+    """Verify the signature, then grant access exactly once."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.core.security import razorpay_signature_is_valid
+
+    order = db.execute(select(Order).where(Order.order_ref == order_ref)).scalar_one_or_none()
+    if order is None:
+        raise NotFound("Order not found.")
+    if order.status == ORDER_PAID:
+        return order  # idempotent replay: nothing more to do
+
+    payment = db.execute(
+        select(Payment).where(Payment.order_id == order.id).order_by(Payment.id.desc())
+    ).scalars().first()
+    if payment is None:
+        raise PaymentNotVerified("No payment is attached to this order.")
+
+    gateway_order_id = razorpay_order_id or payment.razorpay_order_id
+    if not razorpay_signature_is_valid(
+        gateway_order_id, razorpay_payment_id, razorpay_signature
+    ):
+        payment.status = "failed"
+        db.commit()
+        logger.warning("Signature verification failed for order %s", order.order_ref)
+        raise PaymentNotVerified("We could not verify this payment. You have not been charged.")
+
+    # A payment id can settle exactly one order, ever.
+    clash = db.execute(
+        select(Payment).where(
+            Payment.razorpay_payment_id == razorpay_payment_id, Payment.order_id != order.id
+        )
+    ).scalar_one_or_none()
+    if clash is not None:
+        raise Conflict("This payment has already been used for another order.")
+
+    try:
+        payment.razorpay_payment_id = razorpay_payment_id
+        payment.razorpay_signature = razorpay_signature
+        payment.razorpay_order_id = gateway_order_id
+        payment.status = "captured"
+        payment.method = method
+        payment.verified_at = utcnow()
+
+        order.status = ORDER_PAID
+        order.paid_at = utcnow()
+
+        _grant_course_entitlements(db, order)
+        _grant_plan_entitlement(db, order)
+        _issue_invoice(db, order)
+        _mark_coupon_used(db, order)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        logger.info("Concurrent fulfilment for %s; returning existing state", order_ref)
+        existing = db.execute(select(Order).where(Order.order_ref == order_ref)).scalar_one_or_none()
+        if existing is None:
+            raise
+        return existing
+
+    db.refresh(order)
+    return order

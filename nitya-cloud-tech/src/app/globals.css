@@ -1,0 +1,884 @@
+@import "tailwindcss";
+@import "react-phone-input-2/lib/style.css";
+
+:root {
+  color-scheme: dark;
+  /* Base */
+  --background: #020617;          /* slate-950 */
+  --foreground: #e2e8f0;          /* slate-200 */
+
+  /* Brand Gradients */
+  --primary-start: #2563eb;       /* blue-600 */
+  --primary-mid: #6366f1;         /* indigo-500 */
+  --primary-end: #06b6d4;         /* cyan-500 */
+
+  /* Panels */
+  --panel-dark: #0f172a;          /* slate-900 */
+
+  /* Glow */
+  --glow-primary: rgba(37,99,235,0.5);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+}
+
+/* GRADIENT UTILITIES */
+
+.gradient-primary {
+  background: linear-gradient(
+    90deg,
+    var(--primary-start),
+    var(--primary-end)
+  );
+}
+
+.gradient-text {
+  background: linear-gradient(
+    90deg,
+    var(--primary-start),
+    var(--primary-end)
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* GLASS PANEL */
+
+.glass-panel {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* PREMIUM GLOW */
+
+.glow-primary {
+  box-shadow: 0 0 40px var(--glow-primary);
+}
+
+/*ANIMATED GRADIENT BACKGROUND */
+@keyframes blob {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(30px, -40px) scale(1.08);
+  }
+  66% {
+    transform: translate(-25px, 25px) scale(0.96);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.animate-blob {
+  animation: blob 12s infinite ease-in-out;
+}
+
+.animation-delay-2000 {
+  animation-delay: 2s;
+}
+
+.animation-delay-4000 {
+  animation-delay: 4s;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradientShift 15s ease infinite;
+}
+
+/* Hide scrollbar but keep scroll functionality */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+/* ===== Premium Gradient Scrollbar ===== */
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07111f; /* match your dark bg */
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    to bottom,
+    #3b82f6,   /* blue */
+    #06b6d4    /* cyan */
+  );
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    to bottom,
+    #2563eb,
+    #0891b2
+  );
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #07111f;
+}
+/* Hiring partners */
+@keyframes scroll-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+  50% { transform: translate(-50%, -50%) translateY(-25px); }
+} 
+/* hiring  */
+@keyframes scroll-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-scroll-left {
+  animation: scroll-left 25s linear infinite;
+}
+
+.animate-scroll-right {
+  animation: scroll-right 25s linear infinite;
+}
+
+/* hero section  */
+/* Moving Gradient */
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradientMove 15s ease infinite;
+}
+
+/* Subtle Particle Effect */
+.particles {
+  background-image: radial-gradient(rgba(255,255,255,0.15) 1px, transparent 1px);
+  background-size: 50px 50px;
+  opacity: 0.2;
+}
+ /* navbar section scroll */
+html {
+  scroll-behavior: smooth;
+}
+/*  */
+.input {
+  @apply w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 outline-none focus:border-indigo-500 text-sm;
+}
+/*TYPOGRAPHY SYSTEM */
+
+/* Section label */
+.section-title {
+  @apply text-2xl md:text-xl font-semibold tracking-[0.2em] uppercase text-slate-500 mb-12;
+}
+
+/* Main headline */
+.section-headline {
+  @apply text-3xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight text-balance text-slate-800;
+}
+
+/* Description */
+.section-description {
+  @apply text-base md:text-lg leading-relaxed max-w-xl text-slate-700;
+}
+/* PhoneInput */
+.react-tel-input .country-list {
+  background-color: #0f172a !important;
+  color: white !important;
+}
+
+.react-tel-input .country-list .country {
+  color: white !important;
+  
+}
+
+.react-tel-input .country-list .country:hover {
+  background-color: #1e293b !important;
+  
+}
+
+.react-tel-input .selected-flag {
+  background-color: transparent !important;
+}
+.react-tel-input input {
+  height: 56px !important;
+}
+
+.react-tel-input .flag-dropdown {
+  background: transparent !important;
+  border: none !important;
+}
+.react-tel-input .country-list .country.active{
+  color: #1e293b !important;
+}
+
+.testimonials-swiper {
+  overflow: visible !important;
+}
+
+.testimonials-swiper .swiper-wrapper {
+  transition-timing-function: linear !important;
+  align-items: stretch;
+  overflow: visible !important;
+}
+
+.testimonials-swiper .swiper-slide {
+  height: auto !important;
+  display: flex;
+  overflow: visible !important;
+}
+
+.testimonials-swiper .swiper-slide > div {
+  width: 100%;
+  overflow: visible !important;
+}
+
+/* PREMIUM SECTION SPACING */
+
+.section-spacing {
+  @apply py-24 md:py-32;
+}
+
+/* PREMIUM CONTAINER */
+
+.layout-container {
+  @apply mx-auto max-w-7xl px-6 md:px-8;
+}
+
+/* PREMIUM CARD */
+
+.premium-card {
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.7);
+  box-shadow:
+    0 10px 40px rgba(15,23,42,0.05);
+}
+
+/* SOFT GRID */
+
+.soft-grid {
+  background-image:
+    linear-gradient(rgba(37,99,235,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37,99,235,0.04) 1px, transparent 1px);
+
+  background-size: 40px 40px;
+}
+
+.marquee-track {
+  animation: marqueeMove 24s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes marqueeMove {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ============================================================================
+   NITYA CLOUDTECH DESIGN SYSTEM â€” product surfaces (light, premium)
+   ----------------------------------------------------------------------------
+   The public marketing site keeps its dark brand identity. Everything inside
+   `.product-scope` (admin ERP, instructor portal, student portal, auth, pricing)
+   uses a light, high-contrast SaaS palette.
+
+   Mechanism: Tailwind v4 utilities read CSS variables at use time, so remapping
+   the slate/white/cyan scales inside a scope converts existing markup to the
+   light theme without touching thousands of class names. Pages rewritten with
+   the UI kit (src/components/ui) use the semantic utilities below instead.
+   ========================================================================== */
+
+.product-scope {
+  color-scheme: light;
+  /* Surfaces */
+  --color-slate-950: #f6f7fb; /* page background */
+  --color-slate-900: #ffffff; /* cards, inputs, popovers */
+  --color-slate-800: #eef1f7; /* hover / subtle fill */
+  --color-slate-700: #dbe1ec; /* strong border */
+  --color-slate-600: #94a3b8;
+  --color-slate-500: #6b7688; /* muted text */
+  --color-slate-400: #55617a; /* secondary text */
+  --color-slate-300: #2f3a4f; /* body text */
+  --color-slate-200: #16233a;
+  --color-slate-100: #0b1526; /* headings */
+  /* `white` is used for text and hairlines in the legacy markup. */
+  --color-white: #0b1526;
+  /* Brand: indigo primary, cyan accent used sparingly */
+  --color-cyan-200: #4338ca;
+  --color-cyan-300: #4f46e5;
+  --color-cyan-400: #6366f1;
+  --color-cyan-500: #4f46e5;
+  --color-blue-500: #4f46e5;
+  --color-blue-600: #4338ca;
+  --color-indigo-500: #4338ca;
+  /* Status colours tuned for contrast on white */
+  --color-emerald-200: #15803d;
+  --color-emerald-300: #15803d;
+  --color-emerald-400: #15803d;
+  --color-amber-200: #b45309;
+  --color-amber-300: #b45309;
+  --color-red-200: #b91c1c;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+
+  background-color: var(--color-slate-950);
+  color: var(--color-slate-300);
+  min-height: 100vh;
+}
+
+/* Gradient buttons must keep white labels even though `white` is remapped. */
+.product-scope [class*="bg-gradient-to"] {
+  color: #ffffff;
+}
+
+/* --- semantic tokens (used by src/components/ui) ------------------------- */
+.product-scope {
+  --ui-bg: #f6f7fb;
+  --ui-surface: #ffffff;
+  --ui-surface-muted: #f8f9fc;
+  --ui-border: #e4e8f0;
+  --ui-border-strong: #d3dae7;
+  --ui-text: #0b1526;
+  --ui-text-muted: #55617a;
+  --ui-text-subtle: #7c879c;
+  --ui-brand: #4f46e5;
+  --ui-brand-hover: #4338ca;
+  --ui-brand-soft: #eef0fe;
+  --ui-accent: #0891b2;
+  --ui-success: #15803d;
+  --ui-success-soft: #e9f7ef;
+  --ui-warning: #b45309;
+  --ui-warning-soft: #fdf4e7;
+  --ui-danger: #b91c1c;
+  --ui-danger-soft: #fdeeee;
+  --ui-radius: 12px;
+  --ui-radius-sm: 8px;
+  --ui-radius-lg: 16px;
+  --ui-shadow-sm: 0 1px 2px rgba(11, 21, 38, 0.05);
+  --ui-shadow: 0 1px 3px rgba(11, 21, 38, 0.06), 0 8px 24px -12px rgba(11, 21, 38, 0.12);
+  --ui-shadow-lg: 0 24px 48px -24px rgba(11, 21, 38, 0.28);
+  --ui-ring: 0 0 0 3px rgba(79, 70, 229, 0.25);
+}
+
+.product-scope h1,
+.product-scope h2,
+.product-scope h3,
+.product-scope h4 {
+  color: var(--ui-text);
+  letter-spacing: -0.011em;
+}
+
+.product-scope a {
+  text-underline-offset: 3px;
+}
+
+.product-scope ::selection {
+  background: #dfe2ff;
+  color: #1e1b4b;
+}
+
+/* Visible, consistent keyboard focus everywhere in the product. */
+.product-scope :focus-visible {
+  outline: 2px solid var(--ui-brand);
+  outline-offset: 2px;
+}
+
+/* Native controls inherit the light theme. */
+.product-scope input[type="datetime-local"],
+.product-scope input[type="date"],
+.product-scope input[type="time"] {
+  color-scheme: light;
+}
+
+/* Scrollbars inside the product stay quiet. */
+.product-scope ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.product-scope ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.product-scope ::-webkit-scrollbar-thumb {
+  background: #d7dce8;
+  border-radius: 999px;
+  border: 3px solid var(--ui-bg);
+}
+.product-scope ::-webkit-scrollbar-thumb:hover {
+  background: #bcc4d4;
+}
+.product-scope * {
+  scrollbar-color: #d7dce8 transparent;
+}
+
+/* Motion: honour the user's preference for every product animation. */
+@media (prefers-reduced-motion: reduce) {
+  .product-scope *,
+  .product-scope *::before,
+  .product-scope *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-blob,
+  .animate-gradient,
+  .animate-scroll-left,
+  .animate-scroll-right,
+  .marquee-track {
+    animation: none !important;
+  }
+}
+
+/* Skeletons / spinners */
+@keyframes ui-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.ui-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #eceff6;
+  border-radius: var(--ui-radius-sm);
+}
+.ui-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: ui-shimmer 1.4s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton::after {
+    animation: none;
+  }
+}
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ui-spin {
+  animation: ui-spin 0.7s linear infinite;
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ui-rise {
+  animation: ui-rise 0.18s ease-out;
+}
+
+/* ============================================================================
+   DARK THEME â€” same tokens, inverted surfaces.
+   `data-theme` is set on <html> by the theme script before first paint, so
+   there is no flash of the wrong theme. Components never branch on the theme;
+   they only read tokens, which is why there are no duplicated components.
+   ========================================================================== */
+
+[data-theme="dark"] .product-scope {
+  color-scheme: dark;
+
+  /* legacy scale remap (used by screens not yet migrated to the kit) */
+  --color-slate-950: #0b1220;
+  --color-slate-900: #111a2b;
+  --color-slate-800: #172033;
+  --color-slate-700: #243049;
+  --color-slate-600: #7f8aa1;
+  --color-slate-500: #9aa5ba;
+  --color-slate-400: #b6c0d2;
+  --color-slate-300: #d7deea;
+  --color-slate-200: #e8edf5;
+  --color-slate-100: #f5f8fc;
+  --color-white: #f5f8fc;
+  --color-cyan-200: #a5b4fc;
+  --color-cyan-300: #a5b4fc;
+  --color-cyan-400: #8b93ff;
+  --color-cyan-500: #6366f1;
+  --color-blue-500: #6366f1;
+  --color-blue-600: #4f46e5;
+  --color-indigo-500: #6366f1;
+  --color-emerald-200: #6ee7a8;
+  --color-emerald-300: #6ee7a8;
+  --color-emerald-400: #4ade80;
+  --color-amber-200: #fcd34d;
+  --color-amber-300: #fcd34d;
+  --color-red-200: #fca5a5;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+
+  /* semantic tokens */
+  --ui-bg: #0b1220;
+  --ui-surface: #111a2b;
+  --ui-surface-muted: #172033;
+  --ui-border: #23304a;
+  --ui-border-strong: #2f3d5a;
+  --ui-text: #f2f6fc;
+  --ui-text-muted: #b6c0d2;
+  --ui-text-subtle: #8d99b0;
+  --ui-brand: #818cf8;
+  --ui-brand-hover: #a5b4fc;
+  --ui-brand-soft: #1c2440;
+  --ui-accent: #22d3ee;
+  --ui-success: #4ade80;
+  --ui-success-soft: #10261b;
+  --ui-warning: #fbbf24;
+  --ui-warning-soft: #2a2110;
+  --ui-danger: #f87171;
+  --ui-danger-soft: #2b1414;
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  --ui-shadow-lg: 0 28px 56px -28px rgba(0, 0, 0, 0.85);
+  --ui-ring: 0 0 0 3px rgba(129, 140, 248, 0.32);
+}
+
+[data-theme="dark"] .product-scope ::selection {
+  background: #2b3566;
+  color: #eef2ff;
+}
+
+[data-theme="dark"] .product-scope ::-webkit-scrollbar-thumb {
+  background: #2f3d5a;
+  border-color: var(--ui-bg);
+}
+[data-theme="dark"] .product-scope ::-webkit-scrollbar-thumb:hover {
+  background: #3d4d70;
+}
+[data-theme="dark"] .product-scope * {
+  scrollbar-color: #2f3d5a transparent;
+}
+
+[data-theme="dark"] .ui-skeleton {
+  background: #1b2438;
+}
+[data-theme="dark"] .ui-skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+}
+[data-theme="dark"] .product-scope .bg-\[\#f2fafd\] {
+  background-color: #10222b !important;
+}
+
+/* Dark skin for the public marketing surfaces.
+   The legacy sections were written for a light palette; these rules map their
+   light surfaces and text to dark tokens so no section renders white-on-white
+   or as an empty black band. */
+[data-theme="dark"] body {
+  background-color: #0b1220;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .marketing-surface .bg-white,
+[data-theme="dark"] .marketing-surface .bg-\[\#f5f9ff\],
+[data-theme="dark"] .marketing-surface .bg-\[\#f8fbff\],
+[data-theme="dark"] .marketing-surface .bg-\[\#eff6ff\] {
+  background-color: #111a2b !important;
+}
+
+[data-theme="dark"] .marketing-surface .bg-slate-50,
+[data-theme="dark"] .marketing-surface .bg-slate-100,
+[data-theme="dark"] .marketing-surface .bg-blue-50 {
+  background-color: #162034 !important;
+}
+
+[data-theme="dark"] .marketing-surface .text-slate-900,
+[data-theme="dark"] .marketing-surface .text-slate-800,
+[data-theme="dark"] .marketing-surface .text-neutral-950,
+[data-theme="dark"] .marketing-surface .text-black {
+  color: #eef3fb !important;
+}
+
+[data-theme="dark"] .marketing-surface .text-slate-700,
+[data-theme="dark"] .marketing-surface .text-slate-600,
+[data-theme="dark"] .marketing-surface .text-neutral-700,
+[data-theme="dark"] .marketing-surface .text-neutral-600 {
+  color: #bcc7d9 !important;
+}
+
+[data-theme="dark"] .marketing-surface .text-slate-500,
+[data-theme="dark"] .marketing-surface .text-neutral-500 {
+  color: #93a0b6 !important;
+}
+
+[data-theme="dark"] .marketing-surface .border-slate-200,
+[data-theme="dark"] .marketing-surface .border-slate-100,
+[data-theme="dark"] .marketing-surface .border-white\/70 {
+  border-color: #23304a !important;
+}
+
+[data-theme="dark"] .marketing-surface .shadow-sm,
+[data-theme="dark"] .marketing-surface .shadow-md,
+[data-theme="dark"] .marketing-surface .shadow-lg {
+  box-shadow: 0 12px 32px -20px rgba(0, 0, 0, 0.8);
+}
+
+/* Navbar keeps a readable surface in dark mode without losing its blur. */
+[data-theme="dark"] header nav.bg-white\/75,
+[data-theme="dark"] header nav[class*="bg-white"] {
+  background-color: rgba(17, 26, 43, 0.85) !important;
+}
+
+
+
+/* ============================================================
+   Document-level token defaults
+   ------------------------------------------------------------
+   Components outside `.product-scope` (public navbar theme toggle,
+   marketing pages) also read --ui-* tokens. These defaults guarantee
+   a visible border/text in both themes; the product scope overrides
+   them with its own tuned values.
+   ============================================================ */
+:root {
+  --ui-bg: #f6f7fb;
+  --ui-surface: #ffffff;
+  --ui-surface-muted: #f8f9fc;
+  --ui-border: #e4e8f0;
+  --ui-border-strong: #d3dae7;
+  --ui-text: #0b1526;
+  --ui-text-muted: #55617a;
+  --ui-text-subtle: #7c879c;
+  --ui-brand: #4f46e5;
+  --ui-brand-hover: #4338ca;
+  --ui-brand-soft: #eef0fe;
+  --ui-shadow-sm: 0 1px 2px rgba(11, 21, 38, 0.05);
+  --ui-shadow: 0 1px 3px rgba(11, 21, 38, 0.06), 0 8px 24px -12px rgba(11, 21, 38, 0.12);
+  --ui-shadow-lg: 0 24px 48px -24px rgba(11, 21, 38, 0.28);
+  --ui-ring: 0 0 0 3px rgba(79, 70, 229, 0.25);
+}
+
+[data-theme="dark"] {
+  --ui-bg: #0b1220;
+  --ui-surface: #111a2b;
+  --ui-surface-muted: #172033;
+  --ui-border: #23304a;
+  --ui-border-strong: #2f3d5a;
+  --ui-text: #f2f6fc;
+  --ui-text-muted: #b6c0d2;
+  --ui-text-subtle: #8d99b0;
+  --ui-brand: #818cf8;
+  --ui-brand-hover: #a5b4fc;
+  --ui-brand-soft: #1c2440;
+  --ui-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
+  --ui-shadow-lg: 0 28px 56px -28px rgba(0, 0, 0, 0.85);
+  --ui-ring: 0 0 0 3px rgba(129, 140, 248, 0.32);
+}
+
+/* Marketing pages are a light-palette codebase: in dark mode map the common
+   utilities so no page renders as a white/blank block. */
+[data-theme="dark"] body { background-color: #0b1220; color: #cbd5e1; }
+[data-theme="dark"] .bg-white { background-color: #111a2b; }
+[data-theme="dark"] .bg-slate-50, [data-theme="dark"] .bg-slate-100 { background-color: #162034; }
+[data-theme="dark"] .text-slate-900, [data-theme="dark"] .text-slate-800 { color: #eef3fb; }
+[data-theme="dark"] .text-slate-700, [data-theme="dark"] .text-slate-600 { color: #bcc7d9; }
+[data-theme="dark"] .text-slate-500 { color: #93a0b6; }
+[data-theme="dark"] .border-slate-200, [data-theme="dark"] .border-slate-100 { border-color: #23304a; }
+
+/* ============================================================
+   TYPOGRAPHY - display + body pairing
+   Sora (geometric, premium tech) for headings, Inter for reading.
+   Loaded at runtime with full system fallbacks (build never depends
+   on next/font internals).
+   ============================================================ */
+:root {
+  --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.product-scope, .marketing-surface {
+  font-family: var(--font-body);
+}
+
+/* ============================================================
+   MOTION LAYER
+   Small, purposeful, compositor-only animations. Everything is
+   disabled under prefers-reduced-motion.
+   ============================================================ */
+@keyframes nct-fade-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes nct-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes nct-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes nct-slide-in-left {
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+.animate-fade-up { animation: nct-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade-in { animation: nct-fade-in 0.5s ease-out both; }
+.animate-scale-in { animation: nct-scale-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-slide-in-left { animation: nct-slide-in-left 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Stagger helper: pair with style={{ animationDelay }} or data-delay. */
+[data-delay="1"] { animation-delay: 0.08s; }
+[data-delay="2"] { animation-delay: 0.16s; }
+[data-delay="3"] { animation-delay: 0.24s; }
+[data-delay="4"] { animation-delay: 0.32s; }
+[data-delay="5"] { animation-delay: 0.4s; }
+[data-delay="6"] { animation-delay: 0.48s; }
+
+/* Card interaction used across marketing and dashboards. */
+.hover-lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  will-change: transform;
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px -26px rgba(11, 21, 38, 0.38);
+}
+
+/* Link underline that grows from the left - classic senior detail. */
+.link-underline {
+  position: relative;
+}
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+  background: currentColor;
+}
+.link-underline:hover::after,
+.link-underline:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Scroll-driven reveal: no JS, no observers. Progressive enhancement - when
+   animation-timeline is unsupported the content is simply visible. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: nct-fade-up 0.7s linear both;
+      animation-timeline: view();
+      animation-range: entry 6% cover 28%;
+    }
+    .reveal-scale {
+      animation: nct-scale-in 0.7s linear both;
+      animation-timeline: view();
+      animation-range: entry 6% cover 26%;
+    }
+  }
+}
+
+/* Respect the user preference everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-scale-in,
+  .animate-slide-in-left,
+  .reveal,
+  .reveal-scale,
+  .hover-lift {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Apply the motion language to every marketing card, once. */
+.marketing-surface article {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.marketing-surface article:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px -26px rgba(11, 21, 38, 0.38);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .marketing-surface article {
+      animation: nct-fade-up 0.6s linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 24%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-surface article:hover { transform: none; box-shadow: none; }
+}

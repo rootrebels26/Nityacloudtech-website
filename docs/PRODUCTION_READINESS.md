@@ -1,0 +1,78 @@
+# PRODUCTION READINESS — Nitya CloudTech
+
+State: local/staging-ready **without any provider credentials**. Production still needs secrets,
+infrastructure and an explicit go-ahead.
+
+## 1. Ready today, no API keys required
+
+| Area | Evidence |
+|---|---|
+| Public site (home, courses, discovery, detail, pricing, contact pages) | 200 in dev; build exit 0 |
+| Student registration + login + session + role landing | signup 201 → dashboard 200; admin 200 |
+| Admin ERP (overview, users, courses, orders, plans, popups, settings, analytics, enrollments) | 200 with a real session |
+| Instructor console (own courses/classes/resources/chat) | 403 isolation tested |
+| Topic classes with multiple Drive/PDF/notes resources + visibility | 11 tests |
+| Course chat: send, paginate, pin, receipts, unread, WebSocket, polling | 8 tests |
+| Resume **local** pipeline: PDF/DOCX parsing, section confidence, ATS estimate, private storage, delete | 11 tests; no quota consumed |
+| Quotas, plans, trials, monthly reset | tests |
+| Theme light/dark/system across product pages + public surfaces | persisted, no flash |
+
+## 2. Ready once credentials are added (no code change)
+
+| Feature | Key(s) | Behaviour today without it |
+|---|---|---|
+| AI resume generation / optimisation | `DEEPSEEK_API_KEY` (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`) | 503 + "AI generation is not configured" banner; local features unaffected |
+| AI interview evaluation | same | session runs, evaluation returns 503; no score is invented |
+| Checkout + verification | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | order/payment endpoints refuse; no order becomes paid |
+| Webhook fulfilment | `RAZORPAY_WEBHOOK_SECRET` | webhooks rejected unless signed |
+| Email (OTP, receipts) | `SMTP_HOST/PORT/USER/PASSWORD` or `EMAIL_USER/EMAIL_PASS` | delivery skipped, flow continues |
+| Legacy chatbot | `GEMINI_API_KEY` | chatbot degrades |
+| Legacy video gate | `VDOCIPHER_API_SECRET` | optional; Drive delivery is the supported path |
+
+## 3. Ready once infrastructure is configured
+
+- Staging subdomains `staging.` / `api-staging.`, separate MySQL schema, separate secrets,
+  Nginx blocks, TLS, backups (`deploy/`).
+- `ADMIN_SESSION_SECRET` (≥24 chars) is **mandatory** for the Next session cookies; without it
+  `/api/session` and `/api/admin/session` return 500 (dev value is in git-ignored `.env.local`).
+
+## 4. Not implemented (do not advertise)
+
+Forgot/reset password · notifications centre · certificates · assignments · attendance ·
+batches/lessons admin UI · refunds API · invoice PDF · coupon admin UI · Playwright suite ·
+load tests · full scripted homepage product animations.
+
+## 5. Startup (local)
+
+```powershell
+# backend
+cd backend
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+
+# frontend (needs .env.local: BACKEND_URL + ADMIN_SESSION_SECRET)
+cd nitya-cloud-tech
+npm run dev
+```
+
+Migrations: production/staging use `alembic upgrade head` against MySQL (additive, rollback
+provided). Local dev uses `create_all()`; a stale SQLite file can be repaired with
+`python scripts\sync_dev_sqlite_schema.py` (adds missing columns/tables only).
+
+## 6. Verification gates
+
+```
+backend  : .\venv\Scripts\python.exe -m pytest -q        → 89 passed
+frontend : npx tsc --noEmit                              → exit 0
+           npm run build                                 → exit 0
+           npx eslint <changed files>                    → clean
+```
+`next build` must run with the dev server stopped on Windows/OneDrive, otherwise
+`EPERM: unlink .next/...` is reported; deleting `.next` and rebuilding resolves it.
+
+## 7. Go-live checklist (needs your action)
+
+1. Generate `SECRET_KEY`, `ADMIN_SESSION_SECRET`, `OTP_SECRET` for the target environment.
+2. Provide Razorpay live keys + webhook secret (never in the frontend bundle).
+3. Point `ALLOWED_ORIGINS` and `BACKEND_URL` at the real hosts; set `TRUST_PROXY=1` behind Nginx.
+4. Run `alembic upgrade head` on the staging database copy; verify backups first.
+5. Approve staging deployment; production only after staging verification.

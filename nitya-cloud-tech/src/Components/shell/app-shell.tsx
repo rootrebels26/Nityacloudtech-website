@@ -1,0 +1,139 @@
+﻿"use client";
+
+import Link from "next/link";
+import * as React from "react";
+
+import { Button, ToastProvider } from "@/Components/ui";
+import { cn } from "@/Components/ui/cn";
+
+import Sidebar from "./sidebar";
+import Topbar from "./topbar";
+import type { NavGroup, ShellNotification, ShellUser } from "./types";
+
+export default function AppShell({
+  productName,
+  productTagline,
+  homeHref,
+  nav,
+  user,
+  notifications = [],
+  onSignOut,
+  signOutLabel,
+  children,
+}: {
+  productName: string;
+  productTagline: string;
+  homeHref: string;
+  nav: NavGroup[];
+  user: ShellUser;
+  notifications?: ShellNotification[];
+  onSignOut: () => void;
+  signOutLabel?: string;
+  children: React.ReactNode;
+}) {
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (window.localStorage.getItem("nct:sidebar-collapsed") === "1") setCollapsed(true);
+  }, []);
+
+  const toggle = () => {
+    setCollapsed((current) => {
+      window.localStorage.setItem("nct:sidebar-collapsed", current ? "0" : "1");
+      return !current;
+    });
+  };
+
+  return (
+    <ToastProvider>
+      <div className="product-scope">
+        <div className="flex min-h-screen">
+          <aside
+            className={cn(
+              "sticky top-0 hidden h-screen shrink-0 border-r border-[var(--ui-border)] bg-[var(--ui-surface)] transition-[width] duration-200 lg:block",
+              collapsed ? "w-[68px]" : "w-[248px]",
+            )}
+          >
+            <Sidebar
+              productName={productName}
+              productTagline={productTagline}
+              homeHref={homeHref}
+              nav={nav}
+              collapsed={collapsed}
+              onToggleCollapse={toggle}
+              onSignOut={onSignOut}
+              signOutLabel={signOutLabel}
+            />
+          </aside>
+
+          {drawerOpen ? (
+            <div className="fixed inset-0 z-[75] lg:hidden">
+              <div
+                className="absolute inset-0 bg-[#0b1526]/45"
+                onClick={() => setDrawerOpen(false)}
+                aria-hidden="true"
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Navigation menu"
+                className="ui-rise absolute inset-y-0 left-0 w-[84%] max-w-xs bg-[var(--ui-surface)] shadow-[var(--ui-shadow-lg)]"
+              >
+                <Sidebar
+                  productName={productName}
+                  productTagline={productTagline}
+                  homeHref={homeHref}
+                  nav={nav}
+                  collapsed={false}
+                  onSignOut={onSignOut}
+                  onNavigate={() => setDrawerOpen(false)}
+                  signOutLabel={signOutLabel}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Topbar
+              productName={productName}
+              homeHref={homeHref}
+              nav={nav}
+              user={user}
+              notifications={notifications}
+              onOpenDrawer={() => setDrawerOpen(true)}
+              onSignOut={onSignOut}
+              signOutLabel={signOutLabel}
+            />
+
+            <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 sm:px-5 lg:px-7">
+              {children}
+            </main>
+
+            <footer className="mx-auto w-full max-w-[1400px] px-3 pb-6 pt-2 sm:px-5 lg:px-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ui-border)] pt-3 text-[11px] text-[var(--ui-text-subtle)]">
+                <span>© {new Date().getFullYear()} Nitya CloudTech</span>
+                <span className="flex items-center gap-3">
+                  <Link href="/" className="hover:text-[var(--ui-text)]">
+                    Public site
+                  </Link>
+                  <Link href="/pricing" className="hover:text-[var(--ui-text)]">
+                    Pricing
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 px-2 text-[11px]"
+                    onClick={onSignOut}
+                  >
+                    {signOutLabel ?? "Sign out"}
+                  </Button>
+                </span>
+              </div>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </ToastProvider>
+  );
+}

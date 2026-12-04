@@ -1,0 +1,24 @@
+.react-tel-input .country-list {
+  background-color: #0f172a !important;
+  color: white !important;
+}
+
+.react-tel-input .country-list .country {
+  color: white !important;
+}
+
+.react-tel-input .country-list .country:hover {
+  background-color: #1e293b !important;
+}
+
+.react-tel-input .selected-flag {
+  background-color: transparent !important;
+}
+.react-tel-input input {
+  height: 56px !important;
+}
+
+.react-tel-input .flag-dropdown {
+  background: transparent !important;
+  border: none !important;
+}

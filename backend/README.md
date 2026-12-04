@@ -1,0 +1,135 @@
+# Nitya CloudTech — Core API (FastAPI)
+
+Business backend for the Nitya CloudTech platform: accounts, RBAC, plans,
+trials, **server-authoritative quota metering**, the course catalogue, verified
+Razorpay payments, and the admin ERP.
+
+This service is additive. The existing Next.js website keeps working untouched;
+it will consume these endpoints from Phase 6–7 onward.
+
+**Verified status:** 38 automated tests pass (`pytest -q`), the Alembic baseline
+creates 35 tables, and the seeded dev database serves real plans, courses and a
+working super-admin login.
+
+---
+
+## Quick start (Windows)
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+Copy-Item .env.example .env
+# edit .env — set SECRET_KEY, DATABASE_URL, RAZORPAY_*, DEEPSEEK_API_KEY
+
+python scripts\bootstrap.py            # roles, permissions, products, settings
+alembic upgrade head                   # create the schema
+python scripts\seed_plans.py           # Resume / Interview / Bundle plans
+python scripts\seed_courses.py         # existing catalogue (verified prices only)
+python scripts\create_super_admin.py   # first admin — no public registration
+
+uvicorn app.main:app --reload --port 8000
+```
+
+Open <http://localhost:8000/docs>.
+
+> Without a `.env`, `DATABASE_URL` defaults to `sqlite:///./nitya_dev.db`, so the
+> API runs locally with zero external services.
+
+## Quick start (Linux/macOS)
+
+```bash
+cd backend
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # then edit
+python scripts/bootstrap.py
+alembic upgrade head
+python scripts/seed_plans.py && python scripts/seed_courses.py
+python scripts/create_super_admin.py
+uvicorn app.main:app --reload --port 8000
+```
+
+---
+
+## Configuration
+
+Every value is documented in `.env.example`. Two rules are enforced by code:
+
+1. **No usable default secrets.** In production the app refuses to start if
+   `SECRET_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   `RAZORPAY_WEBHOOK_SECRET` are missing, if `DATABASE_URL` is SQLite, or if
+   `ALLOWED_ORIGINS` contains `*` (`app/core/config.py::required_problems`).
+2. **Secrets never reach the browser.** Only `/api/v1/public/*` is public, and it
+   never serialises WhatsApp links, private file paths or provider keys.
+
+Run the safe configuration check at any time:
+
+```powershell
+python -c "from app.core.config import settings; print(settings.required_problems())"
+```
+
+---
+
+## What is implemented
+
+| Area | Endpoints | Status |
+| --- | --- | --- |
+| Health | `/health`, `/health/ready` | ✅ |
+| Public catalogue | `/public/config`, `/public/products`, `/public/plans`, `/public/courses`, `/public/courses/{slug}`, `/public/popups`, `/public/announcements` | ✅ DB-driven, no secrets |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me` | ✅ bcrypt + JWT + rotating refresh with reuse detection |
+| Account | `GET /me/usage`, `GET /me/subscription`, `POST /me/trial` | ✅ trial limited to one per product |
+| Checkout | `POST /orders`, `POST /payments/verify`, `GET /orders/{ref}`, `POST /webhooks/razorpay` | ✅ HMAC verification + idempotent fulfilment |
+| Admin | `GET /admin/overview`, `/admin/plans` (list/create/patch/archive), `/admin/orders`, `/admin/enrollments`, `/admin/settings` (get/patch), `/admin/activity` | ✅ permission-checked, audited |
+
+### Security behaviour that is covered by tests
+
+| Guarantee | Test |
+| --- | --- |
+| The client cannot set the price | `test_server_computes_the_price_and_ignores_client_amount` |
+| No fulfilment without a valid signature | `test_invalid_signature_is_rejected_and_grants_nothing` |
+| Replaying a payment creates no duplicate enrollment | `test_replaying_verify_does_not_duplicate_the_enrollment` |
+| Replaying a webhook is ignored, not re-fulfilled | `test_duplicate_webhook_delivery_is_ignored` |
+| Bad webhook signature is stored but never trusted | `test_webhook_without_valid_signature_is_rejected` |
+| WhatsApp links are encrypted at rest | `test_valid_signature_grants_enrollment_and_whatsapp_link` |
+| Order status never leaks the group link | `test_order_status_never_releases_the_group_link` |
+| Quota stops at the limit and reports remaining | `test_resume_quota_decrements_and_stops_at_limit` |
+| Monthly reset preserves history | `test_new_month_starts_a_fresh_counter_without_deleting_history` |
+| A trial cannot be started twice | `test_trial_can_only_be_started_once` |
+| Users/staff cannot reach admin writes | `test_regular_user_cannot_reach_admin_overview`, `test_staff_cannot_write_plans` |
+
+---
+
+## Layout
+
+```
+backend/
+├── app/
+│   ├── api/v1/           # health, public, auth, me, checkout, admin
+│   ├── core/             # config, db, security, deps, errors
+│   ├── models/           # identity, billing, catalog, commerce, content
+│   ├── services/         # billing, quota, periods
+│   └── main.py
+├── migrations/           # Alembic (autogenerated baseline)
+├── scripts/              # bootstrap, seeds, super admin
+├── tests/                # pytest suite
+├── requirements.txt  .env.example  alembic.ini  pytest.ini
+```
+
+## Not implemented yet (tracked, not hidden)
+
+* AI resume / interview endpoints (`app/services/ai/`) — Phase 9–10.
+* Course/material upload + private file streaming — Phase 6.
+* Popup/coupon/admin CRUD beyond plans & settings — Phase 12.
+* Invoice PDF generation, refunds, analytics aggregation — Phases 7, 11.
+* Email delivery (SMTP is configured but no sender is wired yet) — Phase 7.
+* Zero-price (free workshop) checkout path — needs a product decision.
+
+## Migration safety
+
+* `alembic upgrade head` on an empty database creates 35 tables (verified).
+* The legacy MySQL tables are **not touched** by any migration here.
+* `scripts/seed_courses.py` imports only prices that could be read directly from
+  the existing source files, and prints the slugs still needing confirmation.

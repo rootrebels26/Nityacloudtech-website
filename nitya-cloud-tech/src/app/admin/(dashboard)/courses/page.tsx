@@ -1,0 +1,329 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  ErrorState,
+  Input,
+  SkeletonTable,
+  useToast,
+} from "@/Components/ui";
+import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
+
+type Course = {
+  id: number;
+  slug: string;
+  title: string;
+  type: string;
+  instructor: string | null;
+  instructor_user_id?: number | null;
+  price_inr: number;
+  discounted_price_inr: number | null;
+  charge_price: number;
+  status: string;
+  materials: { id: number; title: string; is_public: boolean }[];
+};
+
+type InstructorRow = { id: number; full_name: string; email: string; role: string };
+
+const BLANK = {
+  slug: "",
+  title: "",
+  type: "recorded",
+  price_inr: 0,
+  discounted_price_inr: "",
+  status: "draft",
+  instructor_user_id: "",
+};
+
+export default function AdminCoursesPage() {
+  const { toast } = useToast();
+  const { data, error, loading, reload } = useAdminApi<{ items: Course[] }>("courses");
+  const instructors = useAdminApi<{ items: InstructorRow[] }>("users?role=INSTRUCTOR");
+
+  const [form, setForm] = useState({ ...BLANK });
+  const [busy, setBusy] = useState(false);
+  const [uploadFor, setUploadFor] = useState<number | null>(null);
+
+  const create = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const result = await adminRequest("courses", "POST", {
+      slug: form.slug.trim(),
+      title: form.title.trim(),
+      type: form.type,
+      price_inr: Number(form.price_inr) || 0,
+      discounted_price_inr:
+        form.discounted_price_inr === "" ? undefined : Number(form.discounted_price_inr),
+      status: form.status,
+      instructor_user_id: form.instructor_user_id ? Number(form.instructor_user_id) : undefined,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      toast({ tone: "error", title: "Could not create course", description: result.message });
+      return;
+    }
+    toast({ tone: "success", title: "Course created" });
+    setForm({ ...BLANK });
+    await reload();
+  };
+
+  const assignInstructor = async (course: Course, instructorId: string) => {
+    if (!instructorId) return;
+    const res = await adminRequest(`courses/${course.id}`, "PATCH", {
+      instructor_user_id: Number(instructorId),
+    });
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not assign instructor", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: "Instructor assigned" });
+    await reload();
+  };
+
+  const setStatus = async (course: Course, status: string) => {
+    const result =
+      status === "archived"
+        ? await adminRequest(`courses/${course.id}/archive`, "POST")
+        : await adminRequest(`courses/${course.id}`, "PATCH", { status });
+    if (!result.ok) {
+      toast({ tone: "error", title: "Update failed", description: result.message });
+      return;
+    }
+    await reload();
+  };
+
+  const upload = async (course: Course, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("title", file.name);
+    body.append("kind", "pdf");
+    body.append("is_public", "false");
+    setBusy(true);
+    const result = await adminRequest(`courses/${course.id}/materials`, "POST", body);
+    setBusy(false);
+    setUploadFor(null);
+    if (!result.ok) {
+      toast({ tone: "error", title: "Upload failed", description: result.message });
+      return;
+    }
+    toast({ tone: "success", title: `Uploaded to ${course.title}` });
+    await reload();
+  };
+
+  const instructorList = instructors.data?.items ?? [];
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
+          Courses &amp; materials
+        </h1>
+        <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
+          Manage courses, assign instructors, upload study materials, and open course rooms.
+        </p>
+      </header>
+
+      <Card>
+        <CardHeader title="Create a course" />
+        <form onSubmit={create} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <Input
+              placeholder="slug (e.g. fabric-bootcamp)"
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              required
+            />
+            <Input
+              placeholder="Title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              required
+            />
+            <select
+              value={form.type}
+              onChange={(e) => setForm({ ...form, type: e.target.value })}
+              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+            >
+              <option value="recorded">recorded</option>
+              <option value="live">live</option>
+              <option value="workshop">workshop</option>
+            </select>
+            <Input
+              type="number"
+              min={0}
+              placeholder="Price ₹"
+              value={form.price_inr}
+              onChange={(e) => setForm({ ...form, price_inr: Number(e.target.value) })}
+            />
+            <Input
+              type="number"
+              min={0}
+              placeholder="Discounted ₹ (optional)"
+              value={form.discounted_price_inr}
+              onChange={(e) => setForm({ ...form, discounted_price_inr: e.target.value })}
+            />
+            <select
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+            >
+              <option value="draft">draft</option>
+              <option value="published">published</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {instructorList.length > 0 ? (
+              <select
+                value={form.instructor_user_id}
+                onChange={(e) => setForm({ ...form, instructor_user_id: e.target.value })}
+                className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+              >
+                <option value="">Assign instructor (optional — defaults to creator)</option>
+                {instructorList.map((inst) => (
+                  <option key={inst.id} value={inst.id}>
+                    {inst.full_name} ({inst.email})
+                  </option>
+                ))}
+              </select>
+            ) : <span />}
+            <Button type="submit" size="sm" loading={busy}>
+              Create course
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      <Card padded={false}>
+        {loading ? (
+          <div className="p-5">
+            <SkeletonTable rows={4} />
+          </div>
+        ) : error ? (
+          <div className="p-5">
+            <ErrorState description={error} onRetry={reload} />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left text-xs uppercase text-[var(--ui-text-subtle)]">
+                <tr>
+                  <th className="px-4 py-3">Course</th>
+                  <th className="px-4 py-3">Price</th>
+                  <th className="px-4 py-3">Instructor</th>
+                  <th className="px-4 py-3">Materials</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ui-border)]">
+                {(data?.items ?? []).map((course) => (
+                  <tr key={course.id} className="align-top hover:bg-[var(--ui-surface-muted)]">
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-[var(--ui-text)]">{course.title}</p>
+                      <p className="text-xs text-[var(--ui-text-subtle)]">
+                        {course.type} · {course.slug}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-[var(--ui-text)]">
+                      {inr(course.charge_price)}
+                    </td>
+                    <td className="px-4 py-3">
+                      {instructorList.length > 0 ? (
+                        <select
+                          value={course.instructor_user_id ?? ""}
+                          onChange={(e) => void assignInstructor(course, e.target.value)}
+                          className="h-8 rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
+                        >
+                          <option value="">{course.instructor || "Unassigned"}</option>
+                          {instructorList.map((inst) => (
+                            <option key={inst.id} value={inst.id}>
+                              {inst.full_name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-[var(--ui-text-muted)]">
+                          {course.instructor || "Platform"}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[var(--ui-text-muted)]">
+                      {course.materials.length === 0 ? "—" : null}
+                      {course.materials.map((m) => (
+                        <span key={m.id} className="mr-2 inline-block">
+                          {m.title}
+                        </span>
+                      ))}
+                      {uploadFor === course.id ? (
+                        <input
+                          type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.webp"
+                          className="mt-2 block text-xs"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void upload(course, file);
+                          }}
+                        />
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone={course.status === "published" ? "success" : "neutral"}>
+                        {course.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right text-xs">
+                      <Link
+                        href={`/admin/courses/${course.id}`}
+                        className="mr-3 font-medium text-[var(--ui-brand)] hover:underline"
+                      >
+                        Room
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setUploadFor(course.id)}
+                        className="mr-3 text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                      >
+                        Upload
+                      </button>
+                      {course.status === "published" ? (
+                        <button
+                          type="button"
+                          onClick={() => void setStatus(course, "archived")}
+                          className="text-[var(--ui-danger)] hover:underline"
+                        >
+                          Archive
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void setStatus(course, "published")}
+                          className="text-[var(--ui-success)] hover:underline"
+                        >
+                          Publish
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {data?.items.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-6 text-center text-[var(--ui-text-subtle)]">
+                      No courses yet.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

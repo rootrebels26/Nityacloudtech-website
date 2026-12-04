@@ -1,0 +1,340 @@
+"""Public, unauthenticated read endpoints.
+
+These are what the Next.js site consumes so no price, plan or popup is ever
+hardcoded in the bundle. They deliberately never expose WhatsApp group links,
+private file paths or internal identifiers.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.db import get_db, utcnow
+from app.core.deps import client_ip
+from app.core.errors import NotFound
+from app.core.security import check_and_hit, throttle_key
+from app.models.billing import Product, SubscriptionPlan
+from app.models.catalog import Course
+from app.models.content import Announcement, Popup
+from app.models.identity import SystemSetting
+from app.services.ai import AIProviderError, get_provider
+from app.services.ai.cache_service import ai_cache
+
+router = APIRouter(prefix="/public", tags=["Public"])
+
+
+def _money(value: Optional[Decimal]) -> Optional[float]:
+    return float(value) if value is not None else None
+
+
+def _plan_payload(plan: SubscriptionPlan) -> dict:
+    return {
+        "slug": plan.slug,
+        "name": plan.name,
+        "description": plan.description,
+        "price": _money(plan.price_inr),
+        "promo_price": _money(plan.promo_price_inr),
+        "effective_price": _money(plan.effective_price),
+        "currency": plan.currency,
+        "billing_period": plan.billing_period,
+        "validity_days": plan.validity_days,
+        "products": sorted(plan.product_codes),
+        "limits": {
+            "resumes": plan.resume_limit,
+            "interview_minutes": plan.interview_minutes,
+            "daily_interview_minutes": plan.daily_interview_minutes,
+        },
+        "trial": {
+            "enabled": plan.trial_enabled,
+            "days": plan.trial_days,
+            "resumes": plan.trial_resume_limit,
+            "interview_minutes": plan.trial_interview_minutes,
+        },
+        "features": plan.features_json or [],
+        "sort_order": plan.sort_order,
+    }
+
+
+def _course_payload(course: Course, *, detail: bool = False) -> dict:
+    payload = {
+        "slug": course.slug,
+        "title": course.title,
+        "short_description": course.short_description,
+        "type": course.type,
+        "duration": course.duration_label,
+        "level": course.level,
+        "instructor": course.instructor_name,
+        "price": _money(course.price_inr),
+        "discounted_price": _money(course.discounted_price_inr),
+        "charge_price": _money(course.charge_price),
+        "thumbnail": course.thumbnail_path,
+        "start_date": course.start_date.isoformat() if course.start_date else None,
+        "end_date": course.end_date.isoformat() if course.end_date else None,
+        "enrollment_open": course.enrollment_open,
+        "seats_available": course.seats_available,
+        "seo_title": course.seo_title,
+        "seo_description": course.seo_description,
+    }
+    if detail:
+        payload.update(
+            {
+                "description": course.description,
+                "overview": course.overview,
+                "curriculum": course.curriculum_json or [],
+                "highlights": course.highlights_json or [],
+                "outcomes": course.outcomes_json or [],
+                "internship": course.internship_json or [],
+                "career_support": course.career_support_json or [],
+                "features": course.features_json or [],
+                "batches": [
+                    {
+                        "name": batch.name,
+                        "start_date": batch.start_date.isoformat() if batch.start_date else None,
+                        "seats_available": batch.seats_available,
+                        "status": batch.status,
+                    }
+                    for batch in course.batches
+                ],
+                "videos": [
+                    {"title": video.title, "sort_order": video.sort_order}
+                    for video in sorted(course.videos, key=lambda v: v.sort_order)
+                ],
+            }
+        )
+    return payload
+
+
+def _ai_configured() -> bool:
+    """True only when DeepSeek has an API key configured."""
+    provider = (settings.AI_PROVIDER or "").strip().lower()
+    if provider == "deepseek":
+        return bool(settings.DEEPSEEK_API_KEY.strip())
+    return False
+
+
+@router.get("/ai-health")
+def ai_health() -> dict:
+    """Provider-neutral AI health and cost-cache telemetry summary."""
+    configured = _ai_configured()
+    local_fallback = settings.use_local_ai_fallback
+    mode = "live" if configured else ("local_offline" if local_fallback else "unconfigured")
+    return {
+        "status": "healthy" if (configured or local_fallback) else "degraded",
+        "provider": settings.AI_PROVIDER,
+        "model": settings.DEEPSEEK_MODEL if configured else ("local-offline" if local_fallback else None),
+        "configured": configured,
+        "local_fallback": local_fallback,
+        "mode": mode,
+        "cache": ai_cache.stats(),
+    }
+
+
+@router.get("/config")
+def public_config(db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(
+        select(SystemSetting).where(
+            SystemSetting.group.in_(("branding", "contact", "social", "maintenance", "ai"))
+        )
+    ).scalars().all()
+    values = {row.key: row.value_json for row in rows if not row.is_secret}
+    ai_cfg = values.get("ai_settings") if isinstance(values.get("ai_settings"), dict) else {}
+    return {
+        "brand": values.get("branding", {"name": "Nitya CloudTech"}),
+        "contact": values.get("contact", {}),
+        "social": values.get("social", {}),
+        "maintenance": bool(values.get("maintenance_mode", False)),
+        "ai": {
+            "provider": settings.AI_PROVIDER,
+            "configured": _ai_configured(),
+            "local_fallback": settings.use_local_ai_fallback,
+        },
+        "features": {
+            "resume_builder": bool(ai_cfg.get("resume_enabled", settings.AI_RESUME_ENABLED)),
+            "interview_coach": bool(ai_cfg.get("interview_enabled", settings.AI_INTERVIEW_ENABLED)),
+            "whatsapp_access": settings.WHATSAPP_ACCESS_ENABLED,
+        },
+    }
+
+
+class ChatAssistRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=600)
+    selected_interest: Optional[str] = Field(default=None, max_length=120)
+
+
+@router.post("/chat")
+def public_chatbot(
+    payload: ChatAssistRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Public website assistant routed through the DeepSeek/local-fallback abstraction."""
+    check_and_hit(
+        db, "pub_chat", throttle_key("pub_chat", client_ip(request)), limit=25, window_minutes=1, block_minutes=2
+    )
+    q = payload.question.strip()
+    if not settings.ai_configured:
+        # Honest FAQ fallback with zero external API calls.
+        low = q.lower()
+        if "fabric" in low or "data engineer" in low:
+            ans = (
+                "Our Microsoft Fabric Data Engineering live program is a 6-week instructor-led "
+                "track covering Lakehouse, OneLake, Dataflows Gen2, Pipelines, Notebooks, and Power BI."
+            )
+        elif "power bi" in low or "analyst" in low:
+            ans = (
+                "Our Data Analyst / Power BI track covers SQL, data cleaning, DAX, interactive "
+                "dashboards, and portfolio reporting projects."
+            )
+        elif "intern" in low or "training" in low:
+            ans = (
+                "Nitya CloudTech offers college internships and industrial training focused on "
+                "real-world data, cloud, and web projects. Submit your details or connect on WhatsApp."
+            )
+        else:
+            ans = (
+                "Nitya CloudTech offers Live Data Engineering (Microsoft Fabric), Power BI / Data "
+                "Analytics, AI Resume Builder, AI Interview Coach, and training programs. "
+                "Connect on WhatsApp or visit /courses for batch details."
+            )
+        return {"success": True, "answer": ans, "mode": "local_fallback"}
+
+    system = (
+        "You are Nitya CloudTech's concise website assistant. Answer only about Nitya CloudTech "
+        "courses (Microsoft Fabric Data Engineering, Power BI / Data Analytics, SQL), internships, "
+        "industrial training, AI Resume Builder, AI Interview Coach, and services. Keep answers "
+        "short (2-4 sentences). If batch dates or custom quotes are unknown, suggest WhatsApp."
+    )
+    user_msg = f"Category: {payload.selected_interest or 'General'}\nQuestion: {q}"
+    try:
+        res = get_provider().complete(system, user_msg, temperature=0.3, max_tokens=260, json_mode=False)
+        return {"success": True, "answer": res.text.strip(), "mode": "deepseek"}
+    except AIProviderError:
+        return {
+            "success": False,
+            "answer": "Our assistant is temporarily busy. Please connect with our team on WhatsApp.",
+            "mode": "error",
+        }
+
+
+@router.get("/products")
+def public_products(db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(select(Product).order_by(Product.id)).scalars().all()
+    return {
+        "items": [
+            {
+                "code": row.code,
+                "name": row.name,
+                "description": row.description,
+                "enabled": row.is_enabled,
+                "paid": row.is_paid,
+            }
+            for row in rows
+        ]
+    }
+
+
+@router.get("/plans")
+def public_plans(db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(
+        select(SubscriptionPlan)
+        .where(SubscriptionPlan.status == "active")
+        .order_by(SubscriptionPlan.sort_order, SubscriptionPlan.id)
+    ).scalars().all()
+    return {"items": [_plan_payload(plan) for plan in rows]}
+
+
+@router.get("/courses")
+def public_courses(
+    type: Optional[str] = Query(default=None, pattern="^(live|recorded|workshop)$"),
+    db: Session = Depends(get_db),
+) -> dict:
+    stmt = select(Course).where(Course.status == "published")
+    if type:
+        stmt = stmt.where(Course.type == type)
+    rows = db.execute(stmt.order_by(Course.id)).scalars().all()
+    return {"items": [_course_payload(course) for course in rows]}
+
+
+@router.get("/courses/{slug}")
+def public_course(
+    slug: str,
+    type: Optional[str] = Query(default=None, pattern="^(live|recorded|workshop)$"),
+    db: Session = Depends(get_db),
+) -> dict:
+    stmt = select(Course).where(Course.slug == slug, Course.status == "published")
+    if type:
+        stmt = stmt.where(Course.type == type)
+    course = db.execute(stmt.order_by(Course.id)).scalars().first()
+    if course is None:
+        raise NotFound("Course not found.")
+    return _course_payload(course, detail=True)
+
+
+@router.get("/popups")
+def public_popups(
+    path: str = Query(default="/", max_length=200), db: Session = Depends(get_db)
+) -> dict:
+    """Only popups whose schedule window contains right now."""
+    now = utcnow()
+    rows = db.execute(
+        select(Popup)
+        .where(
+            Popup.is_active.is_(True),
+            (Popup.starts_at.is_(None)) | (Popup.starts_at <= now),
+            (Popup.ends_at.is_(None)) | (Popup.ends_at >= now),
+        )
+        .order_by(Popup.priority.desc(), Popup.id.desc())
+    ).scalars().all()
+
+    items = []
+    for popup in rows:
+        pages = popup.pages_json or ["*"]
+        if "*" not in pages and path not in pages:
+            continue
+        items.append(
+            {
+                "id": popup.id,
+                "title": popup.title,
+                "description": popup.description,
+                "image": popup.image_path,
+                "button_text": popup.button_text,
+                "button_url": popup.button_url,
+                "audience": popup.target_audience,
+                "frequency": popup.frequency,
+                "priority": popup.priority,
+            }
+        )
+    return {"items": items}
+
+
+@router.get("/announcements")
+def public_announcements(db: Session = Depends(get_db)) -> dict:
+    now = utcnow()
+    rows = db.execute(
+        select(Announcement)
+        .where(
+            Announcement.is_active.is_(True),
+            (Announcement.starts_at.is_(None)) | (Announcement.starts_at <= now),
+            (Announcement.ends_at.is_(None)) | (Announcement.ends_at >= now),
+        )
+        .order_by(Announcement.id.desc())
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "title": row.title,
+                "message": row.message,
+                "kind": row.kind,
+                "ends_at": row.ends_at.isoformat() + "Z" if row.ends_at else None,
+            }
+            for row in rows
+        ]
+    }

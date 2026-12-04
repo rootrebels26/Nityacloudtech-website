@@ -1,0 +1,34 @@
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# Secrets & environment (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Databases, uploads & logs
+*.db
+*.db.bak*
+*.sqlite
+*.sqlite3
+uploads/
+logs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
