@@ -25,6 +25,7 @@ from app.api.v1 import (
     interviews,
     me,
     public,
+    resume_studio,
     resumes,
     student,
 )
@@ -120,6 +121,7 @@ app.include_router(public.router, prefix=PREFIX)
 app.include_router(auth.router, prefix=PREFIX)
 app.include_router(me.router, prefix=PREFIX)
 app.include_router(checkout.router, prefix=PREFIX)
+app.include_router(resume_studio.router, prefix=PREFIX)
 app.include_router(resumes.router, prefix=PREFIX)
 app.include_router(interviews.router, prefix=PREFIX)
 app.include_router(student.router, prefix=PREFIX)

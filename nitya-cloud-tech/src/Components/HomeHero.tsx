@@ -71,7 +71,7 @@ export default function HomeHero() {
               Explore Programs <ArrowRight size={16} />
             </Link>
             <Link
-              href="/dashboard/resume"
+              href="/dashboard/ai-resume-builder"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500"
             >
               <Sparkles size={16} /> Explore AI Tools

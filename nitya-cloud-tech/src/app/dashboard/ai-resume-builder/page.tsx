@@ -1,0 +1,1165 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Download,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  LayoutTemplate,
+  Loader2,
+  Plus,
+  Redo2,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Trash2,
+  Undo2,
+  Upload,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Textarea,
+  useToast,
+} from "@/Components/ui";
+import { A4PageSheet } from "@/Components/ai-resume-builder/engine/A4PageSheet";
+import { CanvaDesignPanel } from "@/Components/ai-resume-builder/engine/CanvaDesignPanel";
+import { docxService } from "@/Components/ai-resume-builder/engine/docxService";
+import { pdfService } from "@/Components/ai-resume-builder/engine/pdfService";
+import { INITIAL_RESUME_DATA } from "@/Components/ai-resume-builder/engine/initialResumeData";
+import { paginateResume } from "@/Components/ai-resume-builder/engine/resumePaginator";
+import { sanitizeResumeData } from "@/Components/ai-resume-builder/engine/sanitizeResume";
+import { ExtractionReviewModal } from "@/Components/ai-resume-builder/engine/ExtractionReviewModal";
+import type { ParseResultPayload } from "@/Components/ai-resume-builder/ExtractionReviewModal";
+import { ResumeSectionEditor } from "@/Components/ai-resume-builder/ResumeSectionEditor";
+import { TemplateGalleryModal } from "@/Components/ai-resume-builder/TemplateGalleryModal";
+import {
+  createEmptyResumeData,
+  type SavedResumeRecord,
+  type StudioResumeData,
+} from "@/Components/ai-resume-builder/types";
+import "@/Components/ai-resume-builder/resume-studio.css";
+
+type Phase = "edit" | "design" | "ats";
+type PageMode = "auto" | "1_page" | "2_pages";
+
+type ATSReport = {
+  compatibility_score?: number;
+  readability_score?: number;
+  keyword_score?: number;
+  formatting_score?: number;
+  critical_issues?: string[];
+  recommendations?: string[];
+  missing_keywords?: string[];
+  matched_keywords?: string[];
+  detailed_checks?: Array<{
+    id: number;
+    name: string;
+    category: string;
+    status: string;
+    explanation: string;
+    recommended_fix?: string;
+  }>;
+};
+
+type TailorReport = {
+  tailored_summary?: string;
+  added_keywords?: string[];
+  recommended_skills?: string[];
+  match_score_after?: number;
+};
+
+type ReviewReport = {
+  overall_score?: number;
+  strengths?: string[];
+  improvements?: Array<{
+    section: string;
+    type: string;
+    message: string;
+    recommendation: string;
+  }>;
+  word_count?: number;
+  estimated_read_time_seconds?: number;
+};
+
+const ACCEPTED_FORMATS = ".pdf,.docx,.doc,.txt,.rtf,.png,.jpg,.jpeg,.webp";
+
+export default function AIResumeBuilderPage() {
+  const { toast: pushToast } = useToast();
+
+  const [savedList, setSavedList] = useState<SavedResumeRecord[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [title, setTitle] = useState("My Resume");
+  const [resumeData, setResumeData] = useState<StudioResumeData>(() =>
+    createEmptyResumeData("ats-classic"),
+  );
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [phase, setPhase] = useState<Phase>("edit");
+  const [pageMode, setPageMode] = useState<PageMode>("auto");
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+
+  const [uploading, setUploading] = useState(false);
+  const [parseResult, setParseResult] = useState<ParseResultPayload | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
+
+  const [jobDescription, setJobDescription] = useState("");
+  const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
+  const [atsLoading, setAtsLoading] = useState(false);
+  const [tailorReport, setTailorReport] = useState<TailorReport | null>(null);
+  const [tailorLoading, setTailorLoading] = useState(false);
+  const [reviewReport, setReviewReport] = useState<ReviewReport | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [zoom, setZoom] = useState(0.76);
+
+  // 40-step Undo/Redo stack
+  const historyRef = useRef<StudioResumeData[]>([]);
+  const historyIdxRef = useRef<number>(-1);
+
+  const pushHistory = useCallback((snapshot: StudioResumeData) => {
+    const stack = historyRef.current.slice(0, historyIdxRef.current + 1);
+    stack.push(snapshot);
+    if (stack.length > 40) stack.shift();
+    historyRef.current = stack;
+    historyIdxRef.current = stack.length - 1;
+  }, []);
+
+  const updateData = useCallback(
+    (next: StudioResumeData, recordHistory = true) => {
+      setResumeData(next);
+      setDirty(true);
+      if (recordHistory) pushHistory(next);
+    },
+    [pushHistory],
+  );
+
+  const canUndo = historyIdxRef.current > 0;
+  const canRedo = historyIdxRef.current < historyRef.current.length - 1;
+
+  const handleUndo = () => {
+    if (!canUndo) return;
+    historyIdxRef.current -= 1;
+    setResumeData(historyRef.current[historyIdxRef.current]);
+    setDirty(true);
+  };
+
+  const handleRedo = () => {
+    if (!canRedo) return;
+    historyIdxRef.current += 1;
+    setResumeData(historyRef.current[historyIdxRef.current]);
+    setDirty(true);
+  };
+
+  const loadResumeRecord = useCallback(
+    (rec: SavedResumeRecord) => {
+      const merged = sanitizeResumeData({
+        ...createEmptyResumeData(rec.template_id || "ats-classic"),
+        ...(rec.data || {}),
+        templateId: rec.template_id || (rec.data?.templateId as string) || "ats-classic",
+      }) as StudioResumeData;
+      setActiveId(rec.id);
+      setTitle(rec.title || "Untitled Resume");
+      setResumeData(merged);
+      setDirty(false);
+      historyRef.current = [merged];
+      historyIdxRef.current = 0;
+      setAtsReport(null);
+    },
+    [],
+  );
+
+  const fetchResumes = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const res = await fetch("/api/user/proxy/resumes", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed to load saved resumes");
+      const json = (await res.json()) as { items?: SavedResumeRecord[] };
+      const items = json.items || [];
+      setSavedList(items);
+      if (items.length > 0 && activeId === null) {
+        loadResumeRecord(items[0]);
+      } else if (items.length === 0 && historyRef.current.length === 0) {
+        const empty = createEmptyResumeData("ats-classic");
+        historyRef.current = [empty];
+        historyIdxRef.current = 0;
+      }
+    } catch {
+      pushToast({ title: "Could not load saved resumes", tone: "error" });
+    } finally {
+      setLoadingList(false);
+    }
+  }, [activeId, loadResumeRecord, pushToast]);
+
+  useEffect(() => {
+    void fetchResumes();
+  }, [fetchResumes]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const payload = {
+        title: title.trim() || "Untitled Resume",
+        template_id: resumeData.templateId || "ats-classic",
+        target_role: resumeData.personalInfo?.professionalTitle || null,
+        data: resumeData,
+      };
+      const url = activeId
+        ? `/api/user/proxy/resumes/${activeId}`
+        : "/api/user/proxy/resumes";
+      const method = activeId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || "Save failed");
+      }
+      const saved = (await res.json()) as SavedResumeRecord;
+      setActiveId(saved.id);
+      setDirty(false);
+      setSavedList((prev) => {
+        const exists = prev.some((r) => r.id === saved.id);
+        return exists
+          ? prev.map((r) => (r.id === saved.id ? saved : r))
+          : [saved, ...prev];
+      });
+      pushToast({ title: "Resume saved", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "Failed to save resume",
+        description: err instanceof Error ? err.message : undefined,
+        tone: "error",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleNewResume = () => {
+    const empty = createEmptyResumeData("ats-classic");
+    setActiveId(null);
+    setTitle("Untitled Resume");
+    setResumeData(empty);
+    setDirty(false);
+    historyRef.current = [empty];
+    historyIdxRef.current = 0;
+    setAtsReport(null);
+    setShowSavedDrawer(false);
+  };
+
+  const handleDeleteResume = async (id: number) => {
+    try {
+      const res = await fetch(`/api/user/proxy/resumes/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Delete failed");
+      const next = savedList.filter((r) => r.id !== id);
+      setSavedList(next);
+      if (activeId === id) {
+        if (next.length > 0) loadResumeRecord(next[0]);
+        else handleNewResume();
+      }
+      pushToast({ title: "Resume deleted", tone: "success" });
+    } catch {
+      pushToast({ title: "Could not delete resume", tone: "error" });
+    }
+  };
+
+  const handleFileUpload = async (file: File) => {
+    if (file.size > 10 * 1024 * 1024) {
+      pushToast({
+        title: "File too large",
+        description: "Maximum allowed size is 10 MB.",
+        tone: "error",
+      });
+      return;
+    }
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/user/proxy/resumes/studio/parse", {
+        method: "POST",
+        body: form,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.data) {
+        throw new Error(
+          json?.error?.message || json?.detail || "Could not parse this file.",
+        );
+      }
+      setParseResult(json.data as ParseResultPayload);
+    } catch (err) {
+      pushToast({
+        title: "Resume parsing failed",
+        description: err instanceof Error ? err.message : undefined,
+        tone: "error",
+      });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleApplyParsed = (extracted: Record<string, unknown>) => {
+    const sanitized = sanitizeResumeData({
+      ...createEmptyResumeData(resumeData.templateId || "ats-classic"),
+      ...extracted,
+      templateId: resumeData.templateId || "ats-classic",
+    }) as StudioResumeData;
+    const candidateName = sanitized.personalInfo?.fullName?.trim();
+    if (candidateName && (title === "My Resume" || title === "Untitled Resume")) {
+      setTitle(`${candidateName} Resume`);
+    }
+    updateData(sanitized);
+    setParseResult(null);
+    pushToast({ title: "Extracted resume applied to editor", tone: "success" });
+  };
+
+  const handleSmartCondense = async (target: 1 | 2) => {
+    setPageMode(target === 1 ? "1_page" : "2_pages");
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/smart-condense", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume_data: resumeData, target_pages: target }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data) {
+          updateData(sanitizeResumeData(json.data) as StudioResumeData);
+          pushToast({
+            title: `Calibrated for ${target} page${target > 1 ? "s" : ""}`,
+            tone: "success",
+          });
+        }
+      }
+    } catch {
+      // Visual pageMode still updates locally
+    }
+  };
+
+  const handleAiSummary = async () => {
+    setAiBusy("summary");
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/generate-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          personal_info: resumeData.personalInfo,
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+          experience: resumeData.experience,
+          skills: resumeData.skills,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data?.summary) {
+        updateData({ ...resumeData, professionalSummary: json.data.summary });
+        pushToast({ title: "Summary generated", tone: "success" });
+      }
+    } catch {
+      pushToast({ title: "Could not generate summary", tone: "error" });
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const handleAiBullet = async (
+    expIdx: number,
+    bulletIdx: number,
+    text: string,
+  ) => {
+    setAiBusy(`bullet-${expIdx}-${bulletIdx}`);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/improve-bullet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bullet: text,
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+        }),
+      });
+      const json = await res.json();
+      const improved = json?.data?.variants?.[0];
+      if (res.ok && improved) {
+        const nextExp = [...resumeData.experience];
+        const bullets = [...(nextExp[expIdx].responsibilities || [])];
+        bullets[bulletIdx] = improved;
+        nextExp[expIdx] = { ...nextExp[expIdx], responsibilities: bullets };
+        updateData({ ...resumeData, experience: nextExp });
+        pushToast({ title: "Bullet improved", tone: "success" });
+      }
+    } catch {
+      pushToast({ title: "Could not improve bullet", tone: "error" });
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const handleAiProject = async (projIdx: number) => {
+    const proj = resumeData.projects[projIdx];
+    if (!proj) return;
+    setAiBusy(`proj-${projIdx}`);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/improve-project", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: proj.name,
+          description: proj.description,
+          tech_stack: proj.techStack || [],
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data?.description) {
+        const nextProj = [...resumeData.projects];
+        nextProj[projIdx] = { ...proj, description: json.data.description };
+        updateData({ ...resumeData, projects: nextProj });
+        pushToast({ title: "Project description polished", tone: "success" });
+      }
+    } catch {
+      pushToast({ title: "Could not polish project", tone: "error" });
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const handleRunATS = async () => {
+    setAtsLoading(true);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/ats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resume_data: resumeData,
+          job_description: jobDescription,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data) {
+        setAtsReport(json.data as ATSReport);
+      } else {
+        throw new Error("ATS check failed");
+      }
+    } catch {
+      pushToast({ title: "ATS analysis failed", tone: "error" });
+    } finally {
+      setAtsLoading(false);
+    }
+  };
+
+  const handleTailorJD = async () => {
+    if (jobDescription.trim().length < 10) {
+      pushToast({
+        title: "Paste a job description first (min 10 chars)",
+        tone: "warning",
+      });
+      return;
+    }
+    setTailorLoading(true);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/tailor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resume_data: resumeData,
+          job_description: jobDescription,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data) {
+        setTailorReport(json.data as TailorReport);
+        pushToast({ title: "Tailoring suggestions ready", tone: "success" });
+      }
+    } catch {
+      pushToast({ title: "Tailoring failed", tone: "error" });
+    } finally {
+      setTailorLoading(false);
+    }
+  };
+
+  const handleRunReview = async () => {
+    setReviewLoading(true);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume_data: resumeData }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.data) {
+        setReviewReport(json.data as ReviewReport);
+      }
+    } catch {
+      pushToast({ title: "Resume review failed", tone: "error" });
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  const handleLoadSample = () => {
+    const sample = sanitizeResumeData({
+      ...INITIAL_RESUME_DATA,
+      templateId: resumeData.templateId || "ats-classic",
+    }) as StudioResumeData;
+    updateData(sample);
+    if (!title || title === "My Resume" || title === "Untitled Resume") {
+      setTitle(`${sample.personalInfo?.fullName || "Sample"} Resume`);
+    }
+    pushToast({ title: "Sample resume loaded", tone: "info" });
+  };
+
+  const handleExportJSON = () => {
+    const blob = new Blob([JSON.stringify(resumeData, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(title || "resume").replace(/[^a-zA-Z0-9_-]+/g, "_")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportPDF = async () => {
+    setExporting("pdf");
+    try {
+      const rootEl = document.getElementById("ai-resume-preview-root");
+      if (!rootEl) {
+        throw new Error("Resume preview container not found.");
+      }
+      const safeName = `${(title || "resume").replace(/[^a-zA-Z0-9_-]+/g, "_")}.pdf`;
+      await pdfService.exportToPDF(rootEl, safeName, {
+        format: resumeData.preferences?.paperFormat || "a4",
+      });
+      pushToast({ title: "Searchable PDF downloaded", tone: "success" });
+    } catch (err) {
+      pushToast({
+        title: "PDF export failed",
+        description: err instanceof Error ? err.message : undefined,
+        tone: "error",
+      });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleExportDOCX = async () => {
+    setExporting("docx");
+    try {
+      const safeName = `${(title || "resume").replace(/[^a-zA-Z0-9_-]+/g, "_")}.docx`;
+      await docxService.exportToDocx(resumeData, safeName);
+      pushToast({ title: "Word (.docx) downloaded", tone: "success" });
+    } catch {
+      pushToast({ title: "DOCX export failed", tone: "error" });
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const pages = useMemo(() => {
+    const paginated = paginateResume(resumeData, pageMode);
+    return Array.isArray(paginated) && paginated.length > 0
+      ? paginated
+      : [resumeData];
+  }, [resumeData, pageMode]);
+
+  return (
+    <div className="space-y-4">
+      {/* Top Studio Toolbar */}
+      <Card className="p-3.5 sm:p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Input
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setDirty(true);
+              }}
+              aria-label="Resume title"
+              className="w-48 font-semibold sm:w-60"
+            />
+            {dirty ? (
+              <Badge tone="warning">Unsaved changes</Badge>
+            ) : activeId ? (
+              <Badge tone="success">Saved</Badge>
+            ) : (
+              <Badge tone="neutral">New draft</Badge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED_FORMATS}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleFileUpload(file);
+              }}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+            >
+              {uploading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {uploading ? "Parsing..." : "Upload Resume"}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowTemplates(true)}
+            >
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              Templates (100)
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowSavedDrawer((v) => !v)}
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              My Resumes ({savedList.length})
+            </Button>
+
+            <div className="flex items-center gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleUndo}
+                disabled={!canUndo}
+                title="Undo"
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleRedo}
+                disabled={!canRedo}
+                title="Redo"
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+
+            <Button size="sm" onClick={handleSave} disabled={saving}>
+              {saving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              {saving ? "Saving..." : "Save"}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleLoadSample}
+              title="Load sample resume data"
+            >
+              Sample
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleExportJSON}
+              title="Download JSON backup"
+            >
+              <FileJson className="h-3.5 w-3.5" />
+              JSON
+            </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleExportPDF}
+              disabled={exporting !== null}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {exporting === "pdf" ? "Exporting..." : "PDF"}
+            </Button>
+          </div>
+        </div>
+
+        {/* Saved Resumes Drawer */}
+        {showSavedDrawer && (
+          <div className="mt-3 border-t border-[var(--ui-border)] pt-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ui-muted)]">
+                Saved Resumes
+              </span>
+              <Button size="sm" variant="secondary" onClick={handleNewResume}>
+                <Plus className="h-3.5 w-3.5" /> New Blank Resume
+              </Button>
+            </div>
+            {loadingList ? (
+              <div className="py-4 text-xs text-[var(--ui-muted)]">
+                Loading your resumes...
+              </div>
+            ) : savedList.length === 0 ? (
+              <EmptyState
+                title="No saved resumes yet"
+                description="Upload an existing resume or fill in your details and click Save."
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {savedList.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className={`flex items-center justify-between rounded-xl border p-2.5 text-xs ${
+                      rec.id === activeId
+                        ? "border-[var(--ui-brand)] bg-[var(--ui-brand)]/5"
+                        : "border-[var(--ui-border)] bg-[var(--ui-bg)]"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        loadResumeRecord(rec);
+                        setShowSavedDrawer(false);
+                      }}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="truncate font-semibold text-[var(--ui-text)]">
+                        {rec.title}
+                      </div>
+                      <div className="truncate text-[11px] text-[var(--ui-muted)]">
+                        {rec.template_id || "ats-classic"} ·{" "}
+                        {new Date(rec.updated_at).toLocaleDateString()}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteResume(rec.id)}
+                      className="ml-2 rounded p-1 text-rose-500 hover:bg-rose-500/10"
+                      aria-label={`Delete ${rec.title}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {/* Main Split Workspace: Editor Left + Live A4 Preview Right */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        {/* Left: Controls & Forms */}
+        <div className="space-y-4 xl:col-span-5">
+          <div className="flex gap-1.5 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1">
+            {(
+              [
+                { id: "edit", label: "1. Edit Content", icon: FileText },
+                { id: "design", label: "2. Design & Fit", icon: Sparkles },
+                { id: "ats", label: "3. ATS & Export", icon: ShieldCheck },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = phase === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPhase(tab.id)}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "bg-[var(--ui-brand)] text-white"
+                      : "text-[var(--ui-muted)] hover:text-[var(--ui-text)]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Card className="p-4">
+            {phase === "edit" && (
+              <ResumeSectionEditor
+                data={resumeData}
+                onChange={(next) => updateData(next)}
+                onAiSummary={handleAiSummary}
+                onAiBullet={handleAiBullet}
+                onAiProject={handleAiProject}
+                aiBusy={aiBusy}
+              />
+            )}
+
+            {phase === "design" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3">
+                  <div>
+                    <div className="text-xs font-semibold text-[var(--ui-text)]">
+                      Page Fit Mode
+                    </div>
+                    <div className="text-[11px] text-[var(--ui-muted)]">
+                      Auto-calibrate spacing for 1 or 2 pages
+                    </div>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant={pageMode === "auto" ? "primary" : "secondary"}
+                      onClick={() => setPageMode("auto")}
+                    >
+                      Auto
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={pageMode === "1_page" ? "primary" : "secondary"}
+                      onClick={() => void handleSmartCondense(1)}
+                    >
+                      1 Page
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={pageMode === "2_pages" ? "primary" : "secondary"}
+                      onClick={() => void handleSmartCondense(2)}
+                    >
+                      2 Pages
+                    </Button>
+                  </div>
+                </div>
+
+                <CanvaDesignPanel
+                  preferences={resumeData.preferences}
+                  onUpdatePreferences={(prefs: Record<string, unknown>) =>
+                    updateData({
+                      ...resumeData,
+                      preferences: { ...resumeData.preferences, ...prefs },
+                    })
+                  }
+                  atsScore={atsReport?.compatibility_score ?? 85}
+                  onResetDefaults={() =>
+                    updateData({
+                      ...resumeData,
+                      preferences: {
+                        paperFormat: "a4",
+                        targetPages: 1,
+                        fontScale: 1,
+                        lineHeight: 1.35,
+                        marginSize: "normal",
+                      },
+                    })
+                  }
+                />
+              </div>
+            )}
+
+            {phase === "ats" && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Button
+                    onClick={handleExportPDF}
+                    disabled={exporting !== null}
+                  >
+                    <Download className="h-4 w-4" />
+                    {exporting === "pdf"
+                      ? "Generating PDF..."
+                      : "Download Searchable PDF"}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={handleExportDOCX}
+                    disabled={exporting !== null}
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    {exporting === "docx"
+                      ? "Generating DOCX..."
+                      : "Download Word (.docx)"}
+                  </Button>
+                </div>
+
+                <div className="space-y-2 border-t border-[var(--ui-border)] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ui-text)]">
+                      ATS Check, JD Tailor & AI Review
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleRunATS}
+                        disabled={atsLoading}
+                      >
+                        {atsLoading ? "Analyzing..." : "ATS Check"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleTailorJD}
+                        disabled={tailorLoading}
+                      >
+                        <Target className="h-3.5 w-3.5" />
+                        {tailorLoading ? "Tailoring..." : "Tailor to JD"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleRunReview}
+                        disabled={reviewLoading}
+                      >
+                        {reviewLoading ? "Reviewing..." : "AI Review"}
+                      </Button>
+                    </div>
+                  </div>
+                  <Textarea
+                    rows={4}
+                    value={jobDescription}
+                    onChange={(e) => setJobDescription(e.target.value)}
+                    placeholder="Optional: paste a target Job Description to check keyword match or tailor your resume..."
+                  />
+                </div>
+
+                {tailorReport && (
+                  <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--ui-text)]">
+                        Tailored Summary Suggestion
+                      </span>
+                      {tailorReport.tailored_summary && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            updateData({
+                              ...resumeData,
+                              professionalSummary: tailorReport.tailored_summary!,
+                            });
+                            pushToast({ title: "Tailored summary applied", tone: "success" });
+                          }}
+                        >
+                          Apply Summary
+                        </Button>
+                      )}
+                    </div>
+                    {tailorReport.tailored_summary && (
+                      <p className="text-[var(--ui-muted)]">{tailorReport.tailored_summary}</p>
+                    )}
+                    {(tailorReport.recommended_skills || []).length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {tailorReport.recommended_skills!.slice(0, 10).map((sk) => (
+                          <Badge key={sk} tone="neutral">
+                            + {sk}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {reviewReport && (
+                  <div className="space-y-2 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--ui-text)]">
+                        AI Resume Review ({reviewReport.word_count ?? 0} words)
+                      </span>
+                      <Badge tone={(reviewReport.overall_score ?? 0) >= 75 ? "success" : "warning"}>
+                        {reviewReport.overall_score ?? 0} / 100
+                      </Badge>
+                    </div>
+                    {(reviewReport.improvements || []).slice(0, 4).map((imp, i) => (
+                      <div key={i} className="text-[var(--ui-muted)]">
+                        <strong className="text-[var(--ui-text)]">{imp.section}:</strong>{" "}
+                        {imp.message} — {imp.recommendation}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {atsReport && (
+                  <div className="space-y-3 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--ui-text)]">
+                        Overall ATS Score
+                      </span>
+                      <Badge
+                        tone={
+                          (atsReport.compatibility_score ?? 0) >= 75
+                            ? "success"
+                            : "warning"
+                        }
+                      >
+                        {Math.round(atsReport.compatibility_score ?? 0)} / 100
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2">
+                        <div className="text-[10px] text-[var(--ui-muted)]">Keywords</div>
+                        <div className="font-semibold">{atsReport.keyword_score ?? 0}%</div>
+                      </div>
+                      <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2">
+                        <div className="text-[10px] text-[var(--ui-muted)]">Readability</div>
+                        <div className="font-semibold">{atsReport.readability_score ?? 0}%</div>
+                      </div>
+                      <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2">
+                        <div className="text-[10px] text-[var(--ui-muted)]">Formatting</div>
+                        <div className="font-semibold">{atsReport.formatting_score ?? 0}%</div>
+                      </div>
+                    </div>
+                    {(atsReport.missing_keywords || []).length > 0 && (
+                      <div>
+                        <div className="mb-1 font-medium text-[var(--ui-text)]">
+                          Missing JD Keywords
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {atsReport.missing_keywords!.slice(0, 12).map((kw) => (
+                            <Badge key={kw} tone="warning">
+                              {kw}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {(atsReport.detailed_checks || []).length > 0 && (
+                      <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                        {atsReport.detailed_checks!.map((chk) => (
+                          <div
+                            key={chk.id}
+                            className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-[var(--ui-text)]">
+                                {chk.name}
+                              </span>
+                              <Badge
+                                tone={
+                                  chk.status === "pass"
+                                    ? "success"
+                                    : chk.status === "warning"
+                                      ? "warning"
+                                      : "danger"
+                                }
+                              >
+                                {chk.status}
+                              </Badge>
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-[var(--ui-muted)]">
+                              {chk.explanation}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* Right: Live A4 Preview */}
+        <div className="xl:col-span-7">
+          <div className="rounded-2xl border border-[var(--ui-border)] bg-slate-200/70 p-4 dark:bg-slate-900/60">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ui-muted)]">
+              <span>
+                Live Preview · Template:{" "}
+                <strong className="text-[var(--ui-text)]">
+                  {resumeData.templateId}
+                </strong>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.45, +(z - 0.1).toFixed(2)))}
+                  className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1 hover:text-[var(--ui-text)]"
+                  title="Zoom out"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-10 text-center font-medium text-[var(--ui-text)]">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(1.15, +(z + 0.1).toFixed(2)))}
+                  className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1 hover:text-[var(--ui-text)]"
+                  title="Zoom in"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+                <span className="ml-2">
+                  {pages.length} page{pages.length > 1 ? "s" : ""}
+                </span>
+              </div>
+            </div>
+            <div
+              id="ai-resume-preview-root"
+              className="flex flex-col items-center gap-6 overflow-x-auto pb-2"
+            >
+              {pages.map((pageData, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    transform: `scale(${zoom})`,
+                    transformOrigin: "top center",
+                    marginBottom: `calc((${zoom} - 1) * 297mm)`,
+                  }}
+                >
+                  <A4PageSheet
+                    pageData={pageData}
+                    pageIdx={idx}
+                    pageCount={pages.length}
+                    isMultiPage={pages.length > 1}
+                    pageLayoutMode={pageMode}
+                    resumeData={resumeData}
+                    templateId={resumeData.templateId}
+                    designOverrides={resumeData.preferences}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {showTemplates && (
+        <TemplateGalleryModal
+          selectedTemplateId={resumeData.templateId || "ats-classic"}
+          resumeData={resumeData}
+          onSelect={(tplId) => updateData({ ...resumeData, templateId: tplId })}
+          onClose={() => setShowTemplates(false)}
+        />
+      )}
+
+      {parseResult && (
+        <ExtractionReviewModal
+          isOpen={Boolean(parseResult)}
+          parseResult={parseResult}
+          onClose={() => setParseResult(null)}
+          onConfirm={handleApplyParsed}
+        />
+      )}
+    </div>
+  );
+}

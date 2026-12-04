@@ -4,7 +4,7 @@ import { ArrowRight, FileText, Lock, Mic, Sparkles } from "lucide-react";
 const tools = [
   {
     title: "AI Resume Builder",
-    href: "/dashboard/resume",
+    href: "/dashboard/ai-resume-builder",
     icon: FileText,
     copy:
       "Upload a PDF or DOCX resume. We extract your real details, show an ATS estimate and highlight the sections that are missing — nothing is invented.",

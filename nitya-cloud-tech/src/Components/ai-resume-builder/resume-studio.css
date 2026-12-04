@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Lato:wght@300;400;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+/* Scoped A4 paper, 1-page fit, and print styles for AI Resume Builder */
+
+.resume-a4-page {
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.one-page-fit-active {
+  box-sizing: border-box;
+}
+
+.one-page-fit-active .mb-4,
+.one-page-fit-active .mb-5,
+.one-page-fit-active .mb-6 {
+  margin-bottom: 0.35rem !important;
+}
+
+.one-page-fit-active .mt-3,
+.one-page-fit-active .mt-4 {
+  margin-top: 0.25rem !important;
+}
+
+.one-page-fit-active .space-y-4 > * + * {
+  margin-top: 0.3rem !important;
+}
+
+.one-page-fit-active .space-y-3 > * + * {
+  margin-top: 0.25rem !important;
+}
+
+.one-page-fit-active .space-y-2 > * + *,
+.one-page-fit-active .space-y-2\.5 > * + * {
+  margin-top: 0.18rem !important;
+}
+
+.one-page-fit-active .space-y-1\.5 > * + * {
+  margin-top: 0.12rem !important;
+}
+
+.one-page-fit-active .py-2,
+.one-page-fit-active .py-3 {
+  padding-top: 0.15rem !important;
+  padding-bottom: 0.15rem !important;
+}
+
+.one-page-fit-active .pb-2\.5,
+.one-page-fit-active .pb-2 {
+  padding-bottom: 0.2rem !important;
+}
+
+.resume-dark-sidebar,
+.resume-dark-sidebar * {
+  color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 0mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .resume-a4-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .resume-a4-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

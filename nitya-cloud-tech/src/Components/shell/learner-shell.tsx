@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import {
   BookOpen,
   CreditCard,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   Mic,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 
@@ -25,7 +25,7 @@ const NAV: NavGroup[] = [
   {
     title: "AI tools",
     items: [
-      { href: "/dashboard/resume", label: "Resume Builder", icon: Sparkles },
+      { href: "/dashboard/ai-resume-builder", label: "AI Resume Builder", icon: FileText },
       { href: "/dashboard/interview", label: "Interview Coach", icon: Mic },
     ],
   },
