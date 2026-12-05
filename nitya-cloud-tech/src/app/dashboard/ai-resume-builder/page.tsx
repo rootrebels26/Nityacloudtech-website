@@ -92,6 +92,14 @@ type ReviewReport = {
 
 const ACCEPTED_FORMATS = ".pdf,.docx,.doc,.txt,.rtf,.png,.jpg,.jpeg,.webp";
 
+const EXTRACTION_STAGES = [
+  "Uploading document",
+  "Detecting file format & validating signature",
+  "Reading document & detecting layout",
+  "Extracting text & running OCR if needed",
+  "Understanding sections & validating fields",
+];
+
 export default function AIResumeBuilderPage() {
   const { toast: pushToast } = useToast();
 
@@ -105,6 +113,9 @@ export default function AIResumeBuilderPage() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [viewMode, setViewMode] = useState<"start" | "studio">("studio");
+  const [uploadStage, setUploadStage] = useState(0);
+  const [startRole, setStartRole] = useState("");
   const [phase, setPhase] = useState<Phase>("edit");
   const [pageMode, setPageMode] = useState<PageMode>("auto");
   const [showTemplates, setShowTemplates] = useState(false);
@@ -192,10 +203,12 @@ export default function AIResumeBuilderPage() {
       setSavedList(items);
       if (items.length > 0 && activeId === null) {
         loadResumeRecord(items[0]);
+        setViewMode("studio");
       } else if (items.length === 0 && historyRef.current.length === 0) {
         const empty = createEmptyResumeData("ats-classic");
         historyRef.current = [empty];
         historyIdxRef.current = 0;
+        setViewMode("start");
       }
     } catch {
       pushToast({ title: "Could not load saved resumes", tone: "error" });
@@ -261,6 +274,7 @@ export default function AIResumeBuilderPage() {
     historyIdxRef.current = 0;
     setAtsReport(null);
     setShowSavedDrawer(false);
+    setViewMode("start");
   };
 
   const handleDeleteResume = async (id: number) => {
@@ -291,6 +305,12 @@ export default function AIResumeBuilderPage() {
       return;
     }
     setUploading(true);
+    setUploadStage(0);
+    const stageTimer = setInterval(() => {
+      setUploadStage((prev) =>
+        prev < EXTRACTION_STAGES.length - 1 ? prev + 1 : prev,
+      );
+    }, 900);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -312,6 +332,7 @@ export default function AIResumeBuilderPage() {
         tone: "error",
       });
     } finally {
+      clearInterval(stageTimer);
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
@@ -329,6 +350,7 @@ export default function AIResumeBuilderPage() {
     }
     updateData(sanitized);
     setParseResult(null);
+    setViewMode("studio");
     pushToast({ title: "Extracted resume applied to editor", tone: "success" });
   };
 
@@ -581,6 +603,147 @@ export default function AIResumeBuilderPage() {
       : [resumeData];
   }, [resumeData, pageMode]);
 
+  if (viewMode === "start") {
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 py-4">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPTED_FORMATS}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void handleFileUpload(file);
+          }}
+        />
+        <div className="space-y-2 text-center">
+          <Badge tone="neutral">AI Resume Builder · 100 ATS Templates</Badge>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--ui-text)] sm:text-3xl">
+            How would you like to build your resume?
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm text-[var(--ui-muted)]">
+            Upload an existing resume for instant multi-stage extraction, or start fresh with a template.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {/* Option 1: Upload Existing Resume */}
+          <Card className="flex flex-col justify-between p-6">
+            <div className="space-y-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ui-brand)]/10 text-[var(--ui-brand)]">
+                <Upload className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--ui-text)]">
+                  Upload Existing Resume
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ui-muted)]">
+                  Supports PDF, DOCX, DOC, TXT, RTF, and scanned images (PNG, JPG, WebP up to 10 MB). Extracts sections, bullets, and contact details without inventing anything.
+                </p>
+              </div>
+              {uploading && (
+                <div className="space-y-1.5 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3 text-xs">
+                  <div className="flex items-center gap-2 font-medium text-[var(--ui-text)]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--ui-brand)]" />
+                    {EXTRACTION_STAGES[uploadStage]}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="mt-6">
+              <Button
+                className="w-full"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+              >
+                <Upload className="h-4 w-4" />
+                {uploading ? "Extracting..." : "Choose File & Extract"}
+              </Button>
+            </div>
+          </Card>
+
+          {/* Option 2: Create New Resume */}
+          <Card className="flex flex-col justify-between p-6">
+            <div className="space-y-4">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+                <Plus className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--ui-text)]">
+                  Create New Resume
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ui-muted)]">
+                  Start from scratch or pick from 100 ATS-tested templates across 10 industries, then customize fonts, colors, and layout.
+                </p>
+              </div>
+              <Input
+                value={startRole}
+                onChange={(e) => setStartRole(e.target.value)}
+                placeholder="Target Role (optional, e.g. Cloud Data Engineer)"
+              />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  const fresh = createEmptyResumeData("ats-classic");
+                  if (startRole.trim()) {
+                    fresh.personalInfo.professionalTitle = startRole.trim();
+                    setTitle(`${startRole.trim()} Resume`);
+                  }
+                  updateData(fresh);
+                  setViewMode("studio");
+                }}
+              >
+                <FileText className="h-4 w-4" />
+                Start Blank
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const fresh = createEmptyResumeData("ats-classic");
+                  if (startRole.trim()) {
+                    fresh.personalInfo.professionalTitle = startRole.trim();
+                  }
+                  updateData(fresh);
+                  setViewMode("studio");
+                  setShowTemplates(true);
+                }}
+              >
+                <LayoutTemplate className="h-4 w-4" />
+                Pick Template
+              </Button>
+            </div>
+          </Card>
+        </div>
+
+        {savedList.length > 0 && (
+          <div className="text-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                loadResumeRecord(savedList[0]);
+                setViewMode("studio");
+              }}
+            >
+              Back to Saved Resumes ({savedList.length})
+            </Button>
+          </div>
+        )}
+
+        {parseResult && (
+          <ExtractionReviewModal
+            isOpen={Boolean(parseResult)}
+            parseResult={parseResult}
+            onClose={() => setParseResult(null)}
+            onConfirm={handleApplyParsed}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Top Studio Toolbar */}
@@ -773,9 +936,9 @@ export default function AIResumeBuilderPage() {
       </Card>
 
       {/* Main Split Workspace: Editor Left + Live A4 Preview Right */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left: Controls & Forms */}
-        <div className="space-y-4 xl:col-span-5">
+        <div className="space-y-4 lg:col-span-5">
           <div className="flex gap-1.5 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1">
             {(
               [
@@ -1042,7 +1205,7 @@ export default function AIResumeBuilderPage() {
                       </div>
                     )}
                     {(atsReport.detailed_checks || []).length > 0 && (
-                      <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                      <div className="space-y-1.5">
                         {atsReport.detailed_checks!.map((chk) => (
                           <div
                             key={chk.id}
@@ -1079,7 +1242,7 @@ export default function AIResumeBuilderPage() {
         </div>
 
         {/* Right: Live A4 Preview */}
-        <div className="xl:col-span-7">
+        <div className="lg:sticky lg:top-6 lg:col-span-7">
           <div className="rounded-2xl border border-[var(--ui-border)] bg-slate-200/70 p-4 dark:bg-slate-900/60">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ui-muted)]">
               <span>
@@ -1148,6 +1311,12 @@ export default function AIResumeBuilderPage() {
           selectedTemplateId={resumeData.templateId || "ats-classic"}
           resumeData={resumeData}
           onSelect={(tplId) => updateData({ ...resumeData, templateId: tplId })}
+          onUpdatePhoto={(photoUrl) =>
+            updateData({
+              ...resumeData,
+              personalInfo: { ...resumeData.personalInfo, photo: photoUrl },
+            })
+          }
           onClose={() => setShowTemplates(false)}
         />
       )}

@@ -27,7 +27,7 @@ const services = [
     visualGradient: "transparent",
    accentColor: "bg-blue-600",
    textColor: "text-blue-600",
-    image: "/services_images/service1.png",
+    image: "/services_images/service1.webp",
   },
   {
     id: "consulting",
@@ -41,7 +41,7 @@ const services = [
     visualGradient: "from-emerald-500 via-teal-600 to-cyan-600",
     accentColor: "bg-teal-600",
     textColor: "text-teal-600",
-    image: "/services_images/Service2.png",
+    image: "/services_images/Service2.webp",
   },
   {
     id: "staffing",
@@ -55,7 +55,7 @@ const services = [
     visualGradient: "from-purple-600 via-fuchsia-600 to-pink-500",
     accentColor: "bg-pink-600",
     textColor: "text-pink-600",
-    image: "/services_images/Service3.png",
+    image: "/services_images/Service3.webp",
   },
   {
     id: "development",
@@ -69,7 +69,7 @@ const services = [
     visualGradient: "from-orange-500 via-red-500 to-rose-600",
     accentColor: "bg-orange-600",
     textColor: "text-orange-600",
-    image: "/services_images/Service4.png",
+    image: "/services_images/Service4.webp",
   },
   {
     id: "outsourcing",
@@ -83,7 +83,7 @@ const services = [
     visualGradient: "from-blue-500 via-cyan-500 to-teal-400",
     accentColor: "bg-cyan-600",
     textColor: "text-cyan-600",
-    image: "/services_images/Service5.png",
+    image: "/services_images/Service5.webp",
   },
 ];
 

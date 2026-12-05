@@ -1,7 +1,7 @@
 const PREVIEW_AVATARS = [
-  '/avatars/avatar-1.jpg',
-  '/avatars/avatar-2.jpg',
-  '/avatars/avatar-3.jpg',
+  '/avatars/avatar-1.webp',
+  '/avatars/avatar-2.webp',
+  '/avatars/avatar-3.webp',
 ];
 
 /**
@@ -14,13 +14,13 @@ export function getPreviewAvatarForTemplate(template = {}) {
   if (!id) return PREVIEW_AVATARS[0];
 
   if (id === 'pro-joanna-mint-sidebar' || id === 'pro-harper-navy-banner') {
-    return '/avatars/avatar-2.jpg';
+    return '/avatars/avatar-2.webp';
   }
   if (id === 'pro-jackson-classic-center') {
-    return '/avatars/avatar-3.jpg';
+    return '/avatars/avatar-3.webp';
   }
   if (id === 'pro-paul-navy-sidebar') {
-    return '/avatars/avatar-1.jpg';
+    return '/avatars/avatar-1.webp';
   }
 
   let h = 0;

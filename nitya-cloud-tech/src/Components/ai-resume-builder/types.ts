@@ -8,6 +8,7 @@ export type PersonalInfo = {
   github: string;
   portfolio: string;
   website?: string;
+  photo?: string;
 };
 
 export type ExperienceItem = {

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import * as React from "react";
@@ -106,11 +106,11 @@ export default function AppShell({
               signOutLabel={signOutLabel}
             />
 
-            <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 sm:px-5 lg:px-7">
+            <main className="mx-auto w-full max-w-[1680px] flex-1 px-3 py-5 sm:px-5 lg:px-7">
               {children}
             </main>
 
-            <footer className="mx-auto w-full max-w-[1400px] px-3 pb-6 pt-2 sm:px-5 lg:px-7">
+            <footer className="mx-auto w-full max-w-[1680px] px-3 pb-6 pt-2 sm:px-5 lg:px-7">
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--ui-border)] pt-3 text-[11px] text-[var(--ui-text-subtle)]">
                 <span>© {new Date().getFullYear()} Nitya CloudTech</span>
                 <span className="flex items-center gap-3">

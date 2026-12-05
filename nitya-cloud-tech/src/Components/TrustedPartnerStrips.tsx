@@ -6,14 +6,14 @@ import { Building2, GraduationCap } from "lucide-react";
 const companies = [
   "/images/partners/deosi.webp",
   "/images/partners/kds.svg",
-  "/images/partners/unionsys-technologies.jpg",
+  "/images/partners/unionsys-technologies.webp",
 ];
 
 const colleges = [
-  "/images/colleges/colleges1.png",
-  "/images/colleges/colleges2.png",
-  "/images/colleges/college3.png",
-  "/images/colleges/colleges4.png",
+  "/images/colleges/colleges1.webp",
+  "/images/colleges/colleges2.webp",
+  "/images/colleges/college3.webp",
+  "/images/colleges/colleges4.webp",
 ];
 
 export default function TrustedPartnersStrip() {

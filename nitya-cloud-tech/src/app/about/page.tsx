@@ -77,7 +77,7 @@ const team = [
   {
     name: "Aditya Chandak",
     role: "CEO & Lead Mentor",
-    image: "/team_members/aditya-chandak.png",
+    image: "/team_members/aditya-chandak.webp",
     desc: "Leads the learning and consulting direction across Microsoft Fabric, Power BI, data engineering, cloud, and practical project delivery.",
     tags: ["Microsoft Fabric", "Power BI", "Data Engineering"],
     linkedin:"https://www.linkedin.com/in/aditya-chandak-24692825/",
@@ -85,7 +85,7 @@ const team = [
   {
     name: " Divya Maheshwari",
     role: "Marketing Head",
-    image: "/team_members/divya-maheshwari.png",
+    image: "/team_members/divya-maheshwari.webp",
     desc: "Leads branding, outreach, partnerships, and growth initiatives while strengthening the company’s digital presence and marketing strategy.",
     tags: ["Marketing", "Brand Strategy", "Growth"],
     linkedin:"https://www.linkedin.com/in/divya-maheshwari-hr-at-nitya-cloudtech-8650231b9/",
@@ -93,7 +93,7 @@ const team = [
   {
     name: "Akash Chandak",
     role: "Tech Lead",
-    image: "/team_members/akash-chandak.png",
+    image: "/team_members/akash-chandak.webp",
     desc: "Drives technical execution, solution architecture, development workflows, and implementation across modern cloud and software projects.",
     tags: ["Tech Leadership", "Architecture", "Development"],
     linkedin: "https://www.linkedin.com/in/akash-maheshwari-447860193/",
@@ -378,7 +378,7 @@ export default function AboutPage() {
             >
               <div className="relative min-h-[520px] overflow-hidden rounded-[1.8rem] bg-blue-50">
                 <Image
-                  src="/team_members/aditya-chandak.png"
+                  src="/team_members/aditya-chandak.webp"
                   alt="Aditya Chandak"
                   fill
                   sizes="(min-width: 1024px) 42vw, 100vw"

@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/nityacloudtech.png",
+        url: "/images/nityacloudtech.webp",
         width: 1200,
         height: 630,
         alt: "Nitya CloudTech - IT Training, Consulting and Talent Solutions",
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     title: "IT Training, Consulting & Talent Solutions | Nitya CloudTech",
     description:
       "Industry-focused IT training, consulting solutions, and trained talent support in Data, Cloud, AI and Microsoft Fabric.",
-    images: ["/images/nityacloudtech.png"],
+    images: ["/images/nityacloudtech.webp"],
   },
 };
 
@@ -90,7 +90,7 @@ export default function RootLayout({
           <MetaPixel />
           <NavbarWrapper />
 
-          <main className="marketing-surface overflow-x-hidden">
+          <main className="marketing-surface overflow-x-clip">
             <SmoothScrolling />
             {children}
           </main>

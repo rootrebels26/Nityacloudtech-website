@@ -12,7 +12,7 @@ export default function HiringAndTrainingSection() {
   const colleges = [
     { src: "/images/colleges/college1.png", width: 180 },
     { src: "/images/colleges/college2.png", width: 180 },
-    { src: "/images/colleges/college3.png", width: 180 },
+    { src: "/images/colleges/college3.webp", width: 180 },
   ];
 
   return (

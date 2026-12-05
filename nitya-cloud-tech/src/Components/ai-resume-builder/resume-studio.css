@@ -57,6 +57,57 @@
   border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
+/* Scoped theme tokens for ported CanvaDesignPanel inside .product-scope */
+.canva-design-panel {
+  background-color: var(--ui-surface, #ffffff) !important;
+  color: var(--ui-text, #0f172a) !important;
+  border-left: none !important;
+}
+
+.photo-upload-modal {
+  background-color: var(--ui-surface, #ffffff) !important;
+  color: var(--ui-text, #0f172a) !important;
+}
+
+.canva-design-panel .text-ink {
+  color: var(--ui-text, #0f172a) !important;
+}
+
+.canva-design-panel .text-ink-secondary,
+.canva-design-panel .text-ink-muted {
+  color: var(--ui-muted, #475569) !important;
+}
+
+.canva-design-panel .bg-white {
+  background-color: var(--ui-surface, #ffffff) !important;
+  color: var(--ui-text, #0f172a) !important;
+}
+
+.canva-design-panel .bg-canvas {
+  background-color: var(--ui-bg, #f8fafc) !important;
+  color: var(--ui-text, #0f172a) !important;
+}
+
+.canva-design-panel .bg-ink {
+  background-color: var(--ui-brand, #4f46e5) !important;
+  color: #ffffff !important;
+}
+
+.canva-design-panel .text-primary {
+  color: var(--ui-brand, #4f46e5) !important;
+}
+
+.canva-design-panel input,
+.canva-design-panel select {
+  background-color: var(--ui-bg, #f8fafc) !important;
+  color: var(--ui-text, #0f172a) !important;
+  border-color: var(--ui-border, #cbd5e1) !important;
+}
+
+.canva-design-panel button {
+  border-color: var(--ui-border, #cbd5e1);
+}
+
 @media print {
   @page {
     size: auto;

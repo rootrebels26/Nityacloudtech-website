@@ -18,7 +18,7 @@ const students = [
     featured: true,
   },
   {
-    image: "/images/placed_students/placed1.png",
+    image: "/images/placed_students/placed1.webp",
     name: "Deepak Chauhan",
     role: "SQL Developer",
     company: "Nitya CloudTech",
@@ -26,7 +26,7 @@ const students = [
       "I secured my first job during challenging times. The structured mock interviews and constant mentorship helped me build confidence.",
   },
   {
-    image: "/images/placed_students/placed2.png",
+    image: "/images/placed_students/placed2.webp",
     name: "Akash Mali",
     role: "Data Engineer",
     company: "Key Dynamics Solutions",
@@ -34,7 +34,7 @@ const students = [
       "Thanks to the strong technical foundation and interview preparation sessions, I was able to confidently crack my first interview.",
   },
   {
-    image: "/images/placed_students/placed3.png",
+    image: "/images/placed_students/placed3.webp",
     name: "Subhradyuti Jana",
     role: "Data Analyst",
     company: "Nitya CloudTech",

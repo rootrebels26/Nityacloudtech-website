@@ -33,24 +33,25 @@ export async function generateEnrollmentPDF(
   const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-  // Company Logo
-  const logoPath = path.join(process.cwd(), "public", "images", "nityacloudtech.png");
-const logoBytes = fs.readFileSync(logoPath);
-
-let logo;
-
-if (logoPath.endsWith(".png")) {
-  logo = await pdfDoc.embedPng(logoBytes);
-} else {
-  logo = await pdfDoc.embedJpg(logoBytes);
-}
-
-page.drawImage(logo, {
-  x: 60,
-  y: height - 90,
-  width: 55,
-  height: 55,
-});
+  // Company Logo (pdf-lib supports PNG/JPG only; skip gracefully if .webp)
+  let logo: Awaited<ReturnType<typeof pdfDoc.embedPng>> | undefined;
+  try {
+    const logoPath = path.join(process.cwd(), "public", "images", "nityacloudtech.webp");
+    if (fs.existsSync(logoPath) && (logoPath.endsWith(".png") || logoPath.endsWith(".jpg") || logoPath.endsWith(".jpeg"))) {
+      const logoBytes = fs.readFileSync(logoPath);
+      logo = logoPath.endsWith(".png")
+        ? await pdfDoc.embedPng(logoBytes)
+        : await pdfDoc.embedJpg(logoBytes);
+      page.drawImage(logo, {
+        x: 60,
+        y: height - 90,
+        width: 55,
+        height: 55,
+      });
+    }
+  } catch {
+    // Logo optional if format unsupported by pdf-lib
+  }
 
   // Colors
   const BLUE = rgb(0.09, 0.29, 0.82);

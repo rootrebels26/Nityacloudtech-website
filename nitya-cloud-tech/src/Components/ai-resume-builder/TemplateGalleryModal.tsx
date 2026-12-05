@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  Camera,
   Check,
   Compass,
   Eye,
@@ -16,6 +17,7 @@ import {
   TEMPLATE_CATEGORIES,
   TEMPLATES,
 } from "./engine/templateRegistry";
+import { PhotoUploadModal } from "./engine/PhotoUploadModal";
 import { ScaledTemplatePreview } from "./engine/ScaledTemplatePreview";
 import { TemplateQuickPreviewModal } from "./engine/TemplateQuickPreviewModal";
 import { recommendTemplates } from "./engine/templateRecommender";
@@ -52,11 +54,13 @@ export function TemplateGalleryModal({
   selectedTemplateId,
   resumeData,
   onSelect,
+  onUpdatePhoto,
   onClose,
 }: {
   selectedTemplateId: string;
   resumeData: StudioResumeData;
   onSelect: (templateId: string) => void;
+  onUpdatePhoto?: (photoUrl: string) => void;
   onClose: () => void;
 }) {
   const [category, setCategory] = useState<string>("all");
@@ -76,7 +80,18 @@ export function TemplateGalleryModal({
   });
 
   const [previewTpl, setPreviewTpl] = useState<RegistryTemplate | null>(null);
+  const [pendingPhotoTpl, setPendingPhotoTpl] = useState<RegistryTemplate | null>(null);
   const [showRecommender, setShowRecommender] = useState(false);
+
+  const handleChooseTemplate = (tpl: RegistryTemplate) => {
+    const needsPhoto = tpl.photoPolicy === "required" || tpl.photoRequired;
+    if (needsPhoto && !resumeData.personalInfo?.photo) {
+      setPendingPhotoTpl(tpl);
+      return;
+    }
+    onSelect(tpl.id);
+    onClose();
+  };
   const [recRole, setRecRole] = useState(
     resumeData.personalInfo?.professionalTitle || "",
   );
@@ -418,10 +433,7 @@ export function TemplateGalleryModal({
                     }`}
                   >
                     <div
-                      onClick={() => {
-                        onSelect(tpl.id);
-                        onClose();
-                      }}
+                      onClick={() => handleChooseTemplate(tpl)}
                       className="relative aspect-[210/297] w-full cursor-pointer overflow-hidden bg-white"
                     >
                       <ScaledTemplatePreview
@@ -461,13 +473,15 @@ export function TemplateGalleryModal({
                           <Check className="h-3 w-3" /> Active
                         </span>
                       )}
+                      {!isSelected && (tpl.photoPolicy === "required" || tpl.photoRequired || tpl.photoPolicy === "optional") && (
+                        <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                          <Camera className="h-3 w-3" /> Photo
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        onSelect(tpl.id);
-                        onClose();
-                      }}
+                      onClick={() => handleChooseTemplate(tpl)}
                       className="flex items-center justify-between gap-2 border-t border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 py-2.5 text-left"
                     >
                       <div className="min-w-0">
@@ -496,10 +510,25 @@ export function TemplateGalleryModal({
           isOpen={Boolean(previewTpl)}
           onClose={() => setPreviewTpl(null)}
           onSelect={(tpl: RegistryTemplate) => {
-            onSelect(tpl.id);
             setPreviewTpl(null);
+            handleChooseTemplate(tpl);
+          }}
+        />
+      )}
+
+      {pendingPhotoTpl && (
+        <PhotoUploadModal
+          isOpen={Boolean(pendingPhotoTpl)}
+          onClose={() => setPendingPhotoTpl(null)}
+          onConfirm={(url: string) => {
+            if (onUpdatePhoto) onUpdatePhoto(url);
+            const targetId = pendingPhotoTpl.id;
+            setPendingPhotoTpl(null);
+            onSelect(targetId);
             onClose();
           }}
+          currentPhoto={resumeData.personalInfo?.photo || null}
+          templateName={pendingPhotoTpl.name}
         />
       )}
     </div>

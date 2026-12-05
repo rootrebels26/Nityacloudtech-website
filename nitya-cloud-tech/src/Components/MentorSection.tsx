@@ -77,7 +77,7 @@ export default function MentorSection() {
             <div className="relative overflow-hidden rounded-[32px] border border-white/10 bg-white/[0.03] shadow-[0_20px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl">
               <div className="relative h-[500px] w-full">
                 <Image
-                  src="/images/aditya-chandak.png"
+                  src="/images/aditya-chandak.webp"
                   alt="Aditya Chandak"
                   fill
                   className="object-cover object-[center_22%] transition duration-700 group-hover:scale-[1.03]"

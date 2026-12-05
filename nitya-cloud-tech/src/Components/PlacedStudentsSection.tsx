@@ -16,7 +16,7 @@ const students = [
       "The project-based learning helped me explain real-world data pipelines confidently in interviews.",
   },
   {
-    image: "/images/placed_students/placed1.png",
+    image: "/images/placed_students/placed1.webp",
     name: "Deepak Chauhan",
     role: "SQL Developer",
     company: "Nitya CloudTech",
@@ -24,7 +24,7 @@ const students = [
       "Structured mock interviews and mentorship helped me secure my first role.",
   },
   {
-    image: "/images/placed_students/placed2.png",
+    image: "/images/placed_students/placed2.webp",
     name: "Akash Mali",
     role: "Data Engineer",
     company: "Key Dynamics Solutions",
@@ -32,7 +32,7 @@ const students = [
       "Hands-on training gave me the confidence to clear technical rounds.",
   },
   {
-    image: "/images/placed_students/placed3.png",
+    image: "/images/placed_students/placed3.webp",
     name: "Subhradyuti Jana",
     role: "Data Analyst",
     company: "Nitya CloudTech",

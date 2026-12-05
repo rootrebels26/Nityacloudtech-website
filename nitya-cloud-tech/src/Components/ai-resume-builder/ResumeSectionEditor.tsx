@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   Award,
   Briefcase,
+  Camera,
   FileText,
   FolderGit2,
   GraduationCap,
@@ -16,6 +17,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "@/Components/ui";
+import { PhotoUploadModal } from "./engine/PhotoUploadModal";
 import type { StudioResumeData } from "./types";
 
 export type EditorSectionKey =
@@ -67,6 +69,7 @@ export function ResumeSectionEditor({
   aiBusy: string | null;
 }) {
   const [active, setActive] = useState<EditorSectionKey>("personal");
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   const updatePersonal = (key: string, value: string) => {
     onChange({
@@ -102,7 +105,52 @@ export function ResumeSectionEditor({
 
       {/* Personal */}
       {active === "personal" && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-3">
+          {/* Profile Photo */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3">
+            <div className="flex items-center gap-3">
+              {data.personalInfo.photo ? (
+                <img
+                  src={data.personalInfo.photo}
+                  alt="Profile"
+                  className="h-11 w-11 rounded-full border border-[var(--ui-border)] object-cover"
+                />
+              ) : (
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-muted)]">
+                  <Camera className="h-5 w-5" />
+                </div>
+              )}
+              <div>
+                <div className="text-xs font-semibold text-[var(--ui-text)]">
+                  Profile Photo
+                </div>
+                <div className="text-[11px] text-[var(--ui-muted)]">
+                  Used by photo-enabled templates (JPG, PNG, WebP)
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setPhotoModalOpen(true)}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                {data.personalInfo.photo ? "Change Photo" : "Upload Photo"}
+              </Button>
+              {data.personalInfo.photo && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => updatePersonal("photo", "")}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field id="rb-fullName" label="Full Name">
             <Input
               value={data.personalInfo.fullName || ""}
@@ -160,6 +208,7 @@ export function ResumeSectionEditor({
               placeholder="https://portfolio.dev"
             />
           </Field>
+          </div>
         </div>
       )}
 
@@ -954,6 +1003,16 @@ export function ResumeSectionEditor({
             </div>
           ))}
         </div>
+      )}
+
+      {photoModalOpen && (
+        <PhotoUploadModal
+          isOpen={photoModalOpen}
+          onClose={() => setPhotoModalOpen(false)}
+          onConfirm={(url: string) => updatePersonal("photo", url)}
+          currentPhoto={data.personalInfo.photo || null}
+          templateName={data.templateId || "Active Template"}
+        />
       )}
     </div>
   );

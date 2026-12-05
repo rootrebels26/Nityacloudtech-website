@@ -6,21 +6,21 @@ import { Quote, User } from "lucide-react";
 
 const testimonials = [
   {
-    profileImage: "/images/testinomial/studentt1.png",
+    profileImage: "/images/testinomial/studentt1.webp",
     name: "Bhoomika Batham",
     role: "B.Tech Student | Power BI",
     testimonial:
       "I completed my first Power BI dashboard with mentorship and structured guidance.",
   },
   {
-    profileImage: "/images/testinomial/studentt2.png",
+    profileImage: "/images/testinomial/studentt2.webp",
     name: "Sakshi Ambule",
     role: "MCA Student | Data Analytics",
     testimonial:
       "I built real-world dashboards and understood how industry data projects work.",
   },
   {
-    profileImage: "/images/testinomial/studentt3.png",
+    profileImage: "/images/testinomial/studentt3.webp",
     name: "Roshani Bhagat",
     role: "Engineering Student | Data Analyst",
     testimonial:

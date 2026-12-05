@@ -52,7 +52,7 @@ test("core Next.js portal, auth, AI, admin, and BFF proxy routes exist", () => {
     "app/signup/page.tsx",
     "app/forgot-password/page.tsx",
     "app/reset-password/page.tsx",
-    "app/dashboard/resume/page.tsx",
+    "app/dashboard/ai-resume-builder/page.tsx",
     "app/dashboard/interview/page.tsx",
     "app/dashboard/courses/[slug]/page.tsx",
     "app/admin/(dashboard)/courses/[id]/page.tsx",

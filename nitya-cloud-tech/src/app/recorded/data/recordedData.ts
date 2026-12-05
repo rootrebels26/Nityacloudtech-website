@@ -32,7 +32,7 @@ export const recordedCourses: RecordedCourse[] = [
       "Learn end-to-end data engineering using Microsoft Fabric, Lakehouse, and real-world pipelines.",
     duration: "4 Hours",
     level: "Intermediate",
-    image: "/recorded_images/microsoft-fabric.jpg",
+    image: "/recorded_images/microsoft-fabric.webp",
 
     price: 11000,
      discountedPrice: 8000,

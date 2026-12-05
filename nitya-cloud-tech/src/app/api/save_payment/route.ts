@@ -175,7 +175,7 @@ const pdfBuffer = await generateEnrollmentPDF({
       <!-- Header -->
       <div style="background:linear-gradient(135deg, #4f46e5 0%, #2563eb 55%, #06b6d4 100%); padding:32px 24px; text-align:center;">
         <img 
-          src="https://nityacloudtech.com/images/nityacloudtech.png" 
+          src="https://nityacloudtech.com/images/nityacloudtech.webp" 
           alt="Nitya CloudTech" 
           style="height:52px; max-width:100%; margin-bottom:14px;"
         />

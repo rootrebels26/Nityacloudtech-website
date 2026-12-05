@@ -28,7 +28,7 @@ COURSES = [
         "duration_label": "6 Weeks Enterprise Training",
         "price_inr": "20500.00",
         "discounted_price_inr": "20000.00",
-        "thumbnail_path": "/images/cloudimage.jpg",
+        "thumbnail_path": "/images/cloudimage.webp",
         "syllabus_path": "/pdfs/data-engineer.pdf",
         "whatsapp_link": "https://chat.whatsapp.com/JLfRtvLEyMc7mP68arR9FU",
         "overview": (
@@ -74,7 +74,7 @@ COURSES = [
         "level": "Intermediate",
         "price_inr": "11000.00",
         "discounted_price_inr": "8000.00",
-        "thumbnail_path": "/recorded_images/microsoft-fabric.jpg",
+        "thumbnail_path": "/recorded_images/microsoft-fabric.webp",
         "whatsapp_link": "https://chat.whatsapp.com/Gp5U2hCRD8H4oQKIyRMkEZ",
         "curriculum_json": [
             "Introduction to Microsoft Fabric",

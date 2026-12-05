@@ -8,27 +8,27 @@ import { motion } from "framer-motion";
 const services = [
   {
     title: "IT Training Programs",
-    image: "/services_images/IT-training.jpg",
+    image: "/services_images/IT-training.webp",
     desc: "Industry-focused learning in Data Engineering, Power BI, AI, Cloud, and Microsoft Fabric with real-world projects.",
   },
   {
     title: "Technology Consulting",
-    image: "/services_images/Technology-consulting.jpg",
+    image: "/services_images/Technology-consulting.webp",
     desc: "We design scalable systems, dashboards, automation workflows, and enterprise-grade cloud solutions.",
   },
   {
     title: "Talent Enablement",
-    image: "/services_images/Talent-enablement.jpg",
+    image: "/services_images/Talent-enablement.webp",
     desc: "We prepare job-ready professionals through practical projects and real industry exposure.",
   },
   {
     title: "Corporate Training",
-    image: "/services_images/Corporate-training.jpg",
+    image: "/services_images/Corporate-training.webp",
     desc: "Customized training programs designed for teams, colleges, and organizations.",
   },
   {
     title: "Software Development",
-    image: "/services_images/Software-development.jpg",
+    image: "/services_images/Software-development.webp",
     desc: "High-performance web apps, dashboards, and enterprise systems built for scale.",
   },
 ];

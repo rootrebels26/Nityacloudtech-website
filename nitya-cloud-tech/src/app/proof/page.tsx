@@ -173,7 +173,7 @@ export default function ProofPage() {
                   <div className="grid gap-4 sm:grid-cols-[0.78fr_1.22fr] sm:items-center">
                     <div className="overflow-hidden rounded-[1.35rem] border border-slate-200 bg-slate-50">
                       <Image
-                        src="/images/proof/australia1.jpeg"
+                        src="/images/proof/australia1.webp"
                         alt="Featured proof preview"
                         width={700}
                         height={520}
@@ -288,7 +288,7 @@ export default function ProofPage() {
 
                   <div className="overflow-hidden rounded-[1.7rem] border border-slate-200 bg-white p-2 shadow-sm">
                     <Image
-                      src="/images/proof/australia1.jpeg"
+                      src="/images/proof/australia1.webp"
                       alt="Featured placement outcome proof screenshot"
                       width={1000}
                       height={1100}
@@ -301,11 +301,11 @@ export default function ProofPage() {
                   {[
                     {
                       label: "Interview impact",
-                      image: "/images/proof/australia4.jpeg",
+                      image: "/images/proof/australia4.webp",
                     },
                     {
                       label: "Confidence & support",
-                      image: "/images/proof/australia5.jpeg",
+                      image: "/images/proof/australia5.webp",
                     },
                   ].map((item) => (
                     <div

@@ -75,7 +75,7 @@ export default function Navbar() {
         <Link href="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
           <span className="relative h-9 w-9 overflow-hidden rounded-lg">
             <Image
-              src="/images/nityacloudtech.png"
+              src="/images/nityacloudtech.webp"
               alt="Nitya CloudTech"
               fill
               sizes="36px"

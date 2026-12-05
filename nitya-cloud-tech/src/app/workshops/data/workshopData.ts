@@ -22,7 +22,7 @@ export const workshops: Workshop[] = [
     duration: "1 Day",
     fees:0,
     level: "Beginner to Intermediate",
-    image: "/workshop_images/ai-ml.png",
+    image: "/workshop_images/ai-ml.webp",
     description:
       "Learn fundamentals of AI, ML models, and real-world applications with hands-on sessions.",
     type: "workshop",
@@ -40,7 +40,7 @@ export const workshops: Workshop[] = [
     duration: "1 Day",
     fees:49,
     level: "Beginner",
-    image: "/workshop_images/data-science.png",
+    image: "/workshop_images/data-science.webp",
     description:
       "Explore data analysis, visualization, and basic machine learning techniques.",
      type: "workshop",
@@ -60,7 +60,7 @@ export const workshops: Workshop[] = [
     duration: "30 min",
     fees:49,
     level: "Intermediate",
-    image: "/workshop_images/ms-dataengineer.jpeg",
+    image: "/workshop_images/ms-dataengineer.webp",
     description:
       "Hands-on training on Microsoft Fabric, data pipelines, and cloud analytics.",
      type: "workshop",
@@ -78,7 +78,7 @@ export const workshops: Workshop[] = [
 //   duration: "1 Day",
 //   fees:49,
 //   level: "Beginner to Intermediate",
-//   image: "/workshop_images/powerbi.jpeg",
+//   image: "/workshop_images/powerbi.webp",
 //   description:
 //     "Learn to create interactive dashboards and reports using Power BI. Work with real datasets and gain hands-on experience in business intelligence tools.",
 //    type: "workshop",
@@ -92,7 +92,7 @@ export const workshops: Workshop[] = [
   duration: "15 Day",
   fees:0,
   level: "Beginner",
-  image: "/workshop_images/data-analysts.png",
+  image: "/workshop_images/data-analysts.webp",
   description:
     "Understand the fundamentals of data analysis, including Power BI, SQL, and visualization techniques. Learn how to extract insights from real-world data.",
    type: "workshop",
@@ -114,7 +114,7 @@ export const workshops: Workshop[] = [
   duration: "1 Day",
   fees:49,
   level: "Beginner",
-  image: "/workshop_images/python.png",
+  image: "/workshop_images/python.webp",
   description:
     "Start your programming journey with Python. Learn syntax, logic building, and real-world applications with hands-on exercises and mini projects.",
    type: "workshop",
