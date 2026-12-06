@@ -2,11 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import {
+  Award,
+  Bell,
   BookOpen,
+  CalendarCheck,
+  ClipboardList,
   CreditCard,
   FileText,
   GraduationCap,
   LayoutDashboard,
+  MessageSquare,
   Mic,
   Wallet,
 } from "lucide-react";
@@ -19,7 +24,11 @@ const NAV: NavGroup[] = [
     title: "Learning",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { href: "/dashboard/courses", label: "My courses", icon: BookOpen },
+      { href: "/dashboard/courses", label: "My courses & batches", icon: BookOpen },
+      { href: "/dashboard/assignments", label: "Assignments", icon: ClipboardList },
+      { href: "/dashboard/attendance", label: "Attendance", icon: CalendarCheck },
+      { href: "/dashboard/chat", label: "Batch group chat", icon: MessageSquare },
+      { href: "/dashboard/certificates", label: "Certificates", icon: Award },
     ],
   },
   {
@@ -32,7 +41,8 @@ const NAV: NavGroup[] = [
   {
     title: "Account",
     items: [
-      { href: "/dashboard/billing", label: "Billing & usage", icon: Wallet },
+      { href: "/dashboard/billing", label: "Billing & quotas", icon: Wallet },
+      { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
       { href: "/pricing", label: "Plans", icon: CreditCard },
     ],
   },
@@ -43,7 +53,9 @@ const INSTRUCTOR_NAV: NavGroup[] = [
     title: "Teaching",
     items: [
       { href: "/admin", label: "Instructor console", icon: LayoutDashboard, exact: true },
+      { href: "/admin/batches", label: "My batches & LMS", icon: ClipboardList },
       { href: "/admin/courses", label: "My courses", icon: BookOpen },
+      { href: "/admin/chat", label: "Batch chat", icon: MessageSquare },
     ],
   },
   {

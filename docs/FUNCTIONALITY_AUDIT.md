@@ -44,8 +44,8 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 | Read receipts / unread | PASS | backend tests |
 | Resume Builder | PASS local / BLOCKED generation | upload, PDF/DOCX parse, ATS estimate, delete, download; banner explains missing key |
 | Interview Coach | PARTIAL | page + metering APIs tested; evaluation needs a key (503, never fabricated) |
-| Billing & usage | PASS | real quotas + purchases |
-| Profile/Settings, Notifications, Certificates, Assignments, Attendance | NOT IMPLEMENTED | deliberately not linked (no dead links) |
+| Billing & usage | PASS | `/dashboard/billing` displays plans, trials, grants, downloads, ledger, orders & Admin Unlimited banner |
+| Notifications, Certificates, Assignments, Attendance, Batch Chat | PASS | `/dashboard/{notifications,certificates,assignments,attendance,chat}` backed by `lms.py` & `chat_rooms.py` |
 
 ## Admin portal
 
@@ -60,9 +60,9 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 | Feature | Result |
 |---|---|
 | Instructor login → reduced Teaching nav | PASS |
-| Own courses/classes/resources only (403 otherwise) | PASS |
-| Course chat + pinned announcements | PASS |
-| Batches/students/submissions/attendance | NOT IMPLEMENTED |
+| Own courses/batches/classes/resources only (403 otherwise) | PASS |
+| Batch group chat + pinned announcements + private attachments | PASS |
+| Batches, student roster, assignments, grading, attendance | PASS (`/admin/batches` & `/lms/*`, verified by pytest & Next build) |
 
 ## Chat & classes
 
@@ -92,12 +92,12 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 | No-key behaviour | PASS — unsigned requests refused, nothing marked paid |
 | Refunds / invoice PDF | NOT IMPLEMENTED |
 
-## Verification at time of writing
+## Verification at time of latest update
 
 ```
-backend : pytest -q        → 89 passed, exit 0
+backend : pytest -q        → 115 passed, exit 0
+          alembic heads    → f1a9d4c2b801 (head)
 frontend: tsc --noEmit     → exit 0
-          npm run build    → exit 0 (after clearing .next; EPERM is the known Windows/OneDrive lock)
-runtime : / 200 · /courses 200 · /courses/{slug} 200 · /signup 200 · /login 200 · /pricing 200
-          /dashboard 307 (guard) · /admin/* 200 with session · /public/config → ai.configured
+          npm test         → 5 passed, exit 0
+          npm run build    → exit 0 (compiled with Turbopack cleanly)
 ```

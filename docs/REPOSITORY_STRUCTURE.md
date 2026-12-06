@@ -29,16 +29,21 @@ Root is **not** a git repository, by design.
 ```
 backend/
   app/
-    api/v1/      admin.py admin_content.py admin_courses.py analytics.py auth.py
-                 chat_ws.py checkout.py health.py interviews.py me.py public.py
-                 resumes.py student.py
+    api/v1/      admin.py admin_content.py admin_courses.py admin_entitlements.py
+                 admin_testing.py analytics.py auth.py chat_rooms.py chat_ws.py
+                 checkout.py health.py interviews.py lms.py me.py public.py
+                 resume_studio.py resumes.py student.py
     core/        config.py db.py deps.py errors.py security.py
-    models/      ai.py billing.py catalog.py commerce.py content.py identity.py room.py
-    services/    billing.py course_access.py course_resources.py periods.py quota.py
-      ai/        base.py deepseek.py interview_service.py prompt_service.py resume_service.py
-      resume/    extract.py parse.py
-  migrations/    env.py + 5 versions (baseline → AI → room → instructor → resources/chat)
-  tests/         11 files, 89 tests
+    models/      ai.py billing.py catalog.py commerce.py content.py entitlement.py
+                 identity.py lms.py room.py
+    services/    batch_access.py billing.py chat_service.py course_access.py
+                 course_resources.py entitlement_service.py periods.py quota.py
+      ai/        base.py cache_service.py deepseek.py interview_service.py
+                 prompt_service.py question_bank.py resume_service.py telemetry.py
+      resume/    extract.py parse.py export.py
+      resume_studio/ ai_service.py ats_service.py document_extractor.py resume_optimizer.py resume_parser.py
+  migrations/    env.py + 8 versions (head: f1a9d4c2b801)
+  tests/         13 files, 115 tests
   scripts/       bootstrap.py create_super_admin.py seed_courses.py seed_plans.py
                  sync_dev_sqlite_schema.py
 ```
@@ -56,8 +61,10 @@ nitya-cloud-tech/src/
     courses/     page.tsx (discovery) + [slug]/page.tsx (detail) + course-explorer.tsx
     pricing/     page.tsx
     login/ signup/ admin/login/
-    dashboard/   page.tsx courses/ resume/ billing/ interview/
-    admin/(dashboard)/ page + analytics courses/[id] enrollments orders plans popups settings users
+    dashboard/   page.tsx courses/ ai-resume-builder/ interview/ billing/
+                 chat/ assignments/ attendance/ notifications/ certificates/
+    admin/(dashboard)/ page + analytics ai-products batches chat courses/[id]
+                       enrollments orders plans popups settings testing users
     api/         session, admin/{session,proxy,login,logout,chatbot-leads}, auth/register,
                  user/proxy, public-config, create_order, save_payment, recorded/*, …
   Components/    marketing sections, Navbar, Footer, ui/ (kit), shell/ (app shells),

@@ -20,7 +20,8 @@ from app.core.db import get_db, utcnow
 from app.core.deps import client_ip
 from app.core.errors import NotFound
 from app.core.security import check_and_hit, throttle_key
-from app.models.billing import Product, SubscriptionPlan
+from app.models.billing import PRODUCT_INTERVIEW, PRODUCT_RESUME, Product, SubscriptionPlan
+from app.services import entitlement_service
 from app.models.catalog import Course
 from app.models.content import Announcement, Popup
 from app.models.identity import SystemSetting
@@ -336,5 +337,16 @@ def public_announcements(db: Session = Depends(get_db)) -> dict:
                 "ends_at": row.ends_at.isoformat() + "Z" if row.ends_at else None,
             }
             for row in rows
+        ]
+    }
+
+
+@router.get("/product-policies")
+def public_product_policies(db: Session = Depends(get_db)) -> dict:
+    """Public product access modes (paid, free trial, temporarily free) without exposing secrets."""
+    return {
+        "items": [
+            entitlement_service.policy_payload(db, PRODUCT_RESUME),
+            entitlement_service.policy_payload(db, PRODUCT_INTERVIEW),
         ]
     }

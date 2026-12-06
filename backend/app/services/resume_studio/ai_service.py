@@ -43,11 +43,12 @@ class StudioAIServiceProxy(LocalHeuristicProvider):
         if not self._deepseek_enabled():
             return None
         base = (settings.DEEPSEEK_BASE_URL or "https://api.deepseek.com").rstrip("/")
+        endpoint = f"{base}/chat/completions" if base.endswith("/v1") else f"{base}/v1/chat/completions"
         model = settings.DEEPSEEK_MODEL or "deepseek-chat"
         try:
             async with httpx.AsyncClient(timeout=timeout_seconds) as client:
                 res = await client.post(
-                    f"{base}/v1/chat/completions",
+                    endpoint,
                     headers={
                         "Authorization": f"Bearer {settings.DEEPSEEK_API_KEY}",
                         "Content-Type": "application/json",

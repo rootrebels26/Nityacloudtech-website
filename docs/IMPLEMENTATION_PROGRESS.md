@@ -4,6 +4,33 @@ Tracks each phase against the master brief. **Only verified work is marked done.
 
 ---
 
+## Current Session — Batch-Scoped LMS, Unified Entitlements, Admin Unlimited & Group Chat Attachments
+
+**Verified gates**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend full test suite | `backend\venv\Scripts\python.exe -m pytest -q` | **115 passed, exit 0** |
+| Alembic migration head | `backend\venv\Scripts\python.exe -m alembic heads` | `f1a9d4c2b801 (head)` |
+| Frontend unit tests | `npm test` (in `nitya-cloud-tech/`) | **5 passed, exit 0** |
+| Frontend TypeScript | `tsc.cmd --noEmit` | **exit 0** |
+| Frontend production build | `npm run build` | **exit 0** |
+
+**Implemented & tested**
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Admin Unlimited AI Access (`SUPER_ADMIN`/`ADMIN`), zero deductions, Instructor excluded | Done & verified | `tests/test_entitlements_and_admin_unlimited.py` |
+| Unified `ProductPolicy` (`paid`, `free_trial`, `free_for_eligible`, `free_for_all`, `temporarily_free` auto-expiry, `disabled`) + pricing preservation | Done & verified | `tests/test_entitlements_and_admin_unlimited.py` |
+| Manual `EntitlementGrant` (generations, downloads, interview minutes), student notifications, revocation, trial pause | Done & verified | `tests/test_entitlements_and_admin_unlimited.py` |
+| Idempotent & concurrency-safe reservations (`ThreadPoolExecutor` race guard) | Done & verified | `tests/test_entitlements_and_admin_unlimited.py` |
+| Batch-scoped Instructor isolation, Student batch chat isolation, Admin badge identity (`author_role="admin"`) | Done & verified | `tests/test_batches_lms_and_chat_security.py` |
+| Group chat magic-byte validated uploads (`PNG/JPG/WebP/PDF/DOCX/PPTX/XLSX`), executable/XSS/spoof rejection, authorized downloads | Done & verified | `tests/test_batches_lms_and_chat_security.py` |
+| Batch assignments, student submissions, grading, bulk attendance, certificates, notifications & order history | Done & verified | `backend/app/api/v1/lms.py` + `tests/test_batches_lms_and_chat_security.py` |
+| Admin (`/admin/ai-products`, `/admin/batches`, `/admin/chat`) & Student (`/dashboard/{chat,assignments,attendance,notifications,certificates,billing}`) portals | Build-verified | `npm run build` exit 0 |
+
+---
+
 ## Session 2 — 2026-12-01 (topic-wise classes, course chat, resume extraction)
 
 **Verified gates at the end of this session**

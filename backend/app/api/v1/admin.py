@@ -40,7 +40,7 @@ from app.models.commerce import (
     Refund,
     WebhookEvent,
 )
-from app.models.catalog import Course
+from app.models.catalog import Course, CourseBatch
 from app.models.identity import (
     ROLE_INSTRUCTOR,
     ROLE_SUPER_ADMIN,
@@ -490,6 +490,7 @@ class UserResetPasswordIn(BaseModel):
 
 class AdminEnrollIn(BaseModel):
     course_id: int = Field(ge=1)
+    batch_id: Optional[int] = Field(default=None, ge=1)
     days: Optional[int] = Field(default=None, ge=1, le=3650)
 
 
@@ -752,6 +753,10 @@ def admin_assign_course(
     course = db.get(Course, payload.course_id)
     if course is None:
         raise NotFound("Course not found.")
+    if payload.batch_id is not None:
+        batch = db.get(CourseBatch, payload.batch_id)
+        if batch is None or batch.course_id != course.id:
+            raise NotFound("Selected batch does not belong to this course.")
 
     existing = db.execute(
         select(Enrollment).where(
@@ -761,7 +766,15 @@ def admin_assign_course(
         )
     ).scalar_one_or_none()
     if existing is not None:
-        return {"id": existing.id, "already_enrolled": True, "course_id": course.id}
+        if payload.batch_id is not None and existing.batch_id != payload.batch_id:
+            existing.batch_id = payload.batch_id
+            db.commit()
+        return {
+            "id": existing.id,
+            "already_enrolled": True,
+            "course_id": course.id,
+            "batch_id": existing.batch_id,
+        }
 
     now = utcnow()
     expires = now + timedelta(days=payload.days) if payload.days else None
@@ -795,6 +808,7 @@ def admin_assign_course(
         order_item_id=item.id,
         user_id=user.id,
         course_id=course.id,
+        batch_id=payload.batch_id,
         status="active",
         access_expires_at=expires,
     )

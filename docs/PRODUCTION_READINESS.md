@@ -10,9 +10,9 @@ infrastructure and an explicit go-ahead.
 | Public site (home, courses, discovery, detail, pricing, contact pages) | 200 in dev; build exit 0 |
 | Student registration + login + session + role landing | signup 201 → dashboard 200; admin 200 |
 | Admin ERP (overview, users, courses, orders, plans, popups, settings, analytics, enrollments) | 200 with a real session |
-| Instructor console (own courses/classes/resources/chat) | 403 isolation tested |
-| Topic classes with multiple Drive/PDF/notes resources + visibility | 11 tests |
-| Course chat: send, paginate, pin, receipts, unread, WebSocket, polling | 8 tests |
+| Instructor & batch console (own courses/batches, roster, grading, attendance, chat) | 403 batch isolation verified |
+| Topic classes & batch group chat (pins, receipts, magic-byte private uploads) | 11+ backend tests |
+| Admin Unlimited AI Access, Free Modes, Trial Controls, Student Grants & Concurrency | verified in `tests/test_entitlements_and_admin_unlimited.py` |
 | Resume **local** pipeline: PDF/DOCX parsing, section confidence, ATS estimate, private storage, delete | 11 tests; no quota consumed |
 | Quotas, plans, trials, monthly reset | tests |
 | Theme light/dark/system across product pages + public surfaces | persisted, no flash |
@@ -36,11 +36,10 @@ infrastructure and an explicit go-ahead.
 - `ADMIN_SESSION_SECRET` (≥24 chars) is **mandatory** for the Next session cookies; without it
   `/api/session` and `/api/admin/session` return 500 (dev value is in git-ignored `.env.local`).
 
-## 4. Not implemented (do not advertise)
+## 4. Remaining external / future gaps (do not overclaim)
 
-Forgot/reset password · notifications centre · certificates · assignments · attendance ·
-batches/lessons admin UI · refunds API · invoice PDF · coupon admin UI · Playwright suite ·
-load tests · full scripted homepage product animations.
+Refunds admin workflow · downloadable invoice PDF generation · coupon CRUD admin UI ·
+live browser Playwright E2E suite · real production deployment (needs MySQL + Razorpay + DeepSeek + SMTP secrets).
 
 ## 5. Startup (local)
 

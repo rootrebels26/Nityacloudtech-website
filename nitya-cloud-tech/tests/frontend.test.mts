@@ -24,6 +24,18 @@ test("resolveUserProxyTarget routes AI, student, and course downloads cleanly", 
     resolveUserProxyTarget("http://127.0.0.1:8000", ["courses", "fabric", "materials", "9"], ""),
     "http://127.0.0.1:8000/api/v1/courses/fabric/materials/9",
   );
+  assert.equal(
+    resolveUserProxyTarget("http://127.0.0.1:8000", ["entitlements"], ""),
+    "http://127.0.0.1:8000/api/v1/me/entitlements",
+  );
+  assert.equal(
+    resolveUserProxyTarget("http://127.0.0.1:8000", ["chat", "rooms", "3", "messages"], ""),
+    "http://127.0.0.1:8000/api/v1/chat/rooms/3/messages",
+  );
+  assert.equal(
+    resolveUserProxyTarget("http://127.0.0.1:8000", ["lms", "batches"], ""),
+    "http://127.0.0.1:8000/api/v1/lms/batches",
+  );
 });
 
 test("resolveUserProxyTarget rejects traversal and unknown endpoints", () => {
@@ -54,8 +66,17 @@ test("core Next.js portal, auth, AI, admin, and BFF proxy routes exist", () => {
     "app/reset-password/page.tsx",
     "app/dashboard/ai-resume-builder/page.tsx",
     "app/dashboard/interview/page.tsx",
+    "app/dashboard/chat/page.tsx",
+    "app/dashboard/assignments/page.tsx",
+    "app/dashboard/attendance/page.tsx",
+    "app/dashboard/notifications/page.tsx",
+    "app/dashboard/certificates/page.tsx",
+    "app/dashboard/billing/page.tsx",
     "app/dashboard/courses/[slug]/page.tsx",
     "app/admin/(dashboard)/courses/[id]/page.tsx",
+    "app/admin/(dashboard)/ai-products/page.tsx",
+    "app/admin/(dashboard)/batches/page.tsx",
+    "app/admin/(dashboard)/chat/page.tsx",
     "app/admin/(dashboard)/testing/page.tsx",
     "app/admin/(dashboard)/monitoring/page.tsx",
     "app/api/chatbot-ai/route.ts",

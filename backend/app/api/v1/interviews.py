@@ -59,7 +59,9 @@ class AnswerRequest(BaseModel):
     answer: str = Field(default="", max_length=8000)
 
 
-def _ensure_interview_enabled(db: Session) -> None:
+def _ensure_interview_enabled(db: Session, user: Optional[User] = None) -> None:
+    if user is not None and quota.is_admin_unlimited_user(user):
+        return
     row = db.get(SystemSetting, "ai_settings")
     cfg = row.value_json if row and isinstance(row.value_json, dict) else {}
     enabled = cfg.get("interview_enabled", settings.AI_INTERVIEW_ENABLED)
@@ -237,7 +239,7 @@ def start_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _ensure_interview_enabled(db)
+    _ensure_interview_enabled(db, user)
     quota.check_available(db, user, PRODUCT_INTERVIEW, METRIC_MINUTE, 1)
 
     resume_snapshot = None

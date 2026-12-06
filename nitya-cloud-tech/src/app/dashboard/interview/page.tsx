@@ -45,6 +45,8 @@ type Usage = {
   minutes_remaining: number | null;
   plan: string | null;
   status: string;
+  is_admin_unlimited?: boolean;
+  is_free_mode?: boolean;
 };
 type ResumeSummary = { id: number; title: string; target_role: string | null };
 type Evaluation = {
@@ -499,9 +501,12 @@ export default function InterviewCoachPage() {
           </p>
         </div>
         {usage ? (
-          <Badge tone={usage.status === "inactive" ? "neutral" : "info"}>
-            {usage.plan || usage.status} · {usage.minutes_remaining ?? "∞"} /{" "}
-            {usage.minutes_limit ?? "∞"} min left
+          <Badge tone={usage.is_admin_unlimited ? "info" : usage.is_free_mode ? "success" : usage.status === "inactive" ? "neutral" : "info"}>
+            {usage.is_admin_unlimited
+              ? "Admin Unlimited · 0 deductions"
+              : usage.is_free_mode
+                ? "Free Mode Active · Unlimited"
+                : `${usage.plan || usage.status} · ${usage.minutes_remaining ?? "∞"} / ${usage.minutes_limit ?? "∞"} min left`}
           </Badge>
         ) : null}
       </header>

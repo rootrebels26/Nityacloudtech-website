@@ -585,16 +585,23 @@ export default function CourseRoomPage() {
           ))}
         </div>
 
-        <form onSubmit={send} className="flex gap-2 border-t border-[var(--ui-border)] px-5 py-3">
+        <form onSubmit={send} className="flex flex-wrap items-center gap-2 border-t border-[var(--ui-border)] px-5 py-3">
           <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Message your instructor or classmates…"
             maxLength={2000}
+            className="flex-1"
           />
           <Button type="submit" size="sm" loading={sending}>
             <Send size={14} /> Send
           </Button>
+          <Link
+            href="/dashboard/chat"
+            className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] px-3 py-1.5 text-xs font-medium text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
+          >
+            Attachments &amp; Full Chat →
+          </Link>
         </form>
       </Card>
     </div>

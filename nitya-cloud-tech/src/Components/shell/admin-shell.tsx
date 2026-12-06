@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import {
   Activity,
   BookOpen,
+  ClipboardList,
   CreditCard,
   FlaskConical,
   LayoutDashboard,
   Megaphone,
+  MessageSquare,
   Settings,
+  ShieldCheck,
   TrendingUp,
   Users,
   Wallet,
@@ -38,12 +41,15 @@ const ADMIN_NAV: NavGroup[] = [
     title: "Learning",
     items: [
       { href: "/admin/courses", label: "Courses & classes", icon: BookOpen },
+      { href: "/admin/batches", label: "Batches & LMS", icon: ClipboardList },
+      { href: "/admin/chat", label: "Group chat", icon: MessageSquare },
       { href: "/admin/orders", label: "Orders", icon: CreditCard },
     ],
   },
   {
     title: "Business",
     items: [
+      { href: "/admin/ai-products", label: "AI access & grants", icon: ShieldCheck },
       { href: "/admin/plans", label: "Plans & pricing", icon: Wallet },
       { href: "/admin/popups", label: "Announcements", icon: Megaphone },
     ],
@@ -59,7 +65,9 @@ const INSTRUCTOR_NAV: NavGroup[] = [
     title: "Teaching",
     items: [
       { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/admin/batches", label: "My batches & LMS", icon: ClipboardList },
       { href: "/admin/courses", label: "My courses", icon: BookOpen },
+      { href: "/admin/chat", label: "Batch chat", icon: MessageSquare },
     ],
   },
   {

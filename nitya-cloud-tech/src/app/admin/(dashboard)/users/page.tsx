@@ -44,6 +44,7 @@ type UserDetail = {
 };
 
 type CourseOpt = { id: number; title: string; type: string };
+type BatchOpt = { id: number; course_id: number; name: string };
 type PlanOpt = { id: number; name: string };
 
 const BLANK = {
@@ -71,6 +72,8 @@ export default function AdminUsersPage() {
   const [selected, setSelected] = useState<UserDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [assignCourseId, setAssignCourseId] = useState("");
+  const [assignBatchId, setAssignBatchId] = useState("");
+  const [batchesList, setBatchesList] = useState<BatchOpt[]>([]);
   const [grantPlanId, setGrantPlanId] = useState("");
 
   const create = async (event: React.FormEvent) => {
@@ -115,9 +118,16 @@ export default function AdminUsersPage() {
   const openDetail = async (userId: number) => {
     setDetailLoading(true);
     try {
-      const response = await fetch(`/api/admin/proxy/users/${userId}`, { cache: "no-store" });
+      const [response, bRes] = await Promise.all([
+        fetch(`/api/admin/proxy/users/${userId}`, { cache: "no-store" }),
+        fetch("/api/user/proxy/lms/batches", { cache: "no-store" }),
+      ]);
       if (response.ok) {
         setSelected((await response.json()) as UserDetail);
+      }
+      if (bRes.ok) {
+        const bJson = (await bRes.json()) as { items?: BatchOpt[] };
+        setBatchesList(bJson.items ?? []);
       }
     } finally {
       setDetailLoading(false);
@@ -128,6 +138,7 @@ export default function AdminUsersPage() {
     if (!selected || !assignCourseId) return;
     const res = await adminRequest(`users/${selected.user.id}/enrollments`, "POST", {
       course_id: Number(assignCourseId),
+      batch_id: assignBatchId ? Number(assignBatchId) : null,
     });
     if (!res.ok) {
       toast({ tone: "error", title: "Course assignment failed", description: res.message });
@@ -135,6 +146,7 @@ export default function AdminUsersPage() {
     }
     toast({ tone: "success", title: "Course assigned" });
     setAssignCourseId("");
+    setAssignBatchId("");
     await openDetail(selected.user.id);
   };
 
@@ -391,10 +403,13 @@ export default function AdminUsersPage() {
                 <p className="mb-1.5 text-xs font-semibold text-[var(--ui-text)]">
                   Course enrollments ({selected.enrollments.length})
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <select
                     value={assignCourseId}
-                    onChange={(e) => setAssignCourseId(e.target.value)}
+                    onChange={(e) => {
+                      setAssignCourseId(e.target.value);
+                      setAssignBatchId("");
+                    }}
                     className="h-9 flex-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
                   >
                     <option value="">Select course to assign…</option>
@@ -404,6 +419,22 @@ export default function AdminUsersPage() {
                       </option>
                     ))}
                   </select>
+                  {assignCourseId ? (
+                    <select
+                      value={assignBatchId}
+                      onChange={(e) => setAssignBatchId(e.target.value)}
+                      className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
+                    >
+                      <option value="">Default cohort</option>
+                      {batchesList
+                        .filter((b) => b.course_id === Number(assignCourseId))
+                        .map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                    </select>
+                  ) : null}
                   <Button size="sm" onClick={() => void assignCourse()} disabled={!assignCourseId}>
                     Assign
                   </Button>

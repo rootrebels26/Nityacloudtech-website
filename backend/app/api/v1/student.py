@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db, utcnow
 from app.core.deps import get_current_user, is_platform_admin
 from app.core.errors import Forbidden, NotFound, ValidationError
+from app.models.catalog import CourseBatch
 from app.models.commerce import Enrollment
 from app.models.identity import ROLE_INSTRUCTOR, User
 from app.models.room import (
@@ -168,11 +169,15 @@ def my_enrollments(
         course = enrollment.course
         if course is None:
             continue
+        batch = db.get(CourseBatch, enrollment.batch_id) if enrollment.batch_id else None
         upcoming = access.next_class(db, course.id)
         cursor = _cursor_for(db, course.id, user.id)
         items.append(
             {
                 "enrollment_id": enrollment.id,
+                "course_id": course.id,
+                "batch_id": enrollment.batch_id,
+                "batch_name": batch.name if batch else None,
                 "slug": course.slug,
                 "title": course.title,
                 "type": course.type,

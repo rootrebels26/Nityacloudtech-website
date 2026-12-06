@@ -6,9 +6,18 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from app.core.db import get_db
 from app.core.deps import get_current_user
+from app.models.billing import (
+    METRIC_RESUME,
+    METRIC_RESUME_DOWNLOAD,
+    METRIC_RESUME_OPTIMIZE,
+    PRODUCT_RESUME,
+)
 from app.models.identity import User
+from app.services import quota
 from app.services.resume_studio.ai_service import ai_service
 from app.services.resume_studio.ai_schema import (
     GenerateSummaryRequest as StudioGenerateSummaryReq,
@@ -58,6 +67,61 @@ class GenerateSummaryRequest(BaseModel):
     target_role: str = Field(default="", max_length=160)
     experience: List[Dict[str, Any]] = Field(default_factory=list)
     skills: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class ExportAuthorizeRequest(BaseModel):
+    format: str = Field(default="pdf", pattern="^(pdf|docx|json|txt)$")
+    resume_id: Optional[int] = Field(default=None, ge=1)
+    idempotency_key: Optional[str] = Field(default=None, max_length=80)
+
+
+def _studio_precheck(db: Session, user: User, metric: str) -> bool:
+    """Enforce entitlement if admin unlimited, disabled, or policy/entitlement is configured."""
+    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
+    if ent.is_admin_unlimited or ent.is_free_mode:
+        return True
+    policy = quota.get_policy(db, PRODUCT_RESUME)
+    if policy is not None or ent.allowed:
+        quota.check_available(db, user, PRODUCT_RESUME, metric, 1)
+        return True
+    return False
+
+
+def _studio_consume(
+    db: Session, user: User, metric: str, operation: str, should_meter: bool
+) -> Optional[dict]:
+    if not should_meter:
+        return None
+    return quota.consume(
+        db,
+        user,
+        PRODUCT_RESUME,
+        metric,
+        1,
+        reference_type="resume_studio",
+        meta={"operation": operation},
+    )
+
+
+@router.post("/export-authorize")
+def export_authorize_studio(
+    payload: ExportAuthorizeRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Authorize and meter a resume download/export via server-authoritative quota."""
+    usage = quota.consume(
+        db,
+        user,
+        PRODUCT_RESUME,
+        METRIC_RESUME_DOWNLOAD,
+        1,
+        reference_type="resume_export",
+        reference_id=payload.resume_id,
+        meta={"format": payload.format},
+        idempotency_key=payload.idempotency_key,
+    )
+    return {"success": True, "authorized": True, "format": payload.format, "usage": usage}
 
 
 @router.post("/parse")
@@ -192,8 +256,10 @@ async def smart_condense_studio(
 @router.post("/improve-bullet")
 async def improve_bullet_studio(
     payload: ImproveBulletRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
     res = await ai_service.improve_bullet(
         StudioImproveBulletReq(
             bullet=payload.bullet,
@@ -201,14 +267,17 @@ async def improve_bullet_studio(
         )
     )
     variants = [opt.text for opt in res.options] or [payload.bullet]
-    return {"success": True, "data": {"variants": variants}}
+    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "improve_bullet", should_meter)
+    return {"success": True, "data": {"variants": variants}, "usage": usage}
 
 
 @router.post("/improve-project")
 async def improve_project_studio(
     payload: ImproveProjectRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
     res = await ai_service.improve_project(
         StudioImproveProjectReq(
             name=payload.name,
@@ -217,12 +286,14 @@ async def improve_project_studio(
             target_role=payload.target_role or None,
         )
     )
+    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "improve_project", should_meter)
     return {
         "success": True,
         "data": {
             "description": res.improved_description,
             "bullet_points": res.bullet_points,
         },
+        "usage": usage,
     }
 
 
@@ -238,31 +309,39 @@ class TailorRequest(BaseModel):
 @router.post("/review")
 async def review_resume_studio(
     payload: ReviewRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
     res = await ai_service.review_resume(StudioReviewReq(resume_data=payload.resume_data))
-    return {"success": True, "data": res.model_dump()}
+    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "review", should_meter)
+    return {"success": True, "data": res.model_dump(), "usage": usage}
 
 
 @router.post("/tailor")
 async def tailor_resume_studio(
     payload: TailorRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    should_meter = _studio_precheck(db, user, METRIC_RESUME)
     res = await tailor_resume_to_job(
         StudioTailorReq(
             resume_data=payload.resume_data,
             job_description=payload.job_description,
         )
     )
-    return {"success": True, "data": res.model_dump()}
+    usage = _studio_consume(db, user, METRIC_RESUME, "tailor", should_meter)
+    return {"success": True, "data": res.model_dump(), "usage": usage}
 
 
 @router.post("/generate-summary")
 async def generate_summary_studio(
     payload: GenerateSummaryRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
     key_skills: List[str] = []
     for cat in payload.skills:
         if isinstance(cat, dict):
@@ -276,4 +355,5 @@ async def generate_summary_studio(
         )
     )
     summary = res.selected_summary or (res.summaries[0] if res.summaries else "")
-    return {"success": True, "data": {"summary": summary}}
+    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "generate_summary", should_meter)
+    return {"success": True, "data": {"summary": summary}, "usage": usage}

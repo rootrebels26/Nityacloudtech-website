@@ -27,8 +27,22 @@ PRODUCT_COMBO = "COMBO"
 
 METRIC_RESUME = "resume_generated"
 METRIC_RESUME_OPTIMIZE = "resume_optimized"
+METRIC_RESUME_DOWNLOAD = "resume_download"
+METRIC_RESUME_ATS = "resume_ats"
 METRIC_MINUTE = "interview_minute"
 METRIC_SESSION = "interview_session"
+
+LEDGER_PURCHASE = "purchase"
+LEDGER_TRIAL = "trial_grant"
+LEDGER_ADMIN_GRANT = "admin_grant"
+LEDGER_USAGE = "usage_deduction"
+LEDGER_REFUND = "refund"
+LEDGER_EXPIRY = "expiry"
+LEDGER_REVOCATION = "revocation"
+LEDGER_FREE_POLICY = "free_policy_grant"
+LEDGER_ADJUSTMENT = "adjustment"
+LEDGER_CORRECTION = "correction"
+LEDGER_ADMIN_UNLIMITED = "admin_unlimited"
 
 
 class Product(Base):
@@ -158,9 +172,16 @@ class Trial(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     ends_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     resumes_granted: Mapped[Optional[int]] = mapped_column(Integer)
+    downloads_granted: Mapped[Optional[int]] = mapped_column(Integer)
     minutes_granted: Mapped[Optional[int]] = mapped_column(Integer)
     resumes_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    downloads_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     minutes_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    granted_by_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    revoke_reason: Mapped[Optional[str]] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
 
 
@@ -172,6 +193,7 @@ class UsageRecord(Base):
         Index("ix_usage_user_product_period", "user_id", "product_code", "period_key"),
         Index("ix_usage_created", "created_at"),
         Index("ix_usage_metric_created", "metric", "created_at"),
+        UniqueConstraint("user_id", "idempotency_key", name="uq_usage_user_idempotency"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -183,6 +205,14 @@ class UsageRecord(Base):
     metric: Mapped[str] = mapped_column(String(32), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     period_key: Mapped[str] = mapped_column(String(7), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(32), default=LEDGER_USAGE, nullable=False)
+    source: Mapped[Optional[str]] = mapped_column(String(32))
+    reason: Mapped[Optional[str]] = mapped_column(String(255))
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(80))
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     reference_type: Mapped[Optional[str]] = mapped_column(String(40))
     reference_id: Mapped[Optional[int]] = mapped_column(Integer)
     meta_json: Mapped[Optional[dict]] = mapped_column(JSON)
@@ -202,6 +232,8 @@ class UsageCounter(Base):
     product_code: Mapped[str] = mapped_column(String(40), nullable=False)
     period_key: Mapped[str] = mapped_column(String(7), nullable=False)
     resumes_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    downloads_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    optimizations_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     minutes_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, onupdate=utcnow, nullable=False

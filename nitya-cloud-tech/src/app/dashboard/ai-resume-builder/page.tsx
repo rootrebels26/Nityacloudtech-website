@@ -560,9 +560,27 @@ export default function AIResumeBuilderPage() {
     URL.revokeObjectURL(url);
   };
 
+  const authorizeDownload = async (format: "pdf" | "docx") => {
+    const authRes = await fetch("/api/user/proxy/resumes/studio/export-authorize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        format,
+        resume_id: activeId || null,
+      }),
+    });
+    if (!authRes.ok) {
+      const errJson = (await authRes.json().catch(() => ({}))) as { error?: { message?: string } };
+      throw new Error(
+        errJson.error?.message || "Your resume download limit has been reached. Please upgrade or contact support.",
+      );
+    }
+  };
+
   const handleExportPDF = async () => {
     setExporting("pdf");
     try {
+      await authorizeDownload("pdf");
       const rootEl = document.getElementById("ai-resume-preview-root");
       if (!rootEl) {
         throw new Error("Resume preview container not found.");
@@ -574,7 +592,7 @@ export default function AIResumeBuilderPage() {
       pushToast({ title: "Searchable PDF downloaded", tone: "success" });
     } catch (err) {
       pushToast({
-        title: "PDF export failed",
+        title: "PDF export blocked",
         description: err instanceof Error ? err.message : undefined,
         tone: "error",
       });
@@ -586,11 +604,16 @@ export default function AIResumeBuilderPage() {
   const handleExportDOCX = async () => {
     setExporting("docx");
     try {
+      await authorizeDownload("docx");
       const safeName = `${(title || "resume").replace(/[^a-zA-Z0-9_-]+/g, "_")}.docx`;
       await docxService.exportToDocx(resumeData, safeName);
       pushToast({ title: "Word (.docx) downloaded", tone: "success" });
-    } catch {
-      pushToast({ title: "DOCX export failed", tone: "error" });
+    } catch (err) {
+      pushToast({
+        title: "DOCX export blocked",
+        description: err instanceof Error ? err.message : undefined,
+        tone: "error",
+      });
     } finally {
       setExporting(null);
     }

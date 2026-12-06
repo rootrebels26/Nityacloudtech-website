@@ -36,6 +36,7 @@ from app.models.room import (
     CourseClass,
     CourseMessage,
 )
+from app.services import batch_access
 from app.services.course_access import class_payload, find_class, set_drive_link
 from app.services.course_resources import (
     SHARING_NOTE,
@@ -65,11 +66,11 @@ def upload_root() -> Path:
 
 
 def _manageable(db: Session, user: User, course_id: int) -> Course:
-    """Admins reach every course; an instructor only the courses they own."""
+    """Admins reach every course; instructors only courses or batches they own."""
     course = db.get(Course, course_id)
     if course is None:
         raise NotFound("Course not found.")
-    if not is_platform_admin(user) and course.instructor_user_id != user.id:
+    if not batch_access.can_manage_course(db, user, course):
         raise Forbidden("This course belongs to another instructor.")
     return course
 
@@ -168,8 +169,10 @@ def list_courses(
 ) -> dict:
     stmt = select(Course).order_by(Course.type, Course.title)
     if not is_platform_admin(admin):
-        # An instructor sees only the courses they own.
-        stmt = stmt.where(Course.instructor_user_id == admin.id)
+        cids = batch_access.instructor_course_ids(db, admin.id)
+        if not cids:
+            return {"items": []}
+        stmt = stmt.where(Course.id.in_(cids))
     rows = db.execute(stmt).scalars().all()
     return {"items": [course_dict(c, include_private=True) for c in rows]}
 

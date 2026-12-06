@@ -10,7 +10,7 @@ Generated from a source-level scan (`process.env.*`, `os.getenv`, `Settings` fie
 ```
 workspace root (NOT a git repo — do not initialise)
 ├── backend/              git · FastAPI · SQLAlchemy 2 · MySQL(pymysql)
-│                         87 routes · 40 tables · 4 migrations · 58 tests
+│                         8 migrations (f1a9d4c2b801 head) · 115 pytest tests
 ├── nitya-cloud-tech/     git · Next.js 16 · React 19 · MySQL via mysql2
 │                         public site + /admin ERP + /dashboard + /api/*
 ├── ai-resume-builder/    git · React 18 + Vite + FastAPI (standalone, DB-less)

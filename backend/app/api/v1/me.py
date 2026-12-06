@@ -13,6 +13,9 @@ from app.core.db import get_db, utcnow
 from app.core.deps import get_current_user
 from app.core.errors import Conflict, NotFound
 from app.models.billing import (
+    LEDGER_TRIAL,
+    METRIC_MINUTE,
+    METRIC_RESUME,
     PRODUCT_INTERVIEW,
     PRODUCT_RESUME,
     PlanProduct,
@@ -20,9 +23,12 @@ from app.models.billing import (
     Subscription,
     SubscriptionPlan,
     Trial,
+    UsageRecord,
 )
 from app.models.identity import User
-from app.services.quota import get_usage_summary, products_for_plan
+from app.services import entitlement_service
+from app.services.periods import period_key
+from app.services.quota import get_policy, get_usage_summary, products_for_plan
 
 router = APIRouter(prefix="/me", tags=["Me"])
 
@@ -34,6 +40,13 @@ def my_usage(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> dict:
     return {code: get_usage_summary(db, user, code) for code in PRODUCTS}
+
+
+@router.get("/entitlements")
+def my_entitlements(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> dict:
+    return entitlement_service.user_entitlement_snapshot(db, user)
 
 
 @router.get("/subscription")
@@ -72,11 +85,18 @@ def start_trial(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """One trial per product per account — enforced by a unique constraint."""
+    """One trial per product per account — respects policy toggles and trial uniqueness."""
+    policy = get_policy(db, product_code)
+    if policy is not None:
+        if not policy.trial_enabled:
+            raise NotFound("Free trials are currently disabled for this product.")
+        if policy.trial_paused:
+            raise Conflict("Free trials are temporarily paused by an administrator.")
+
     existing = db.execute(
         select(Trial).where(Trial.user_id == user.id, Trial.product_code == product_code)
     ).scalar_one_or_none()
-    if existing is not None:
+    if existing is not None and (policy is None or policy.trial_once_per_user):
         raise Conflict("You have already used your free trial for this product.")
 
     product = db.execute(
@@ -104,18 +124,47 @@ def start_trial(
 
     plan: SubscriptionPlan = plans
     now = utcnow()
-    ends_at = now + timedelta(days=max(plan.trial_days, 1))
+    duration_days = policy.trial_duration_days if policy else plan.trial_days
+    resumes_limit = (
+        policy.trial_resume_limit
+        if (policy and policy.trial_resume_limit is not None)
+        else plan.trial_resume_limit
+    )
+    downloads_limit = policy.trial_resume_downloads_limit if policy else None
+    minutes_limit = (
+        policy.trial_interview_minutes
+        if (policy and policy.trial_interview_minutes is not None)
+        else plan.trial_interview_minutes
+    )
+    ends_at = now + timedelta(days=max(duration_days, 1))
 
     trial = Trial(
         user_id=user.id,
         product_code=product_code,
         plan_id=plan.id,
         ends_at=ends_at,
-        resumes_granted=plan.trial_resume_limit,
-        minutes_granted=plan.trial_interview_minutes,
+        resumes_granted=resumes_limit,
+        downloads_granted=downloads_limit,
+        minutes_granted=minutes_limit,
         status="active",
     )
     db.add(trial)
+    db.flush()
+    db.add(
+        UsageRecord(
+            user_id=user.id,
+            product_code=product_code,
+            metric=METRIC_MINUTE if product_code == PRODUCT_INTERVIEW else METRIC_RESUME,
+            quantity=(minutes_limit if product_code == PRODUCT_INTERVIEW else resumes_limit) or 0,
+            period_key=period_key(),
+            event_type=LEDGER_TRIAL,
+            source="trial",
+            reason="Self-serve trial activation",
+            expires_at=ends_at,
+            reference_type="trial",
+            reference_id=trial.id,
+        )
+    )
     db.add(
         Subscription(
             user_id=user.id,

@@ -234,9 +234,7 @@ async def course_chat_socket(
             message = CourseMessage(
                 course_id=course.id,
                 author_user_id=user.id,
-                author_name="Nitya CloudTech"
-                if role == "admin"
-                else (user.full_name or "Member"),
+                author_name=user.full_name or ("Admin" if role == "admin" else "Member"),
                 author_role=role,
                 body=body,
             )

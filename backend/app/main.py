@@ -16,13 +16,16 @@ from app.api.v1 import (
     admin,
     admin_content,
     admin_courses,
+    admin_entitlements,
     admin_testing,
     analytics,
     auth,
+    chat_rooms,
     chat_ws,
     checkout,
     health,
     interviews,
+    lms,
     me,
     public,
     resume_studio,
@@ -126,11 +129,14 @@ app.include_router(resumes.router, prefix=PREFIX)
 app.include_router(interviews.router, prefix=PREFIX)
 app.include_router(student.router, prefix=PREFIX)
 app.include_router(admin.router, prefix=PREFIX)
+app.include_router(admin_entitlements.router, prefix=PREFIX)
 app.include_router(admin_testing.router, prefix=PREFIX)
 app.include_router(admin_courses.router, prefix=PREFIX)
 app.include_router(admin_courses.public_router, prefix=PREFIX)
 app.include_router(admin_content.router, prefix=PREFIX)
 app.include_router(analytics.router, prefix=PREFIX)
+app.include_router(chat_rooms.router, prefix=PREFIX)
+app.include_router(lms.router, prefix=PREFIX)
 app.include_router(chat_ws.router, prefix=PREFIX)
 
 

@@ -127,11 +127,17 @@ class Course(Base):
 
 class CourseBatch(Base):
     __tablename__ = "course_batches"
-    __table_args__ = (Index("ix_batches_course", "course_id", "status"),)
+    __table_args__ = (
+        Index("ix_batches_course", "course_id", "status"),
+        Index("ix_batches_instructor", "instructor_user_id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     course_id: Mapped[int] = mapped_column(
         ForeignKey("courses.id", ondelete="CASCADE"), nullable=False
+    )
+    instructor_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     start_date: Mapped[Optional[date]] = mapped_column(Date)

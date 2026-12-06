@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   BookOpen,
+  ClipboardList,
   CreditCard,
   IndianRupee,
+  MessageSquare,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -43,8 +46,33 @@ function statusTone(status: string): "success" | "warning" | "danger" | "neutral
   return "neutral";
 }
 
+type InstructorOverview = {
+  role: string;
+  courses_count: number;
+  batches_count: number;
+  students_count: number;
+  assignments_count: number;
+  pending_submissions: number;
+  batches: { id: number; name: string; course_title: string | null; enrolled_students: number }[];
+};
+
 export default function AdminOverviewPage() {
   const { data, error, loading, reload } = useAdminApi<Overview>("overview");
+  const [instructorData, setInstructorData] = useState<InstructorOverview | null>(null);
+
+  useEffect(() => {
+    if (!error) return;
+    let active = true;
+    fetch("/api/user/proxy/lms/instructor/overview", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setInstructorData(json as InstructorOverview);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [error]);
 
   return (
     <div className="space-y-6">
@@ -74,6 +102,46 @@ export default function AdminOverviewPage() {
         <Card>
           <SkeletonTable rows={4} />
         </Card>
+      ) : error && instructorData ? (
+        <div className="space-y-4">
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Assigned courses" value={instructorData.courses_count} icon={<BookOpen size={16} />} />
+            <StatCard label="Assigned batches" value={instructorData.batches_count} icon={<ClipboardList size={16} />} />
+            <StatCard label="Batch students" value={instructorData.students_count} icon={<Users size={16} />} />
+            <StatCard label="Pending grading" value={instructorData.pending_submissions} icon={<TrendingUp size={16} />} />
+          </section>
+          <Card>
+            <CardHeader
+              title="My assigned batches"
+              description="Strictly scoped to the batches and students assigned to you."
+              actions={
+                <div className="flex gap-2">
+                  <Link href="/admin/batches" className={buttonClasses({ size: "sm" })}>
+                    <ClipboardList size={14} /> Manage batches &amp; LMS
+                  </Link>
+                  <Link href="/admin/chat" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                    <MessageSquare size={14} /> Batch chat
+                  </Link>
+                </div>
+              }
+            />
+            {instructorData.batches.length === 0 ? (
+              <EmptyState title="No batches assigned yet" description="Ask an administrator to assign you to a course batch." />
+            ) : (
+              <div className="divide-y divide-[var(--ui-border)] text-sm">
+                {instructorData.batches.map((b) => (
+                  <div key={b.id} className="flex items-center justify-between py-2.5">
+                    <div>
+                      <p className="font-medium text-[var(--ui-text)]">{b.name}</p>
+                      <p className="text-xs text-[var(--ui-text-muted)]">{b.course_title}</p>
+                    </div>
+                    <Badge tone="neutral">{b.enrolled_students} students</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
       ) : error || !data ? (
         <ErrorState
           title="Could not load the overview"

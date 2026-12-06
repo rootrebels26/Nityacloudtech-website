@@ -18,7 +18,12 @@ from app.core.db import get_db
 from app.core.deps import get_current_user
 from app.core.errors import Forbidden, NotFound, ProviderUnavailable, ValidationError
 from app.models.ai import RESUME_COMPLETED, RESUME_DRAFT, ResumeDocument
-from app.models.billing import METRIC_RESUME, METRIC_RESUME_OPTIMIZE, PRODUCT_RESUME
+from app.models.billing import (
+    METRIC_RESUME,
+    METRIC_RESUME_DOWNLOAD,
+    METRIC_RESUME_OPTIMIZE,
+    PRODUCT_RESUME,
+)
 from app.models.identity import SystemSetting, User
 from app.services import quota
 from app.services.ai import AIProviderError
@@ -310,7 +315,9 @@ def delete_resume(
     return {"success": True, "deleted_id": resume_id}
 
 
-def _ensure_resume_enabled(db: Session) -> None:
+def _ensure_resume_enabled(db: Session, user: Optional[User] = None) -> None:
+    if user is not None and quota.is_admin_unlimited_user(user):
+        return
     row = db.get(SystemSetting, "ai_settings")
     cfg = row.value_json if row and isinstance(row.value_json, dict) else {}
     enabled = cfg.get("resume_enabled", settings.AI_RESUME_ENABLED)
@@ -327,7 +334,7 @@ def generate_resume_content(
     db: Session = Depends(get_db),
 ) -> dict:
     """One successful generation consumes exactly one unit of quota."""
-    _ensure_resume_enabled(db)
+    _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
     quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME, 1)
 
@@ -415,7 +422,7 @@ def optimize_resume(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    _ensure_resume_enabled(db)
+    _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
     quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_OPTIMIZE, 1)
 
@@ -476,7 +483,7 @@ def ats_score(
     db: Session = Depends(get_db),
 ) -> dict:
     """Read-only analysis: consumes no quota."""
-    _ensure_resume_enabled(db)
+    _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
     local = local_ats_score(doc.data_json or {}, job_description)
     started = time.perf_counter()
@@ -545,7 +552,25 @@ def export_resume_docx(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
+    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
+    policy = quota.get_policy(db, PRODUCT_RESUME)
+    if ent.source == "disabled":
+        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
+    if ent.is_admin_unlimited or ent.is_free_mode or (
+        policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota")
+    ) or (ent.downloads_limit is not None):
+        quota.consume(
+            db,
+            user,
+            PRODUCT_RESUME,
+            METRIC_RESUME_DOWNLOAD,
+            1,
+            reference_type="resume_document",
+            reference_id=doc.id,
+            meta={"format": "docx"},
+        )
     content = build_resume_docx(
         doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
     )
@@ -564,7 +589,25 @@ def export_resume_pdf(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
+    _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
+    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
+    policy = quota.get_policy(db, PRODUCT_RESUME)
+    if ent.source == "disabled":
+        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
+    if ent.is_admin_unlimited or ent.is_free_mode or (
+        policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota")
+    ) or (ent.downloads_limit is not None):
+        quota.consume(
+            db,
+            user,
+            PRODUCT_RESUME,
+            METRIC_RESUME_DOWNLOAD,
+            1,
+            reference_type="resume_document",
+            reference_id=doc.id,
+            meta={"format": "pdf"},
+        )
     content = build_resume_pdf(
         doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
     )
