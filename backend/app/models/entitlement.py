@@ -133,3 +133,52 @@ class UsageReservation(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     finalized_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class InterviewTemplate(Base):
+    """Curated or role-specific interview template gated by default status or explicit grants."""
+
+    __tablename__ = "interview_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    role_title: Mapped[str] = mapped_column(String(120), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), default="technical", nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String(500))
+    prompts_json: Mapped[Optional[list]] = mapped_column(JSON)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class UserTemplateGrant(Base):
+    """Server-authoritative per-student entitlement to a specific interview template."""
+
+    __tablename__ = "user_template_grants"
+    __table_args__ = (
+        Index("ix_user_tpl_grant_user", "user_id", "template_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    template_id: Mapped[int] = mapped_column(
+        ForeignKey("interview_templates.id", ondelete="CASCADE"), nullable=False
+    )
+    granted_by_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    source: Mapped[str] = mapped_column(String(32), default="admin_grant", nullable=False)
+    reason: Mapped[str] = mapped_column(String(255), nullable=False)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    revoked_by_user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)

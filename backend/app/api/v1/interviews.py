@@ -29,6 +29,7 @@ from app.models.ai import (
     ResumeDocument,
 )
 from app.models.billing import METRIC_MINUTE, PRODUCT_INTERVIEW
+from app.models.entitlement import InterviewTemplate, UserTemplateGrant
 from app.models.identity import SystemSetting, User
 from app.services import quota
 from app.services.ai import AIProviderError
@@ -52,6 +53,7 @@ class InterviewCreate(BaseModel):
     difficulty: str = Field(default="medium", pattern="^(easy|medium|hard)$")
     duration_minutes: int = Field(default=30, ge=5, le=120)
     resume_id: Optional[int] = Field(default=None, ge=1)
+    template_id: Optional[int] = Field(default=None, ge=1)
     job_description: Optional[str] = Field(default=None, max_length=10000)
 
 
@@ -233,6 +235,60 @@ def _unused_bank_question(session: InterviewSession) -> Optional[dict]:
     return None
 
 
+def _user_template_grant(
+    db: Session, user: User, template_id: int
+) -> Optional[UserTemplateGrant]:
+    now = utcnow()
+    return db.execute(
+        select(UserTemplateGrant).where(
+            UserTemplateGrant.user_id == user.id,
+            UserTemplateGrant.template_id == template_id,
+            UserTemplateGrant.revoked_at.is_(None),
+            (UserTemplateGrant.expires_at.is_(None)) | (UserTemplateGrant.expires_at > now),
+        )
+    ).scalar_one_or_none()
+
+
+@router.get("/templates")
+def list_authorized_templates(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> dict:
+    """List curated interview templates with explicit backend access status."""
+    templates = db.execute(
+        select(InterviewTemplate)
+        .where(InterviewTemplate.is_active.is_(True))
+        .order_by(InterviewTemplate.is_default.desc(), InterviewTemplate.id)
+    ).scalars().all()
+    is_admin = quota.is_admin_unlimited_user(user)
+    items = []
+    for t in templates:
+        grant = _user_template_grant(db, user, t.id)
+        allowed = is_admin or t.is_default or grant is not None
+        items.append(
+            {
+                "id": t.id,
+                "slug": t.slug,
+                "title": t.title,
+                "role_title": t.role_title,
+                "category": t.category,
+                "difficulty": t.difficulty,
+                "description": t.description,
+                "prompts": t.prompts_json or [],
+                "is_default": t.is_default,
+                "allowed": allowed,
+                "grant_source": (
+                    "admin_unlimited"
+                    if is_admin
+                    else ("default" if t.is_default else (grant.source if grant else None))
+                ),
+                "expires_at": grant.expires_at.isoformat() + "Z"
+                if grant and grant.expires_at
+                else None,
+            }
+        )
+    return {"items": items}
+
+
 @router.post("", status_code=201)
 def start_interview(
     payload: InterviewCreate,
@@ -241,6 +297,18 @@ def start_interview(
 ) -> dict:
     _ensure_interview_enabled(db, user)
     quota.check_available(db, user, PRODUCT_INTERVIEW, METRIC_MINUTE, 1)
+
+    chosen_template: Optional[InterviewTemplate] = None
+    if payload.template_id is not None:
+        chosen_template = db.get(InterviewTemplate, payload.template_id)
+        if chosen_template is None or not chosen_template.is_active:
+            raise NotFound("Interview template not found.")
+        if (
+            not quota.is_admin_unlimited_user(user)
+            and not chosen_template.is_default
+            and _user_template_grant(db, user, chosen_template.id) is None
+        ):
+            raise Forbidden("You do not have an active entitlement for this interview template.")
 
     resume_snapshot = None
     resume_id = None
@@ -284,6 +352,7 @@ def start_interview(
         difficulty=payload.difficulty,
         duration_minutes=payload.duration_minutes,
         resume_id=resume_id,
+        template_id=chosen_template.id if chosen_template else None,
         job_description=(payload.job_description or "").strip() or None,
         resume_snapshot_json=resume_snapshot,
         question_sources_json=sources,

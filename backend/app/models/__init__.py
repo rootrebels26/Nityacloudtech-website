@@ -49,8 +49,10 @@ from app.models.entitlement import (  # noqa: F401
     ACCESS_PAID,
     ACCESS_TEMP_FREE,
     EntitlementGrant,
+    InterviewTemplate,
     ProductPolicy,
     UsageReservation,
+    UserTemplateGrant,
 )
 from app.models.lms import (  # noqa: F401
     ATTENDANCE_ABSENT,
@@ -72,6 +74,7 @@ from app.models.catalog import (  # noqa: F401
     CourseBatch,
     CourseCategory,
     CourseMaterial,
+    CourseSyllabusItem,
     CourseVideo,
 )
 from app.models.commerce import (  # noqa: F401
@@ -93,6 +96,7 @@ from app.models.commerce import (  # noqa: F401
 )
 from app.models.content import (  # noqa: F401
     Announcement,
+    AnnouncementDismissal,
     Coupon,
     CouponRedemption,
     Popup,
@@ -127,6 +131,7 @@ from app.models.identity import (  # noqa: F401
     ROLE_USER,
     AdminActivityLog,
     AuthThrottle,
+    InstructorProfile,
     Permission,
     RefreshToken,
     Role,

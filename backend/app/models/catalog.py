@@ -77,6 +77,13 @@ class Course(Base):
     thumbnail_path: Mapped[Optional[str]] = mapped_column(String(255))
     syllabus_path: Mapped[Optional[str]] = mapped_column(String(255))
     overview: Mapped[Optional[str]] = mapped_column(Text)
+    prerequisites: Mapped[Optional[str]] = mapped_column(Text)
+    learning_objectives_json: Mapped[Optional[list]] = mapped_column(JSON)
+    tags_json: Mapped[Optional[list]] = mapped_column(JSON)
+    is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    visibility: Mapped[str] = mapped_column(String(24), default="public", nullable=False)
+    sale_starts_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    sale_ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     curriculum_json: Mapped[Optional[list]] = mapped_column(JSON)
     highlights_json: Mapped[Optional[list]] = mapped_column(JSON)
@@ -194,3 +201,25 @@ class CourseVideo(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
     course: Mapped[Course] = relationship(back_populates="videos")
+
+
+class CourseSyllabusItem(Base):
+    """Structured Module -> Lesson -> Topic syllabus items scoped to course & optional batch."""
+
+    __tablename__ = "course_syllabus_items"
+    __table_args__ = (Index("ix_syllabus_course_order", "course_id", "sort_order"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    course_id: Mapped[int] = mapped_column(
+        ForeignKey("courses.id", ondelete="CASCADE"), nullable=False
+    )
+    batch_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("course_batches.id", ondelete="CASCADE")
+    )
+    module_title: Mapped[str] = mapped_column(String(160), nullable=False)
+    lesson_title: Mapped[Optional[str]] = mapped_column(String(180))
+    topic_title: Mapped[Optional[str]] = mapped_column(String(200))
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_visible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)

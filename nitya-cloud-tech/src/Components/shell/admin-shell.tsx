@@ -3,15 +3,23 @@
 import { useRouter } from "next/navigation";
 import {
   Activity,
+  Award,
   BookOpen,
   ClipboardList,
   CreditCard,
+  FileText,
   FlaskConical,
+  Gift,
+  GraduationCap,
+  History,
   LayoutDashboard,
   Megaphone,
   MessageSquare,
+  Mic,
   Settings,
   ShieldCheck,
+  Sparkles,
+  Tag,
   TrendingUp,
   Users,
   Wallet,
@@ -24,39 +32,57 @@ const ADMIN_NAV: NavGroup[] = [
   {
     title: "Overview",
     items: [
-      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { href: "/admin/analytics", label: "Analytics", icon: TrendingUp },
-      { href: "/admin/monitoring", label: "Monitoring & logs", icon: Activity },
-      { href: "/admin/testing", label: "Testing center", icon: FlaskConical },
+      { href: "/admin", label: "Business Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/admin/audit-logs", label: "Activity & Audit Logs", icon: History },
     ],
   },
   {
-    title: "People",
+    title: "Education",
     items: [
-      { href: "/admin/users", label: "Students & instructors", icon: Users },
-      { href: "/admin/enrollments", label: "Enrollments", icon: BookOpen },
-    ],
-  },
-  {
-    title: "Learning",
-    items: [
-      { href: "/admin/courses", label: "Courses & classes", icon: BookOpen },
+      { href: "/admin/courses", label: "Courses & Syllabus", icon: BookOpen },
       { href: "/admin/batches", label: "Batches & LMS", icon: ClipboardList },
-      { href: "/admin/chat", label: "Group chat", icon: MessageSquare },
-      { href: "/admin/orders", label: "Orders", icon: CreditCard },
+      { href: "/admin/instructors", label: "Instructors", icon: GraduationCap },
+      { href: "/admin/users", label: "Students & Users", icon: Users },
+      { href: "/admin/enrollments", label: "Enrollments", icon: Award },
     ],
   },
   {
-    title: "Business",
+    title: "Communication",
     items: [
-      { href: "/admin/ai-products", label: "AI access & grants", icon: ShieldCheck },
-      { href: "/admin/plans", label: "Plans & pricing", icon: Wallet },
-      { href: "/admin/popups", label: "Announcements", icon: Megaphone },
+      { href: "/admin/chat", label: "All Group Chats", icon: MessageSquare },
+      { href: "/admin/popups", label: "Announcements & CMS", icon: Megaphone },
     ],
   },
   {
-    title: "Website",
-    items: [{ href: "/admin/settings", label: "Settings & controls", icon: Settings }],
+    title: "AI Products (Unlimited)",
+    items: [
+      { href: "/admin/ai-resume-builder", label: "AI Resume Builder", icon: FileText },
+      { href: "/admin/ai-interview-coach", label: "AI Interview Coach", icon: Mic },
+      { href: "/admin/interview-templates", label: "Interview Templates", icon: Sparkles },
+    ],
+  },
+  {
+    title: "Commerce",
+    items: [
+      { href: "/admin/plans", label: "Plans & Pricing", icon: Wallet },
+      { href: "/admin/coupons", label: "Coupons & Campaigns", icon: Tag },
+      { href: "/admin/orders", label: "Payments & Refunds", icon: CreditCard },
+      { href: "/admin/analytics", label: "Revenue & Reports", icon: TrendingUp },
+    ],
+  },
+  {
+    title: "Access Management",
+    items: [
+      { href: "/admin/ai-products", label: "Free Modes, Trials & Grants", icon: Gift },
+    ],
+  },
+  {
+    title: "Platform",
+    items: [
+      { href: "/admin/monitoring", label: "Monitoring & Health", icon: Activity },
+      { href: "/admin/testing", label: "Testing Center", icon: FlaskConical },
+      { href: "/admin/settings", label: "Settings & Security", icon: Settings },
+    ],
   },
 ];
 
@@ -72,7 +98,7 @@ const INSTRUCTOR_NAV: NavGroup[] = [
   },
   {
     title: "Account",
-    items: [{ href: "/dashboard", label: "Student view", icon: Users }],
+    items: [{ href: "/dashboard", label: "Student view", icon: ShieldCheck }],
   },
 ];
 

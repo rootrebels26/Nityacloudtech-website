@@ -15,7 +15,14 @@ type CourseMaterialItem = {
   is_pinned: boolean;
   is_public: boolean;
 };
-type CourseRow = { id: number; title: string; materials?: CourseMaterialItem[] };
+type CourseRow = { id: number; title: string; syllabus_path?: string | null; materials?: CourseMaterialItem[] };
+type SyllabusRow = {
+  id: number;
+  module_title: string;
+  lesson_title: string | null;
+  topic_title: string | null;
+  sort_order: number;
+};
 type Resource = {
   id: number;
   class_id: number;
@@ -72,6 +79,13 @@ export default function AdminCourseRoomPage() {
     kind: "recording",
     is_pinned: true,
   });
+  const [syllabusItems, setSyllabusItems] = useState<SyllabusRow[]>([]);
+  const [suggestedSyllabus, setSuggestedSyllabus] = useState<{ module_title: string }[]>([]);
+  const [syllabusForm, setSyllabusForm] = useState({
+    module_title: "",
+    lesson_title: "",
+    topic_title: "",
+  });
   const [resourceForm, setResourceForm] = useState({
     class_id: 0,
     title: "",
@@ -81,12 +95,14 @@ export default function AdminCourseRoomPage() {
   });
 
   const load = useCallback(async () => {
-    const [c, m] = await Promise.all([
+    const [c, m, sy] = await Promise.all([
       fetch(`/api/admin/proxy/courses/${courseId}/classes`, { cache: "no-store" }),
       fetch(`/api/admin/proxy/courses/${courseId}/messages`, { cache: "no-store" }),
+      fetch(`/api/admin/proxy/courses/${courseId}/syllabus/items`, { cache: "no-store" }),
     ]);
     if (c.ok) setClasses((await c.json()).items ?? []);
     if (m.ok) setMessages((await m.json()).items ?? []);
+    if (sy.ok) setSyllabusItems((await sy.json()).items ?? []);
   }, [courseId]);
 
   useEffect(() => {
@@ -210,6 +226,50 @@ export default function AdminCourseRoomPage() {
     await courses.reload();
   };
 
+  const uploadSyllabusPdf = async (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`/api/admin/proxy/courses/${courseId}/syllabus`, {
+      method: "POST",
+      body: fd,
+    });
+    if (!res.ok) {
+      setMessage("Syllabus upload failed (valid PDF required).");
+      return;
+    }
+    setMessage("Course syllabus PDF uploaded securely.");
+    await courses.reload();
+  };
+
+  const extractSyllabusSuggestions = async () => {
+    const res = await adminRequest(`courses/${courseId}/syllabus/parse`, "POST");
+    if (res.ok) {
+      setSuggestedSyllabus(
+        ((res.data as { suggested_items?: { module_title: string }[] })?.suggested_items) ?? [],
+      );
+    }
+  };
+
+  const addSyllabusItem = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!syllabusForm.module_title.trim()) return;
+    const res = await adminRequest(`courses/${courseId}/syllabus/items`, "POST", {
+      module_title: syllabusForm.module_title.trim(),
+      lesson_title: syllabusForm.lesson_title.trim() || null,
+      topic_title: syllabusForm.topic_title.trim() || null,
+      sort_order: syllabusItems.length + 1,
+    });
+    if (res.ok) {
+      setSyllabusForm({ module_title: "", lesson_title: "", topic_title: "" });
+      await load();
+    }
+  };
+
+  const removeSyllabusItem = async (itemId: number) => {
+    await adminRequest(`courses/${courseId}/syllabus/items/${itemId}`, "DELETE");
+    await load();
+  };
+
   return (
     <div className="space-y-8">
       <header>
@@ -225,6 +285,116 @@ export default function AdminCourseRoomPage() {
       </header>
 
       {message ? <p className="text-sm text-cyan-300">{message}</p> : null}
+
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Course Syllabus PDF &amp; Structured Modules</h2>
+            <p className="text-xs text-slate-400">
+              Upload a complete PDF syllabus, preview or download it, and build Module → Lesson → Topic items.
+            </p>
+          </div>
+          {course?.syllabus_path ? (
+            <div className="flex gap-2">
+              <a
+                href={`/api/admin/proxy/courses/${courseId}/syllabus?inline=1`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-cyan-300 hover:bg-white/5"
+              >
+                Preview PDF
+              </a>
+              <button
+                type="button"
+                onClick={() => void extractSyllabusSuggestions()}
+                className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/5"
+              >
+                Extract Module Headings
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <input
+          type="file"
+          accept=".pdf"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void uploadSyllabusPdf(f);
+          }}
+          className="text-xs text-slate-300"
+        />
+
+        {suggestedSyllabus.length > 0 ? (
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3 space-y-2 text-xs">
+            <p className="font-semibold text-cyan-300">
+              Extracted PDF suggestions (click to add to curriculum):
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {suggestedSyllabus.map((sug, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() =>
+                    setSyllabusForm((f) => ({ ...f, module_title: sug.module_title }))
+                  }
+                  className="rounded-md border border-cyan-400/30 px-2 py-1 text-slate-200 hover:bg-cyan-500/20"
+                >
+                  + {sug.module_title}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <form onSubmit={addSyllabusItem} className="grid gap-2 sm:grid-cols-4">
+          <input
+            className={field}
+            placeholder="Module title (required)"
+            value={syllabusForm.module_title}
+            onChange={(e) => setSyllabusForm((f) => ({ ...f, module_title: e.target.value }))}
+          />
+          <input
+            className={field}
+            placeholder="Lesson title (optional)"
+            value={syllabusForm.lesson_title}
+            onChange={(e) => setSyllabusForm((f) => ({ ...f, lesson_title: e.target.value }))}
+          />
+          <input
+            className={field}
+            placeholder="Topic (optional)"
+            value={syllabusForm.topic_title}
+            onChange={(e) => setSyllabusForm((f) => ({ ...f, topic_title: e.target.value }))}
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2 text-xs font-semibold text-white"
+          >
+            Add Syllabus Item
+          </button>
+        </form>
+
+        {syllabusItems.length > 0 ? (
+          <ul className="divide-y divide-white/5 text-xs">
+            {syllabusItems.map((si) => (
+              <li key={si.id} className="flex items-center justify-between py-2">
+                <span className="text-slate-200">
+                  <strong>{si.module_title}</strong>
+                  {si.lesson_title ? ` → ${si.lesson_title}` : ""}
+                  {si.topic_title ? ` → ${si.topic_title}` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void removeSyllabusItem(si.id)}
+                  className="text-slate-400 hover:text-red-300"
+                >
+                  remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
 
       <form onSubmit={saveDrive} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="mb-3 text-sm font-semibold text-white">Recordings Folder (Google Drive)</h2>

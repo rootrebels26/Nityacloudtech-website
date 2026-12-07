@@ -20,6 +20,7 @@ from app.core.deps import (
 from app.core.errors import Forbidden, NotFound, ValidationError
 from app.models.catalog import Course, CourseBatch, CourseMaterial
 from app.models.commerce import Enrollment, Order, Payment
+from app.models.content import Announcement, AnnouncementDismissal
 from app.models.identity import ROLE_INSTRUCTOR, ROLE_USER, User
 from app.models.lms import (
     ATTENDANCE_STATUSES,
@@ -895,3 +896,99 @@ def my_orders(
             for o in orders
         ]
     }
+
+
+@router.get("/me/announcements")
+def my_targeted_announcements(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Published, active, non-expired announcements targeted to the caller."""
+    now = utcnow()
+    rows = db.execute(
+        select(Announcement)
+        .where(
+            Announcement.is_active.is_(True),
+            Announcement.is_published.is_(True),
+            (Announcement.starts_at.is_(None)) | (Announcement.starts_at <= now),
+            (Announcement.ends_at.is_(None)) | (Announcement.ends_at >= now),
+        )
+        .order_by(desc(Announcement.priority), desc(Announcement.id))
+    ).scalars().all()
+
+    dismissals = {
+        d.announcement_id: d
+        for d in db.execute(
+            select(AnnouncementDismissal).where(AnnouncementDismissal.user_id == user.id)
+        )
+        .scalars()
+        .all()
+    }
+    enrs = batch_access.active_student_enrollments(db, user.id)
+    enrolled_cids = {e.course_id for e in enrs}
+    enrolled_bids = {e.batch_id for e in enrs if e.batch_id}
+    inst_cids = batch_access.instructor_course_ids(db, user.id) if user.role_code == ROLE_INSTRUCTOR else set()
+    inst_bids = batch_access.instructor_batch_ids(db, user.id) if user.role_code == ROLE_INSTRUCTOR else set()
+
+    visible = []
+    for a in rows:
+        dis = dismissals.get(a.id)
+        if dis and dis.dismissed_at is not None:
+            continue
+        aud = a.target_audience or "everyone"
+        match = False
+        if aud == "everyone" or is_platform_admin(user):
+            match = True
+        elif aud == "students" and user.role_code == ROLE_USER:
+            match = True
+        elif aud == "instructors" and user.role_code == ROLE_INSTRUCTOR:
+            match = True
+        elif aud == "course" and a.course_id and (a.course_id in enrolled_cids or a.course_id in inst_cids):
+            match = True
+        elif aud == "batch" and a.batch_id and (a.batch_id in enrolled_bids or a.batch_id in inst_bids):
+            match = True
+        elif aud == "users" and a.target_user_ids_json and user.id in a.target_user_ids_json:
+            match = True
+        if not match:
+            continue
+        visible.append(
+            {
+                "id": a.id,
+                "title": a.title,
+                "message": a.message,
+                "kind": a.kind,
+                "priority": a.priority,
+                "cta_text": a.cta_text,
+                "cta_url": a.cta_url,
+                "is_read": bool(dis and dis.read_at),
+                "ends_at": a.ends_at.isoformat() + "Z" if a.ends_at else None,
+            }
+        )
+    return {"items": visible}
+
+
+@router.post("/me/announcements/{ann_id}/dismiss")
+def dismiss_announcement(
+    ann_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = db.execute(
+        select(AnnouncementDismissal).where(
+            AnnouncementDismissal.announcement_id == ann_id,
+            AnnouncementDismissal.user_id == user.id,
+        )
+    ).scalar_one_or_none()
+    now = utcnow()
+    if row is None:
+        db.add(
+            AnnouncementDismissal(
+                announcement_id=ann_id, user_id=user.id, read_at=now, dismissed_at=now
+            )
+        )
+    else:
+        row.dismissed_at = now
+        if row.read_at is None:
+            row.read_at = now
+    db.commit()
+    return {"dismissed": True}

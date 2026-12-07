@@ -7,7 +7,7 @@ boundaries before any future restructure.
 
 | Path | Type | Git | Role |
 |---|---|---|---|
-| `backend/` | FastAPI + SQLAlchemy 2 + Alembic | own repo (`master`) | the only business API (89 tests) |
+| `backend/` | FastAPI + SQLAlchemy 2 + Alembic | own repo (`master`) | the only business API (120 tests) |
 | `nitya-cloud-tech/` | Next.js 16 / React 19 / TS | own repo (`master`) | public site + admin + student UI |
 | `docs/` | documentation | not a repo | audits, plans, this file |
 | `deploy/` | nginx, systemd unit, backup script | not a repo | staging/production artefacts |
@@ -30,9 +30,9 @@ Root is **not** a git repository, by design.
 backend/
   app/
     api/v1/      admin.py admin_content.py admin_courses.py admin_entitlements.py
-                 admin_testing.py analytics.py auth.py chat_rooms.py chat_ws.py
-                 checkout.py health.py interviews.py lms.py me.py public.py
-                 resume_studio.py resumes.py student.py
+                 admin_erp.py admin_testing.py analytics.py auth.py chat_rooms.py
+                 chat_ws.py checkout.py health.py interviews.py lms.py me.py
+                 public.py resume_studio.py resumes.py student.py
     core/        config.py db.py deps.py errors.py security.py
     models/      ai.py billing.py catalog.py commerce.py content.py entitlement.py
                  identity.py lms.py room.py
@@ -42,8 +42,8 @@ backend/
                  prompt_service.py question_bank.py resume_service.py telemetry.py
       resume/    extract.py parse.py export.py
       resume_studio/ ai_service.py ats_service.py document_extractor.py resume_optimizer.py resume_parser.py
-  migrations/    env.py + 8 versions (head: f1a9d4c2b801)
-  tests/         13 files, 115 tests
+  migrations/    env.py + 9 versions (head: e2b7c9a1d405)
+  tests/         21 files, 120 tests
   scripts/       bootstrap.py create_super_admin.py seed_courses.py seed_plans.py
                  sync_dev_sqlite_schema.py
 ```
@@ -63,12 +63,14 @@ nitya-cloud-tech/src/
     login/ signup/ admin/login/
     dashboard/   page.tsx courses/ ai-resume-builder/ interview/ billing/
                  chat/ assignments/ attendance/ notifications/ certificates/
-    admin/(dashboard)/ page + analytics ai-products batches chat courses/[id]
-                       enrollments orders plans popups settings testing users
+    admin/(dashboard)/ page + ai-interview-coach ai-products ai-resume-builder
+                       analytics audit-logs batches chat coupons courses/[id]
+                       enrollments instructors interview-templates orders plans
+                       popups settings testing users
     api/         session, admin/{session,proxy,login,logout,chatbot-leads}, auth/register,
                  user/proxy, public-config, create_order, save_payment, recorded/*, …
   Components/    marketing sections, Navbar, Footer, ui/ (kit), shell/ (app shells),
-                 theme/ (provider+script+toggle), ai/, interviewer/
+                 theme/ (provider+script+toggle), ai/, interviewer/, lms/
   lib/           adminApi.ts adminSession.ts courseCatalog.ts db.ts rateLimit.ts
                  generateEnrollmentPDF.ts interviewerVoice.ts
 ```

@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Eye, Megaphone, Plus, Trash2 } from "lucide-react";
 
+import { Badge, Button, Card, CardHeader, Input, Textarea, useToast } from "@/Components/ui";
 import { adminRequest, useAdminApi } from "@/lib/adminApi";
 
 type Popup = {
@@ -14,134 +16,364 @@ type Popup = {
   is_active: boolean;
 };
 
-const field =
-  "w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400";
-const BLANK = { title: "", button_url: "", starts_at: "", ends_at: "", frequency: "once_per_day" };
+type AnnouncementItem = {
+  id: number;
+  title: string;
+  message: string | null;
+  kind: string;
+  target_audience: string;
+  course_id: number | null;
+  batch_id: number | null;
+  priority: number;
+  cta_text: string | null;
+  cta_url: string | null;
+  is_published: boolean;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+};
 
-export default function AdminPopupsPage() {
-  const { data, error, loading, reload } = useAdminApi<{ items: Popup[] }>("popups");
-  const [form, setForm] = useState({ ...BLANK });
-  const [message, setMessage] = useState<string | null>(null);
+const BLANK_POPUP = { title: "", button_url: "", starts_at: "", ends_at: "", frequency: "once_per_day" };
+
+export default function AdminPopupsAndAnnouncementsPage() {
+  const { toast } = useToast();
+  const popups = useAdminApi<{ items: Popup[] }>("popups");
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
+  const [batches, setBatches] = useState<{ id: number; name: string }[]>([]);
+  const [popupForm, setPopupForm] = useState({ ...BLANK_POPUP });
+  const [annForm, setAnnForm] = useState({
+    title: "",
+    message: "",
+    kind: "info",
+    target_audience: "everyone",
+    course_id: "",
+    batch_id: "",
+    priority: 1,
+    cta_text: "",
+    cta_url: "",
+    starts_at: "",
+    ends_at: "",
+    is_published: true,
+  });
+  const [showPreview, setShowPreview] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const toIso = (value: string) => (value ? new Date(value).toISOString() : undefined);
+  const loadAnnouncements = useCallback(async () => {
+    const [aRes, cRes, bRes] = await Promise.all([
+      fetch("/api/admin/proxy/announcements", { cache: "no-store" }),
+      fetch("/api/admin/proxy/courses", { cache: "no-store" }),
+      fetch("/api/user/proxy/lms/batches", { cache: "no-store" }),
+    ]);
+    if (aRes.ok) setAnnouncements(((await aRes.json()) as { items?: AnnouncementItem[] }).items ?? []);
+    if (cRes.ok) setCourses(((await cRes.json()) as { items?: { id: number; title: string }[] }).items ?? []);
+    if (bRes.ok) setBatches(((await bRes.json()) as { items?: { id: number; name: string }[] }).items ?? []);
+  }, []);
 
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault();
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      fetch("/api/admin/proxy/announcements", { cache: "no-store" }),
+      fetch("/api/admin/proxy/courses", { cache: "no-store" }),
+      fetch("/api/user/proxy/lms/batches", { cache: "no-store" }),
+    ]).then(async ([aRes, cRes, bRes]) => {
+      if (!active) return;
+      if (aRes.ok) setAnnouncements(((await aRes.json()) as { items?: AnnouncementItem[] }).items ?? []);
+      if (cRes.ok) setCourses(((await cRes.json()) as { items?: { id: number; title: string }[] }).items ?? []);
+      if (bRes.ok) setBatches(((await bRes.json()) as { items?: { id: number; name: string }[] }).items ?? []);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toIso = (value: string) => (value ? new Date(value).toISOString() : null);
+
+  const createAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
     setBusy(true);
-    setMessage(null);
-    const result = await adminRequest("popups", "POST", {
-      title: form.title,
-      button_url: form.button_url || undefined,
-      starts_at: toIso(form.starts_at),
-      ends_at: toIso(form.ends_at),
-      frequency: form.frequency,
+    const res = await adminRequest("announcements", "POST", {
+      title: annForm.title.trim(),
+      message: annForm.message.trim() || null,
+      kind: annForm.kind,
+      target_audience: annForm.target_audience,
+      course_id: annForm.target_audience === "course" && annForm.course_id ? Number(annForm.course_id) : null,
+      batch_id: annForm.target_audience === "batch" && annForm.batch_id ? Number(annForm.batch_id) : null,
+      priority: Number(annForm.priority) || 0,
+      cta_text: annForm.cta_text.trim() || null,
+      cta_url: annForm.cta_url.trim() || null,
+      starts_at: toIso(annForm.starts_at),
+      ends_at: toIso(annForm.ends_at),
+      is_published: annForm.is_published,
       is_active: true,
     });
     setBusy(false);
-    if (!result.ok) return setMessage(result.message || "Could not create the popup.");
-    setMessage("Popup created.");
-    setForm({ ...BLANK });
-    await reload();
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not save announcement", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: annForm.is_published ? "Announcement published" : "Draft saved" });
+    setAnnForm({
+      title: "",
+      message: "",
+      kind: "info",
+      target_audience: "everyone",
+      course_id: "",
+      batch_id: "",
+      priority: 1,
+      cta_text: "",
+      cta_url: "",
+      starts_at: "",
+      ends_at: "",
+      is_published: true,
+    });
+    await loadAnnouncements();
   };
 
-  const toggle = async (popup: Popup) => {
+  const togglePublished = async (a: AnnouncementItem) => {
+    await adminRequest(`announcements/${a.id}`, "PATCH", { is_published: !a.is_published });
+    await loadAnnouncements();
+  };
+
+  const deleteAnnouncement = async (id: number) => {
+    await adminRequest(`announcements/${id}`, "DELETE");
+    await loadAnnouncements();
+  };
+
+  const createPopup = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const result = await adminRequest("popups", "POST", {
+      title: popupForm.title,
+      button_url: popupForm.button_url || undefined,
+      starts_at: toIso(popupForm.starts_at) || undefined,
+      ends_at: toIso(popupForm.ends_at) || undefined,
+      frequency: popupForm.frequency,
+      is_active: true,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      toast({ tone: "error", title: "Could not save popup", description: result.message });
+      return;
+    }
+    toast({ tone: "success", title: "Popup saved" });
+    setPopupForm({ ...BLANK_POPUP });
+    await popups.reload();
+  };
+
+  const togglePopup = async (popup: Popup) => {
     await adminRequest(`popups/${popup.id}`, "PATCH", { is_active: !popup.is_active });
-    await reload();
+    await popups.reload();
   };
 
-  const remove = async (popup: Popup) => {
-    if (!confirm(`Delete "${popup.title}"?`)) return;
+  const removePopup = async (popup: Popup) => {
     await adminRequest(`popups/${popup.id}`, "DELETE");
-    await reload();
+    await popups.reload();
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-white">Popups &amp; announcements</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Expired popups never render — the API filters by the schedule window.
+        <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
+          Platform Announcements, Targeted Notifications &amp; Homepage Popups
+        </h1>
+        <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
+          Publish scheduled notices targeted by role, course, or batch. Draft and expired items never
+          leak to student portals.
         </p>
       </header>
 
-      <form onSubmit={create} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="mb-4 text-sm font-semibold text-white">New popup</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input className={field} placeholder="Title" value={form.title} required
-            onChange={(e) => setForm({ ...form, title: e.target.value })} />
-          <input className={field} placeholder="Button URL" value={form.button_url}
-            onChange={(e) => setForm({ ...form, button_url: e.target.value })} />
-          <input className={field} type="datetime-local" value={form.starts_at}
-            onChange={(e) => setForm({ ...form, starts_at: e.target.value })} />
-          <input className={field} type="datetime-local" value={form.ends_at}
-            onChange={(e) => setForm({ ...form, ends_at: e.target.value })} />
-          <select className={field} value={form.frequency}
-            onChange={(e) => setForm({ ...form, frequency: e.target.value })}>
+      {/* Targeted Announcements Builder */}
+      <Card className="space-y-4">
+        <CardHeader
+          title="Targeted announcement & notification editor"
+          actions={
+            <Button type="button" size="sm" variant="secondary" onClick={() => setShowPreview((v) => !v)}>
+              <Eye size={13} /> {showPreview ? "Hide preview" : "Preview"}
+            </Button>
+          }
+        />
+
+        {showPreview && annForm.title ? (
+          <div className="rounded-xl border border-[var(--ui-accent)]/40 bg-[var(--ui-accent)]/10 px-4 py-3 text-sm">
+            <div className="flex items-center gap-2">
+              <Megaphone size={14} className="text-[var(--ui-accent)]" />
+              <span className="font-semibold text-[var(--ui-text)]">{annForm.title}</span>
+              <Badge tone="info">{annForm.kind}</Badge>
+              <Badge tone="neutral">Audience: {annForm.target_audience}</Badge>
+            </div>
+            {annForm.message ? (
+              <p className="mt-1 text-xs text-[var(--ui-text-muted)]">{annForm.message}</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <form onSubmit={createAnnouncement} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Input
+              required
+              placeholder="Title (e.g. Weekend DevOps Batch Open)"
+              value={annForm.title}
+              onChange={(e) => setAnnForm((f) => ({ ...f, title: e.target.value }))}
+            />
+            <select
+              value={annForm.kind}
+              onChange={(e) => setAnnForm((f) => ({ ...f, kind: e.target.value }))}
+              className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+            >
+              <option value="info">Info</option>
+              <option value="launch">Launch</option>
+              <option value="sale">Festival Sale / Promo</option>
+              <option value="maintenance">Maintenance</option>
+            </select>
+            <select
+              value={annForm.target_audience}
+              onChange={(e) => setAnnForm((f) => ({ ...f, target_audience: e.target.value }))}
+              className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+            >
+              <option value="everyone">Everyone</option>
+              <option value="students">All Students</option>
+              <option value="instructors">Instructors only</option>
+              <option value="course">Specific Course</option>
+              <option value="batch">Specific Batch</option>
+            </select>
+            {annForm.target_audience === "course" ? (
+              <select
+                value={annForm.course_id}
+                onChange={(e) => setAnnForm((f) => ({ ...f, course_id: e.target.value }))}
+                className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">Select target course…</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.title}</option>
+                ))}
+              </select>
+            ) : null}
+            {annForm.target_audience === "batch" ? (
+              <select
+                value={annForm.batch_id}
+                onChange={(e) => setAnnForm((f) => ({ ...f, batch_id: e.target.value }))}
+                className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">Select target batch…</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            ) : null}
+            <Input
+              placeholder="CTA label (optional, e.g. Claim Offer)"
+              value={annForm.cta_text}
+              onChange={(e) => setAnnForm((f) => ({ ...f, cta_text: e.target.value }))}
+            />
+            <Input
+              placeholder="CTA destination URL (e.g. /pricing)"
+              value={annForm.cta_url}
+              onChange={(e) => setAnnForm((f) => ({ ...f, cta_url: e.target.value }))}
+            />
+            <Input
+              type="datetime-local"
+              value={annForm.ends_at}
+              onChange={(e) => setAnnForm((f) => ({ ...f, ends_at: e.target.value }))}
+            />
+          </div>
+          <Textarea
+            rows={2}
+            placeholder="Announcement message…"
+            value={annForm.message}
+            onChange={(e) => setAnnForm((f) => ({ ...f, message: e.target.value }))}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-xs text-[var(--ui-text)]">
+              <input
+                type="checkbox"
+                checked={annForm.is_published}
+                onChange={(e) => setAnnForm((f) => ({ ...f, is_published: e.target.checked }))}
+              />
+              Publish immediately (uncheck to save unpublished draft)
+            </label>
+            <Button type="submit" size="sm" loading={busy}>
+              <Plus size={14} /> {annForm.is_published ? "Publish Announcement" : "Save Draft"}
+            </Button>
+          </div>
+        </form>
+
+        <div className="divide-y divide-[var(--ui-border)] border-t border-[var(--ui-border)] pt-3 text-xs">
+          {announcements.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-[var(--ui-text)]">{a.title}</span>
+                  <Badge tone={a.is_published ? "success" : "warning"}>
+                    {a.is_published ? "Published" : "Draft"}
+                  </Badge>
+                  <Badge tone="neutral">{a.target_audience}</Badge>
+                </div>
+                {a.message ? <p className="text-[var(--ui-text-muted)]">{a.message}</p> : null}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => void togglePublished(a)}>
+                  {a.is_published ? "Unpublish" : "Publish"}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => void deleteAnnouncement(a.id)}>
+                  <Trash2 size={12} />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Homepage Modal Popups */}
+      <Card className="space-y-4">
+        <CardHeader title="Homepage marketing popups" />
+        <form onSubmit={createPopup} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            required
+            placeholder="Popup title"
+            value={popupForm.title}
+            onChange={(e) => setPopupForm({ ...popupForm, title: e.target.value })}
+          />
+          <Input
+            placeholder="Button URL"
+            value={popupForm.button_url}
+            onChange={(e) => setPopupForm({ ...popupForm, button_url: e.target.value })}
+          />
+          <select
+            value={popupForm.frequency}
+            onChange={(e) => setPopupForm({ ...popupForm, frequency: e.target.value })}
+            className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+          >
             <option value="once_per_session">Once per session</option>
             <option value="once_per_day">Once per day</option>
             <option value="always">Always</option>
           </select>
-        </div>
-        <div className="mt-4 flex items-center gap-3">
-          <button type="submit" disabled={busy}
-            className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            {busy ? "Saving…" : "Create popup"}
-          </button>
-          {message ? <span className="text-sm text-cyan-300">{message}</span> : null}
-        </div>
-      </form>
+          <Button type="submit" size="sm" loading={busy}>
+            Create Popup
+          </Button>
+        </form>
 
-      {loading ? <p className="text-sm text-slate-400">Loading popups…</p> : null}
-      {error ? <p className="text-sm text-red-400">{error}</p> : null}
-
-      {data ? (
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
-          <table className="min-w-full text-sm">
-            <thead className="bg-white/[0.04] text-left text-xs uppercase text-slate-400">
-              <tr>
-                <th className="px-4 py-3">Popup</th>
-                <th className="px-4 py-3">Window</th>
-                <th className="px-4 py-3">Frequency</th>
-                <th className="px-4 py-3">State</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {data.items.map((popup) => (
-                <tr key={popup.id}>
-                  <td className="px-4 py-3 text-white">{popup.title}</td>
-                  <td className="px-4 py-3 text-xs text-slate-400">
-                    {popup.starts_at
-                      ? new Date(popup.starts_at).toLocaleDateString("en-IN")
-                      : "—"}
-                    {" → "}
-                    {popup.ends_at ? new Date(popup.ends_at).toLocaleDateString("en-IN") : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-xs">{popup.frequency}</td>
-                  <td className="px-4 py-3">
-                    <button onClick={() => toggle(popup)}
-                      className={popup.is_active ? "text-emerald-400" : "text-slate-500"}>
-                      {popup.is_active ? "active" : "paused"}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => remove(popup)}
-                      className="text-slate-400 hover:text-red-400">Delete</button>
-                  </td>
-                </tr>
-              ))}
-              {data.items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                    No popups yet.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+        {popups.data ? (
+          <div className="divide-y divide-[var(--ui-border)] text-xs">
+            {popups.data.items.map((popup) => (
+              <div key={popup.id} className="flex items-center justify-between py-2.5">
+                <div>
+                  <span className="font-semibold text-[var(--ui-text)]">{popup.title}</span>
+                  <span className="ml-2 text-[var(--ui-text-muted)]">({popup.frequency})</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => void togglePopup(popup)}>
+                    {popup.is_active ? "Pause" : "Activate"}
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => void removePopup(popup)}>
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </Card>
     </div>
   );
 }

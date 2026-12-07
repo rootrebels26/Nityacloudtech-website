@@ -40,6 +40,15 @@ const Interviewer3D = dynamic(() => import("@/Components/interviewer/Interviewer
 });
 
 type Question = { seq: number; question: string; category?: string; focus?: string };
+type InterviewTemplateItem = {
+  id: number;
+  title: string;
+  role_title: string;
+  difficulty: string;
+  allowed: boolean;
+  grant_source: string | null;
+  expires_at: string | null;
+};
 type Usage = {
   minutes_limit: number | null;
   minutes_remaining: number | null;
@@ -155,6 +164,7 @@ export default function InterviewCoachPage() {
   const [paused, setPaused] = useState(false);
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<InterviewTemplateItem[]>([]);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const micTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -165,16 +175,19 @@ export default function InterviewCoachPage() {
     difficulty: "medium",
     duration_minutes: 30,
     resume_id: "",
+    template_id: "",
     job_description: "",
   });
 
   const loadBootstrap = useCallback(async () => {
-    const [usageRes, resumeRes, allRes] = await Promise.all([
+    const [usageRes, resumeRes, allRes, tplRes] = await Promise.all([
       call<Record<string, Usage>>("usage", "GET"),
       call<{ items: ResumeSummary[] }>("resumes", "GET"),
       call<{ items: SessionSummaryItem[] }>("interviews", "GET"),
+      call<{ items: InterviewTemplateItem[] }>("interviews/templates", "GET"),
     ]);
     if (usageRes.data) setUsage(usageRes.data.INTERVIEW_COACH ?? null);
+    if (tplRes.data?.items) setTemplates(tplRes.data.items);
     if (resumeRes.data?.items) {
       setResumes(resumeRes.data.items);
       if (resumeRes.data.items.length > 0 && !setup.resume_id) {
@@ -282,6 +295,7 @@ export default function InterviewCoachPage() {
       difficulty: setup.difficulty,
       duration_minutes: setup.duration_minutes,
       resume_id: setup.resume_id ? Number(setup.resume_id) : undefined,
+      template_id: setup.template_id ? Number(setup.template_id) : undefined,
       job_description: setup.job_description.trim() || undefined,
     };
     const r = await call<{
@@ -677,6 +691,36 @@ export default function InterviewCoachPage() {
                     ))}
                   </select>
                 </div>
+
+                {templates.length > 0 ? (
+                  <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+                    <label className="text-xs font-semibold text-[var(--ui-text)]">
+                      Interview template pack (optional)
+                    </label>
+                    <select
+                      value={setup.template_id}
+                      onChange={(e) => {
+                        const tid = e.target.value;
+                        const picked = templates.find((t) => String(t.id) === tid);
+                        setSetup((prev) => ({
+                          ...prev,
+                          template_id: tid,
+                          job_role: picked ? picked.role_title : prev.job_role,
+                          difficulty: picked ? picked.difficulty : prev.difficulty,
+                        }));
+                      }}
+                      className="mt-2 h-9 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+                    >
+                      <option value="">Custom role interview</option>
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id} disabled={!t.allowed}>
+                          {t.title} ({t.difficulty}) —{" "}
+                          {t.allowed ? `Unlocked (${t.grant_source})` : "Locked (needs grant)"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>

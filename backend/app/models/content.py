@@ -42,6 +42,8 @@ class Coupon(Base):
     usage_limit: Mapped[Optional[int]] = mapped_column(Integer)
     per_user_limit: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     used_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    product_code: Mapped[Optional[str]] = mapped_column(String(40))
+    eligible_user_ids_json: Mapped[Optional[list]] = mapped_column(JSON)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -94,10 +96,39 @@ class Announcement(Base):
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     message: Mapped[Optional[str]] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(String(16), default="info", nullable=False)
+    target_audience: Mapped[str] = mapped_column(String(24), default="everyone", nullable=False)
+    course_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("courses.id", ondelete="SET NULL")
+    )
+    batch_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("course_batches.id", ondelete="SET NULL")
+    )
+    target_user_ids_json: Mapped[Optional[list]] = mapped_column(JSON)
+    priority: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    cta_text: Mapped[Optional[str]] = mapped_column(String(60))
+    cta_url: Mapped[Optional[str]] = mapped_column(String(255))
+    is_published: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     starts_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class AnnouncementDismissal(Base):
+    __tablename__ = "announcement_dismissals"
+    __table_args__ = (
+        UniqueConstraint("announcement_id", "user_id", name="uq_ann_user_dismiss"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    announcement_id: Mapped[int] = mapped_column(
+        ForeignKey("announcements.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    dismissed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
 
 class Promotion(Base):

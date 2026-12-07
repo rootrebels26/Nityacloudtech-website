@@ -26,7 +26,7 @@ from app.core.deps import (
     require_staff,
 )
 from app.core.errors import Forbidden, NotFound, ValidationError
-from app.models.catalog import Course, CourseMaterial
+from app.models.catalog import Course, CourseCategory, CourseMaterial, CourseSyllabusItem
 from app.models.commerce import Enrollment
 from app.models.identity import User
 from app.models.room import (
@@ -81,13 +81,21 @@ class CourseUpsert(BaseModel):
     short_description: Optional[str] = Field(default=None, max_length=300)
     description: Optional[str] = None
     type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
+    category_id: Optional[int] = Field(default=None, ge=1)
     instructor_name: Optional[str] = Field(default=None, max_length=120)
     instructor_user_id: Optional[int] = Field(default=None, ge=1)
     duration_label: Optional[str] = Field(default=None, max_length=60)
     level: Optional[str] = Field(default=None, max_length=60)
     price_inr: Optional[float] = Field(default=None, ge=0)
     discounted_price_inr: Optional[float] = Field(default=None, ge=0)
+    sale_starts_at: Optional[datetime] = None
+    sale_ends_at: Optional[datetime] = None
     overview: Optional[str] = None
+    prerequisites: Optional[str] = None
+    learning_objectives: Optional[List] = None
+    tags: Optional[List[str]] = None
+    is_featured: Optional[bool] = None
+    visibility: Optional[str] = Field(default=None, pattern="^(public|unlisted|enrolled_only)$")
     thumbnail_path: Optional[str] = Field(default=None, max_length=255)
     whatsapp_link: Optional[str] = Field(default=None, max_length=255)
     batch_whatsapp_link: Optional[str] = Field(default=None, max_length=255)
@@ -105,6 +113,23 @@ class CourseUpsert(BaseModel):
     curriculum: Optional[List] = None
     highlights: Optional[List] = None
     outcomes: Optional[List] = None
+
+
+class CategoryUpsert(BaseModel):
+    slug: Optional[str] = Field(default=None, min_length=2, max_length=60)
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    sort_order: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class SyllabusItemUpsert(BaseModel):
+    batch_id: Optional[int] = Field(default=None, ge=1)
+    module_title: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    lesson_title: Optional[str] = Field(default=None, max_length=180)
+    topic_title: Optional[str] = Field(default=None, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=4000)
+    sort_order: Optional[int] = Field(default=None, ge=0)
+    is_visible: Optional[bool] = None
 
 
 def course_dict(course: Course, include_private: bool = False) -> dict:
@@ -129,6 +154,10 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "seats_total": course.seats_total,
         "seats_available": course.seats_available,
         "status": course.status,
+        "category_id": course.category_id,
+        "is_featured": bool(course.is_featured),
+        "visibility": course.visibility,
+        "tags": course.tags_json or [],
         "seo_title": course.seo_title,
         "seo_description": course.seo_description,
         "materials": [
@@ -150,6 +179,10 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
             {
                 "description": course.description,
                 "overview": course.overview,
+                "prerequisites": course.prerequisites,
+                "learning_objectives": course.learning_objectives_json or [],
+                "sale_starts_at": course.sale_starts_at.isoformat() + "Z" if course.sale_starts_at else None,
+                "sale_ends_at": course.sale_ends_at.isoformat() + "Z" if course.sale_ends_at else None,
                 "curriculum": course.curriculum_json or [],
                 "highlights": course.highlights_json or [],
                 "outcomes": course.outcomes_json or [],
@@ -161,6 +194,75 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
             }
         )
     return payload
+
+
+@router.get("/categories")
+def list_categories(
+    admin: User = Depends(require_course_manager), db: Session = Depends(get_db)
+) -> dict:
+    rows = db.execute(
+        select(CourseCategory).order_by(CourseCategory.sort_order, CourseCategory.name)
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": c.id,
+                "slug": c.slug,
+                "name": c.name,
+                "sort_order": c.sort_order,
+                "is_active": c.is_active,
+            }
+            for c in rows
+        ]
+    }
+
+
+@router.post("/categories", status_code=201)
+def create_category(
+    payload: CategoryUpsert,
+    request: Request,
+    admin: User = Depends(require_permission("courses.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    if not payload.slug or not payload.name:
+        raise ValidationError("Category needs a slug and name.")
+    slug = payload.slug.strip().lower()
+    if db.execute(select(CourseCategory).where(CourseCategory.slug == slug)).scalar_one_or_none():
+        raise ValidationError("Category slug already exists.")
+    cat = CourseCategory(
+        slug=slug,
+        name=payload.name.strip(),
+        sort_order=payload.sort_order or 0,
+        is_active=True if payload.is_active is None else payload.is_active,
+    )
+    db.add(cat)
+    db.flush()
+    _audit(db, admin, request, "category.create", "course_category", cat.id, after={"slug": cat.slug})
+    db.commit()
+    db.refresh(cat)
+    return {"id": cat.id, "slug": cat.slug, "name": cat.name, "is_active": cat.is_active}
+
+
+@router.patch("/categories/{cat_id}")
+def update_category(
+    cat_id: int,
+    payload: CategoryUpsert,
+    request: Request,
+    admin: User = Depends(require_permission("courses.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    cat = db.get(CourseCategory, cat_id)
+    if cat is None:
+        raise NotFound("Category not found.")
+    if payload.name is not None:
+        cat.name = payload.name.strip()
+    if payload.sort_order is not None:
+        cat.sort_order = payload.sort_order
+    if payload.is_active is not None:
+        cat.is_active = payload.is_active
+    _audit(db, admin, request, "category.update", "course_category", cat.id)
+    db.commit()
+    return {"id": cat.id, "slug": cat.slug, "name": cat.name, "is_active": cat.is_active}
 
 
 @router.get("")
@@ -204,6 +306,7 @@ def create_course(
         slug=payload.slug,
         title=payload.title,
         type=course_type,
+        category_id=payload.category_id,
         instructor_user_id=owner_id,
         short_description=payload.short_description,
         description=payload.description,
@@ -214,7 +317,14 @@ def create_course(
         discounted_price_inr=Decimal(str(payload.discounted_price_inr))
         if payload.discounted_price_inr is not None
         else None,
+        sale_starts_at=payload.sale_starts_at,
+        sale_ends_at=payload.sale_ends_at,
         overview=payload.overview,
+        prerequisites=payload.prerequisites,
+        learning_objectives_json=payload.learning_objectives,
+        tags_json=payload.tags,
+        is_featured=bool(payload.is_featured),
+        visibility=payload.visibility or "public",
         thumbnail_path=payload.thumbnail_path,
         whatsapp_link=payload.whatsapp_link,
         batch_whatsapp_link=payload.batch_whatsapp_link,
@@ -256,11 +366,12 @@ def update_course(
     before = {"title": course.title, "price": float(course.price_inr), "status": course.status}
 
     simple = (
-        "slug", "title", "short_description", "description", "type", "instructor_name",
-        "duration_label", "level", "overview", "thumbnail_path", "whatsapp_link",
-        "batch_whatsapp_link", "zoom_meeting_link", "start_date", "end_date",
-        "enrollment_open", "seats_total", "seats_available", "status", "seo_title",
-        "seo_description",
+        "slug", "title", "short_description", "description", "type", "category_id",
+        "instructor_name", "duration_label", "level", "overview", "prerequisites",
+        "thumbnail_path", "whatsapp_link", "batch_whatsapp_link", "zoom_meeting_link",
+        "start_date", "end_date", "sale_starts_at", "sale_ends_at",
+        "enrollment_open", "seats_total", "seats_available", "status",
+        "is_featured", "visibility", "seo_title", "seo_description",
     )
     for field in simple:
         value = getattr(payload, field, None)
@@ -276,6 +387,10 @@ def update_course(
         course.highlights_json = payload.highlights
     if payload.outcomes is not None:
         course.outcomes_json = payload.outcomes
+    if payload.learning_objectives is not None:
+        course.learning_objectives_json = payload.learning_objectives
+    if payload.tags is not None:
+        course.tags_json = payload.tags
     if payload.recording_drive_link is not None:
         set_drive_link(course, payload.recording_drive_link.strip() or None)
     if is_platform_admin(admin) and payload.instructor_user_id is not None:
@@ -327,6 +442,198 @@ def _validate_upload(filename: str, content: bytes) -> str:
     if not any(content.startswith(sig) for sig in ALLOWED_UPLOADS[suffix]):
         raise ValidationError("The file content does not match its extension.")
     return suffix
+
+
+@router.post("/{course_id}/syllabus", status_code=201)
+def upload_syllabus_pdf(
+    course_id: int,
+    request: Request,
+    file: UploadFile = File(...),
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    course = _manageable(db, admin, course_id)
+    content = file.file.read()
+    suffix = Path(file.filename or "").suffix.lower()
+    max_bytes = max(1, settings.MAX_UPLOAD_MB) * 1024 * 1024
+    if suffix != ".pdf" or not content or len(content) > max_bytes or not content.startswith(b"%PDF-"):
+        raise ValidationError("Only valid PDF syllabus documents up to MAX_UPLOAD_MB are allowed.")
+
+    safe_stem = UNSAFE_NAME.sub("_", Path(file.filename or "syllabus").stem)[:60] or "syllabus"
+    stored_name = f"{uuid.uuid4().hex}_{safe_stem}.pdf"
+    target_dir = upload_root() / "syllabi"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    if course.syllabus_path:
+        old = (upload_root() / course.syllabus_path).resolve()
+        if upload_root() in old.parents and old.exists():
+            old.unlink()
+    (target_dir / stored_name).write_bytes(content)
+    course.syllabus_path = f"syllabi/{stored_name}"
+
+    _audit(
+        db,
+        admin,
+        request,
+        "course.syllabus.upload",
+        "course",
+        course.id,
+        after={"bytes": len(content), "filename": safe_stem},
+    )
+    db.commit()
+    return {
+        "course_id": course.id,
+        "syllabus_path": course.syllabus_path,
+        "download_url": f"/api/v1/admin/courses/{course.id}/syllabus",
+    }
+
+
+@router.get("/{course_id}/syllabus")
+def download_admin_syllabus_pdf(
+    course_id: int,
+    inline: bool = False,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    course = db.get(Course, course_id)
+    if course is None or not course.syllabus_path:
+        raise NotFound("Course syllabus PDF not uploaded.")
+    if not batch_access.can_manage_course(db, user, course):
+        enr = db.execute(
+            select(Enrollment).where(
+                Enrollment.course_id == course.id,
+                Enrollment.user_id == user.id,
+                Enrollment.status == "active",
+            )
+        ).first()
+        if enr is None:
+            raise Forbidden("You do not have permission to access this syllabus PDF.")
+    path = (upload_root() / course.syllabus_path).resolve()
+    if upload_root() not in path.parents or not path.exists():
+        raise NotFound("Syllabus PDF file missing.")
+    disp = "inline" if inline else "attachment"
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disp}; filename="{course.slug}_syllabus.pdf"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/{course_id}/syllabus/parse")
+def assisted_parse_syllabus_pdf(
+    course_id: int,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Extract module/lesson headings from uploaded syllabus PDF for Admin review (no overwrite)."""
+    course = _manageable(db, admin, course_id)
+    if not course.syllabus_path:
+        raise NotFound("Upload a syllabus PDF first.")
+    path = (upload_root() / course.syllabus_path).resolve()
+    if not path.exists():
+        raise NotFound("Syllabus PDF file missing.")
+    lines: list[str] = []
+    try:
+        import fitz  # PyMuPDF
+
+        with fitz.open(str(path)) as doc:
+            for page in doc:
+                lines.extend(page.get_text("text").splitlines())
+    except Exception:
+        lines = []
+    suggestions = []
+    for raw in lines:
+        s = raw.strip()
+        if len(s) >= 4 and len(s) <= 140 and any(
+            k in s.lower() for k in ("module", "unit", "week", "lesson", "chapter", "topic")
+        ):
+            suggestions.append({"module_title": s[:160], "lesson_title": None, "topic_title": None})
+        if len(suggestions) >= 25:
+            break
+    return {"course_id": course.id, "suggested_items": suggestions}
+
+
+@router.get("/{course_id}/syllabus/items")
+def list_syllabus_items(
+    course_id: int,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    rows = db.execute(
+        select(CourseSyllabusItem)
+        .where(CourseSyllabusItem.course_id == course_id)
+        .order_by(CourseSyllabusItem.sort_order, CourseSyllabusItem.id)
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "course_id": r.course_id,
+                "batch_id": r.batch_id,
+                "module_title": r.module_title,
+                "lesson_title": r.lesson_title,
+                "topic_title": r.topic_title,
+                "description": r.description,
+                "sort_order": r.sort_order,
+                "is_visible": r.is_visible,
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.post("/{course_id}/syllabus/items", status_code=201)
+def add_syllabus_item(
+    course_id: int,
+    payload: SyllabusItemUpsert,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    if not payload.module_title:
+        raise ValidationError("module_title is required.")
+    item = CourseSyllabusItem(
+        course_id=course_id,
+        batch_id=payload.batch_id,
+        module_title=payload.module_title.strip(),
+        lesson_title=payload.lesson_title.strip() if payload.lesson_title else None,
+        topic_title=payload.topic_title.strip() if payload.topic_title else None,
+        description=payload.description.strip() if payload.description else None,
+        sort_order=payload.sort_order or 0,
+        is_visible=True if payload.is_visible is None else payload.is_visible,
+    )
+    db.add(item)
+    db.flush()
+    _audit(db, admin, request, "syllabus_item.create", "course_syllabus_item", item.id)
+    db.commit()
+    db.refresh(item)
+    return {"id": item.id, "module_title": item.module_title}
+
+
+@router.delete("/{course_id}/syllabus/items/{item_id}")
+def delete_syllabus_item(
+    course_id: int,
+    item_id: int,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    item = db.execute(
+        select(CourseSyllabusItem).where(
+            CourseSyllabusItem.id == item_id, CourseSyllabusItem.course_id == course_id
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise NotFound("Syllabus item not found.")
+    db.delete(item)
+    _audit(db, admin, request, "syllabus_item.delete", "course_syllabus_item", item_id)
+    db.commit()
+    return {"success": True}
 
 
 @router.post("/{course_id}/materials", status_code=201)

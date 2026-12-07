@@ -7,14 +7,15 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app.api.v1.admin import _audit
 from app.core.db import get_db
 from app.core.deps import require_permission, require_staff
 from app.core.errors import Conflict, NotFound, ValidationError
-from app.models.content import Announcement, Coupon, Popup
+from app.models.commerce import ORDER_PAID, Order
+from app.models.content import Announcement, Coupon, CouponRedemption, Popup
 from app.models.identity import User
 
 router = APIRouter(prefix="/admin", tags=["Admin · Content"])
@@ -150,30 +151,50 @@ class AnnouncementUpsert(BaseModel):
     title: Optional[str] = Field(default=None, max_length=160)
     message: Optional[str] = None
     kind: Optional[str] = Field(default=None, pattern="^(info|sale|launch|maintenance)$")
+    target_audience: Optional[str] = Field(
+        default=None, pattern="^(everyone|students|instructors|course|batch|users)$"
+    )
+    course_id: Optional[int] = Field(default=None, ge=1)
+    batch_id: Optional[int] = Field(default=None, ge=1)
+    target_user_ids: Optional[list[int]] = None
+    priority: Optional[int] = None
+    cta_text: Optional[str] = Field(default=None, max_length=60)
+    cta_url: Optional[str] = Field(default=None, max_length=255)
+    is_published: Optional[bool] = None
     starts_at: Optional[datetime] = None
     ends_at: Optional[datetime] = None
     is_active: Optional[bool] = None
+
+
+def _ann_dict(a: Announcement) -> dict:
+    return {
+        "id": a.id,
+        "title": a.title,
+        "message": a.message,
+        "kind": a.kind,
+        "target_audience": a.target_audience,
+        "course_id": a.course_id,
+        "batch_id": a.batch_id,
+        "target_user_ids": a.target_user_ids_json or [],
+        "priority": a.priority,
+        "cta_text": a.cta_text,
+        "cta_url": a.cta_url,
+        "is_published": a.is_published,
+        "starts_at": a.starts_at.isoformat() + "Z" if a.starts_at else None,
+        "ends_at": a.ends_at.isoformat() + "Z" if a.ends_at else None,
+        "is_active": a.is_active,
+        "created_at": a.created_at.isoformat() + "Z",
+    }
 
 
 @router.get("/announcements")
 def list_announcements(
     admin: User = Depends(require_staff), db: Session = Depends(get_db)
 ) -> dict:
-    rows = db.execute(select(Announcement).order_by(Announcement.id.desc())).scalars().all()
-    return {
-        "items": [
-            {
-                "id": a.id,
-                "title": a.title,
-                "message": a.message,
-                "kind": a.kind,
-                "starts_at": a.starts_at.isoformat() + "Z" if a.starts_at else None,
-                "ends_at": a.ends_at.isoformat() + "Z" if a.ends_at else None,
-                "is_active": a.is_active,
-            }
-            for a in rows
-        ]
-    }
+    rows = db.execute(
+        select(Announcement).order_by(desc(Announcement.priority), Announcement.id.desc())
+    ).scalars().all()
+    return {"items": [_ann_dict(a) for a in rows]}
 
 
 @router.post("/announcements", status_code=201)
@@ -185,19 +206,72 @@ def create_announcement(
 ) -> dict:
     if not payload.title:
         raise ValidationError("An announcement needs a title.")
+    if payload.starts_at and payload.ends_at and payload.ends_at <= payload.starts_at:
+        raise ValidationError("Announcement end date must be after start date.")
     item = Announcement(
         title=payload.title,
         message=payload.message,
         kind=payload.kind or "info",
+        target_audience=payload.target_audience or "everyone",
+        course_id=payload.course_id,
+        batch_id=payload.batch_id,
+        target_user_ids_json=payload.target_user_ids,
+        priority=payload.priority or 0,
+        cta_text=payload.cta_text,
+        cta_url=payload.cta_url,
+        is_published=True if payload.is_published is None else payload.is_published,
         starts_at=payload.starts_at,
         ends_at=payload.ends_at,
         is_active=True if payload.is_active is None else payload.is_active,
     )
     db.add(item)
     db.flush()
-    _audit(db, admin, request, "announcement.create", "announcement", item.id)
+    _audit(
+        db,
+        admin,
+        request,
+        "announcement.create",
+        "announcement",
+        item.id,
+        after={"title": item.title, "audience": item.target_audience, "published": item.is_published},
+    )
     db.commit()
-    return {"id": item.id, "title": item.title, "is_active": item.is_active}
+    db.refresh(item)
+    return _ann_dict(item)
+
+
+@router.patch("/announcements/{announcement_id}")
+def update_announcement(
+    announcement_id: int,
+    payload: AnnouncementUpsert,
+    request: Request,
+    admin: User = Depends(require_permission("popups.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    item = db.get(Announcement, announcement_id)
+    if item is None:
+        raise NotFound("Announcement not found.")
+    for field in (
+        "title", "message", "kind", "target_audience", "course_id", "batch_id",
+        "priority", "cta_text", "cta_url", "is_published", "starts_at", "ends_at", "is_active",
+    ):
+        val = getattr(payload, field, None)
+        if val is not None:
+            setattr(item, field, val)
+    if payload.target_user_ids is not None:
+        item.target_user_ids_json = payload.target_user_ids
+    _audit(
+        db,
+        admin,
+        request,
+        "announcement.update",
+        "announcement",
+        item.id,
+        after={"published": item.is_published, "is_active": item.is_active},
+    )
+    db.commit()
+    db.refresh(item)
+    return _ann_dict(item)
 
 
 @router.delete("/announcements/{announcement_id}")
@@ -222,6 +296,8 @@ class CouponUpsert(BaseModel):
     scope: Optional[str] = Field(default=None, pattern="^(all|course|plan)$")
     course_id: Optional[int] = None
     plan_id: Optional[int] = None
+    product_code: Optional[str] = Field(default=None, max_length=40)
+    eligible_user_ids: Optional[list[int]] = None
     discount_type: Optional[str] = Field(default=None, pattern="^(percent|fixed)$")
     discount_value: Optional[float] = Field(default=None, ge=0)
     max_discount_inr: Optional[float] = Field(default=None, ge=0)
@@ -240,6 +316,8 @@ def _coupon_dict(coupon: Coupon) -> dict:
         "scope": coupon.scope,
         "course_id": coupon.course_id,
         "plan_id": coupon.plan_id,
+        "product_code": coupon.product_code,
+        "eligible_user_ids": coupon.eligible_user_ids_json or [],
         "discount_type": coupon.discount_type,
         "discount_value": float(coupon.discount_value),
         "max_discount_inr": float(coupon.max_discount_inr) if coupon.max_discount_inr else None,
@@ -280,6 +358,8 @@ def create_coupon(
         scope=payload.scope or "all",
         course_id=payload.course_id,
         plan_id=payload.plan_id,
+        product_code=payload.product_code,
+        eligible_user_ids_json=payload.eligible_user_ids,
         discount_type=payload.discount_type or "percent",
         discount_value=Decimal(str(payload.discount_value)),
         max_discount_inr=Decimal(str(payload.max_discount_inr))
@@ -315,10 +395,26 @@ def update_coupon(
         raise NotFound("Coupon not found.")
     if payload.scope is not None:
         coupon.scope = payload.scope
+    if payload.course_id is not None:
+        coupon.course_id = payload.course_id
+    if payload.plan_id is not None:
+        coupon.plan_id = payload.plan_id
+    if payload.product_code is not None:
+        coupon.product_code = payload.product_code
+    if payload.eligible_user_ids is not None:
+        coupon.eligible_user_ids_json = payload.eligible_user_ids
     if payload.discount_type is not None:
         coupon.discount_type = payload.discount_type
     if payload.discount_value is not None:
         coupon.discount_value = Decimal(str(payload.discount_value))
+    if payload.max_discount_inr is not None:
+        coupon.max_discount_inr = Decimal(str(payload.max_discount_inr))
+    if payload.min_order_inr is not None:
+        coupon.min_order_inr = Decimal(str(payload.min_order_inr))
+    if payload.starts_at is not None:
+        coupon.starts_at = payload.starts_at
+    if payload.per_user_limit is not None:
+        coupon.per_user_limit = payload.per_user_limit
     if payload.usage_limit is not None:
         coupon.usage_limit = payload.usage_limit
     if payload.ends_at is not None:
@@ -328,6 +424,41 @@ def update_coupon(
     _audit(db, admin, request, "coupon.update", "coupon", coupon.id)
     db.commit()
     return _coupon_dict(coupon)
+
+
+@router.get("/coupons/{coupon_id}/analytics")
+def coupon_analytics(
+    coupon_id: int,
+    admin: User = Depends(require_staff),
+    db: Session = Depends(get_db),
+) -> dict:
+    coupon = db.get(Coupon, coupon_id)
+    if coupon is None:
+        raise NotFound("Coupon not found.")
+    orders = db.execute(
+        select(Order).where(Order.coupon_id == coupon.id).order_by(desc(Order.created_at)).limit(100)
+    ).scalars().all()
+    paid_orders = [o for o in orders if o.status == ORDER_PAID]
+    return {
+        "coupon": _coupon_dict(coupon),
+        "metrics": {
+            "total_redemptions": coupon.used_count,
+            "paid_orders": len(paid_orders),
+            "discount_impact_inr": round(sum(float(o.discount_inr) for o in paid_orders), 2),
+            "revenue_generated_inr": round(sum(float(o.total_inr) for o in paid_orders), 2),
+        },
+        "redemptions": [
+            {
+                "order_ref": o.order_ref,
+                "status": o.status,
+                "subtotal_inr": float(o.subtotal_inr),
+                "discount_inr": float(o.discount_inr),
+                "total_inr": float(o.total_inr),
+                "created_at": o.created_at.isoformat() + "Z",
+            }
+            for o in orders
+        ],
+    }
 
 
 @router.delete("/coupons/{coupon_id}")

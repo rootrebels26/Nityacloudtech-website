@@ -20,6 +20,10 @@ type Course = {
   slug: string;
   title: string;
   type: string;
+  category_id?: number | null;
+  is_featured?: boolean;
+  visibility?: string;
+  tags?: string[];
   instructor: string | null;
   instructor_user_id?: number | null;
   price_inr: number;
@@ -29,38 +33,86 @@ type Course = {
   materials: { id: number; title: string; is_public: boolean }[];
 };
 
+type CategoryRow = { id: number; slug: string; name: string; sort_order: number; is_active: boolean };
 type InstructorRow = { id: number; full_name: string; email: string; role: string };
 
 const BLANK = {
   slug: "",
   title: "",
+  short_description: "",
   type: "recorded",
+  category_id: "",
   price_inr: 0,
   discounted_price_inr: "",
   status: "draft",
+  visibility: "public",
+  is_featured: false,
+  tags: "",
   instructor_user_id: "",
 };
 
 export default function AdminCoursesPage() {
   const { toast } = useToast();
   const { data, error, loading, reload } = useAdminApi<{ items: Course[] }>("courses");
+  const categories = useAdminApi<{ items: CategoryRow[] }>("courses/categories");
   const instructors = useAdminApi<{ items: InstructorRow[] }>("users?role=INSTRUCTOR");
 
   const [form, setForm] = useState({ ...BLANK });
+  const [catForm, setCatForm] = useState({ slug: "", name: "" });
   const [busy, setBusy] = useState(false);
+  const [catBusy, setCatBusy] = useState(false);
   const [uploadFor, setUploadFor] = useState<number | null>(null);
+
+  const createCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!catForm.name.trim()) return;
+    setCatBusy(true);
+    const slug = (catForm.slug.trim() || catForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    const res = await adminRequest("courses/categories", "POST", {
+      slug,
+      name: catForm.name.trim(),
+    });
+    setCatBusy(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not create category", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: "Category created" });
+    setCatForm({ slug: "", name: "" });
+    await categories.reload();
+  };
+
+  const toggleCategory = async (cat: CategoryRow) => {
+    const res = await adminRequest(`courses/categories/${cat.id}`, "PATCH", {
+      is_active: !cat.is_active,
+    });
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not update category", description: res.message });
+      return;
+    }
+    await categories.reload();
+  };
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
+    const tags = form.tags
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     const result = await adminRequest("courses", "POST", {
       slug: form.slug.trim(),
       title: form.title.trim(),
+      short_description: form.short_description.trim() || undefined,
       type: form.type,
+      category_id: form.category_id ? Number(form.category_id) : undefined,
       price_inr: Number(form.price_inr) || 0,
       discounted_price_inr:
         form.discounted_price_inr === "" ? undefined : Number(form.discounted_price_inr),
       status: form.status,
+      visibility: form.visibility,
+      is_featured: form.is_featured,
+      tags: tags.length > 0 ? tags : undefined,
       instructor_user_id: form.instructor_user_id ? Number(form.instructor_user_id) : undefined,
     });
     setBusy(false);
@@ -176,7 +228,48 @@ export default function AdminCoursesPage() {
               <option value="draft">draft</option>
               <option value="published">published</option>
             </select>
+            <select
+              value={form.category_id}
+              onChange={(e) => setForm({ ...form, category_id: e.target.value })}
+              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+            >
+              <option value="">Category (optional)</option>
+              {(categories.data?.items ?? [])
+                .filter((c) => c.is_active)
+                .map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+            </select>
+            <select
+              value={form.visibility}
+              onChange={(e) => setForm({ ...form, visibility: e.target.value })}
+              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+            >
+              <option value="public">Visibility: Public</option>
+              <option value="unlisted">Visibility: Unlisted</option>
+              <option value="private">Visibility: Private</option>
+            </select>
+            <Input
+              placeholder="Tags (comma-separated, e.g. devops, aws)"
+              value={form.tags}
+              onChange={(e) => setForm({ ...form, tags: e.target.value })}
+            />
           </div>
+          <Input
+            placeholder="Short summary (shown on course cards)"
+            value={form.short_description}
+            onChange={(e) => setForm({ ...form, short_description: e.target.value })}
+          />
+          <label className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
+            <input
+              type="checkbox"
+              checked={form.is_featured}
+              onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
+            />
+            Feature this course on the homepage &amp; catalog highlights
+          </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             {instructorList.length > 0 ? (
@@ -199,6 +292,55 @@ export default function AdminCoursesPage() {
           </div>
         </form>
       </Card>
+
+      <div id="categories">
+      <Card>
+        <CardHeader
+          title="Course categories"
+          description="Organize courses in the catalog and admin filters"
+        />
+        <form onSubmit={createCategory} className="mb-4 flex flex-wrap gap-2">
+          <Input
+            placeholder="Category name (e.g. Cloud Architecture)"
+            value={catForm.name}
+            onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+            className="max-w-xs"
+            required
+          />
+          <Input
+            placeholder="slug (optional)"
+            value={catForm.slug}
+            onChange={(e) => setCatForm({ ...catForm, slug: e.target.value })}
+            className="max-w-[180px]"
+          />
+          <Button type="submit" size="sm" variant="secondary" loading={catBusy}>
+            Add category
+          </Button>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          {(categories.data?.items ?? []).map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => void toggleCategory(cat)}
+              className={`rounded-full border px-3 py-1 text-xs transition ${
+                cat.is_active
+                  ? "border-[var(--ui-brand)] bg-[var(--ui-brand-soft)] text-[var(--ui-brand)]"
+                  : "border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-[var(--ui-text-subtle)] line-through"
+              }`}
+              title="Click to toggle active/inactive"
+            >
+              {cat.name} ({cat.slug})
+            </button>
+          ))}
+          {(categories.data?.items ?? []).length === 0 ? (
+            <span className="text-xs text-[var(--ui-text-subtle)]">
+              No course categories created yet.
+            </span>
+          ) : null}
+        </div>
+      </Card>
+      </div>
 
       <Card padded={false}>
         {loading ? (

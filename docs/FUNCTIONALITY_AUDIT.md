@@ -51,9 +51,11 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 
 | Feature | Result |
 |---|---|
-| Login, overview, users, courses, orders, plans, popups, settings, analytics, enrollments | PASS (all 200 with a real session; FastAPI re-checks role) |
-| Course detail + class/resource manager | PASS |
-| Batches, lessons, assignments, attendance, refunds, invoices, coupon UI | NOT IMPLEMENTED (listed, not hidden behind buttons) |
+| Login, overview, users, instructors, courses/categories/syllabus, orders/refunds, coupons, plans, popups/announcements, settings, analytics, enrollments, interview-templates, audit-logs | PASS (`admin_erp.py` + `admin*.py`; FastAPI re-checks role) |
+| Course detail + syllabus PDF + class/resource manager | PASS |
+| Admin AI Resume Builder (`/admin/ai-resume-builder`) & Interview Coach (`/admin/ai-interview-coach`) | PASS (exact student components with Admin Unlimited entitlement) |
+| Batches, assignments, attendance, refunds API, coupons CRUD + analytics, targeted announcements | PASS (`test_batches_lms_and_chat_security.py`, `test_admin_erp_control_center.py`) |
+| Standalone downloadable invoice PDF export | NOT IMPLEMENTED (order history JSON + payment records live; invoice PDF endpoint not yet added) |
 
 ## Instructor portal
 
@@ -89,15 +91,17 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 | Feature | Result |
 |---|---|
 | Order, signature verify, webhook, idempotency | PASS (`test_payments`, `test_webhook`) |
+| 100%-coupon free checkout (`complete-free`), Admin refunds & enrollment revocation | PASS (`test_admin_erp_control_center.py`) |
 | No-key behaviour | PASS — unsigned requests refused, nothing marked paid |
-| Refunds / invoice PDF | NOT IMPLEMENTED |
+| Invoice PDF generation | NOT IMPLEMENTED |
 
 ## Verification at time of latest update
 
 ```
-backend : pytest -q        → 115 passed, exit 0
-          alembic heads    → f1a9d4c2b801 (head)
+backend : pytest -q        → 120 passed, exit 0
+          alembic heads    → e2b7c9a1d405 (head)
 frontend: tsc --noEmit     → exit 0
           npm test         → 5 passed, exit 0
-          npm run build    → exit 0 (compiled with Turbopack cleanly)
+          npm run lint     → 0 errors, 21 warnings, exit 0
+          npm run build    → exit 0 (compiled cleanly with Turbopack)
 ```

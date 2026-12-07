@@ -322,10 +322,12 @@ def public_announcements(db: Session = Depends(get_db)) -> dict:
         select(Announcement)
         .where(
             Announcement.is_active.is_(True),
+            Announcement.is_published.is_(True),
+            Announcement.target_audience.in_(("everyone", "students")),
             (Announcement.starts_at.is_(None)) | (Announcement.starts_at <= now),
             (Announcement.ends_at.is_(None)) | (Announcement.ends_at >= now),
         )
-        .order_by(Announcement.id.desc())
+        .order_by(Announcement.priority.desc(), Announcement.id.desc())
     ).scalars().all()
     return {
         "items": [
@@ -334,6 +336,9 @@ def public_announcements(db: Session = Depends(get_db)) -> dict:
                 "title": row.title,
                 "message": row.message,
                 "kind": row.kind,
+                "priority": row.priority,
+                "cta_text": row.cta_text,
+                "cta_url": row.cta_url,
                 "ends_at": row.ends_at.isoformat() + "Z" if row.ends_at else None,
             }
             for row in rows

@@ -17,6 +17,7 @@ from app.api.v1 import (
     admin_content,
     admin_courses,
     admin_entitlements,
+    admin_erp,
     admin_testing,
     analytics,
     auth,
@@ -129,6 +130,7 @@ app.include_router(resumes.router, prefix=PREFIX)
 app.include_router(interviews.router, prefix=PREFIX)
 app.include_router(student.router, prefix=PREFIX)
 app.include_router(admin.router, prefix=PREFIX)
+app.include_router(admin_erp.router, prefix=PREFIX)
 app.include_router(admin_entitlements.router, prefix=PREFIX)
 app.include_router(admin_testing.router, prefix=PREFIX)
 app.include_router(admin_courses.router, prefix=PREFIX)

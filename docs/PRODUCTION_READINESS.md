@@ -9,7 +9,7 @@ infrastructure and an explicit go-ahead.
 |---|---|
 | Public site (home, courses, discovery, detail, pricing, contact pages) | 200 in dev; build exit 0 |
 | Student registration + login + session + role landing | signup 201 → dashboard 200; admin 200 |
-| Admin ERP (overview, users, courses, orders, plans, popups, settings, analytics, enrollments) | 200 with a real session |
+| Admin ERP (business dashboard, instructors, courses/categories/syllabus, orders/refunds, coupons, plans, targeted announcements, interview templates, audit logs) | 200 with a real session; ERP suite verified |
 | Instructor & batch console (own courses/batches, roster, grading, attendance, chat) | 403 batch isolation verified |
 | Topic classes & batch group chat (pins, receipts, magic-byte private uploads) | 11+ backend tests |
 | Admin Unlimited AI Access, Free Modes, Trial Controls, Student Grants & Concurrency | verified in `tests/test_entitlements_and_admin_unlimited.py` |
@@ -38,8 +38,7 @@ infrastructure and an explicit go-ahead.
 
 ## 4. Remaining external / future gaps (do not overclaim)
 
-Refunds admin workflow · downloadable invoice PDF generation · coupon CRUD admin UI ·
-live browser Playwright E2E suite · real production deployment (needs MySQL + Razorpay + DeepSeek + SMTP secrets).
+Downloadable invoice PDF generation · live browser Playwright E2E suite · real production deployment (needs MySQL + Razorpay + DeepSeek + SMTP secrets).
 
 ## 5. Startup (local)
 
@@ -60,10 +59,12 @@ provided). Local dev uses `create_all()`; a stale SQLite file can be repaired wi
 ## 6. Verification gates
 
 ```
-backend  : .\venv\Scripts\python.exe -m pytest -q        → 89 passed
-frontend : npx tsc --noEmit                              → exit 0
+backend  : .\venv\Scripts\python.exe -m pytest -q        → 120 passed, exit 0
+           .\venv\Scripts\alembic.exe heads              → e2b7c9a1d405 (head)
+frontend : .\node_modules\.bin\tsc.cmd --noEmit          → exit 0
+           npm test                                      → 5 passed, exit 0
+           npm run lint                                  → 0 errors, 21 warnings, exit 0
            npm run build                                 → exit 0
-           npx eslint <changed files>                    → clean
 ```
 `next build` must run with the dev server stopped on Windows/OneDrive, otherwise
 `EPERM: unlink .next/...` is reported; deleting `.next` and rebuilding resolves it.

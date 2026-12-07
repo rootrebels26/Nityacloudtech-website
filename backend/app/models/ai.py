@@ -74,6 +74,9 @@ class InterviewSession(Base):
     resume_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("resume_documents.id", ondelete="SET NULL")
     )
+    template_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("interview_templates.id", ondelete="SET NULL")
+    )
     job_description: Mapped[Optional[str]] = mapped_column(Text)
     resume_snapshot_json: Mapped[Optional[dict]] = mapped_column(JSON)
     question_sources_json: Mapped[Optional[list]] = mapped_column(JSON)

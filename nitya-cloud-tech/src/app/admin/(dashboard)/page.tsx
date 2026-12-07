@@ -3,12 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
+  Activity,
+  Award,
   BookOpen,
   ClipboardList,
   CreditCard,
+  FileText,
+  Gift,
+  GraduationCap,
   IndianRupee,
   MessageSquare,
+  Mic,
+  Sparkles,
+  Tag,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -25,26 +32,55 @@ import {
 } from "@/Components/ui";
 import { inr, useAdminApi } from "@/lib/adminApi";
 
-type Overview = {
-  revenue: { total: number; today: number; this_month: number; currency: string };
-  counts: Record<string, number>;
-  recent_orders: {
-    order_ref: string;
-    status: string;
-    total: number;
+type ErpDashboard = {
+  metrics: {
+    total_revenue: number;
+    month_revenue: number;
+    week_revenue: number;
+    today_revenue: number;
+    course_sales: number;
+    resume_builder_sales: number;
+    interview_coach_sales: number;
+    total_students: number;
+    active_students: number;
+    total_instructors: number;
+    active_courses: number;
+    active_batches: number;
+    total_enrollments: number;
+    pending_payments: number;
+    successful_payments: number;
+    refunds_count: number;
+    refunds_amount: number;
+    active_free_trials: number;
+    coupon_redemptions: number;
+    ai_resume_generations: number;
+    ai_resume_downloads: number;
+    ai_interview_minutes: number;
+    ai_interview_sessions: number;
+  };
+  charts: {
+    revenue_over_time: { date: string; revenue: number; orders: number }[];
+    enrollment_trends: { date: string; enrollments: number }[];
+    product_usage_trends: { date: string; resumes: number; downloads: number; minutes: number }[];
+    course_wise_revenue: { slug: string; title: string; units: number; revenue: number }[];
+    popular_courses: { slug: string; title: string; enrollments: number }[];
+    trial_conversion: { total_trials: number; converted: number; rate: number };
+    coupon_performance: {
+      code: string;
+      used_count: number;
+      discount_total: number;
+      revenue_total: number;
+    }[];
+  };
+  recent_activity: {
+    id: number;
+    action: string;
+    entity_type: string | null;
+    entity_id: string | null;
+    actor_email: string;
     created_at: string;
-    customer: string | null;
-    email: string | null;
   }[];
-  recent_users: { id: number; email: string; full_name: string; created_at: string }[];
 };
-
-function statusTone(status: string): "success" | "warning" | "danger" | "neutral" {
-  if (status === "paid") return "success";
-  if (status === "pending") return "warning";
-  if (status === "failed" || status === "cancelled") return "danger";
-  return "neutral";
-}
 
 type InstructorOverview = {
   role: string;
@@ -56,9 +92,56 @@ type InstructorOverview = {
   batches: { id: number; name: string; course_title: string | null; enrolled_students: number }[];
 };
 
+function MiniBarChart({
+  data,
+  valueKey,
+  labelKey,
+  formatVal,
+  emptyLabel,
+  color = "bg-[var(--ui-brand)]",
+}: {
+  data: Record<string, string | number>[];
+  valueKey: string;
+  labelKey: string;
+  formatVal?: (n: number) => string;
+  emptyLabel: string;
+  color?: string;
+}) {
+  if (!data || data.length === 0) {
+    return <p className="py-8 text-center text-xs text-[var(--ui-text-muted)]">{emptyLabel}</p>;
+  }
+  const max = Math.max(...data.map((d) => Number(d[valueKey] || 0)), 1);
+  return (
+    <div className="space-y-2">
+      <div className="flex h-36 items-end gap-1.5 pt-3">
+        {data.slice(-14).map((d, idx) => {
+          const val = Number(d[valueKey] || 0);
+          const pct = Math.max(4, Math.round((val / max) * 100));
+          return (
+            <div key={idx} className="group flex flex-1 flex-col items-center gap-1 min-w-0">
+              <span className="opacity-0 group-hover:opacity-100 text-[10px] font-medium text-[var(--ui-text)] truncate">
+                {formatVal ? formatVal(val) : val}
+              </span>
+              <div
+                className={`w-full rounded-t-md transition-all ${color}`}
+                style={{ height: `${pct}%` }}
+                title={`${String(d[labelKey])}: ${formatVal ? formatVal(val) : val}`}
+              />
+              <span className="w-full truncate text-center text-[9px] text-[var(--ui-text-muted)]">
+                {String(d[labelKey]).slice(5)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminOverviewPage() {
-  const { data, error, loading, reload } = useAdminApi<Overview>("overview");
+  const { data, error, loading, reload } = useAdminApi<ErpDashboard>("erp/dashboard");
   const [instructorData, setInstructorData] = useState<InstructorOverview | null>(null);
+  const [activityFilter, setActivityFilter] = useState("all");
 
   useEffect(() => {
     if (!error) return;
@@ -74,33 +157,48 @@ export default function AdminOverviewPage() {
     };
   }, [error]);
 
+  const m = data?.metrics;
+  const filteredActivity = (data?.recent_activity ?? []).filter((ev) =>
+    activityFilter === "all" ? true : ev.action.toLowerCase().includes(activityFilter),
+  );
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
-            Business overview
+            {instructorData ? "Instructor console" : "Nitya CloudTech — Business Control Center"}
           </h1>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-            Every number is read live from the database — nothing is cached or estimated.
+            {instructorData
+              ? "Scoped strictly to your assigned courses, cohorts, and learners."
+              : "Live revenue, student cohorts, AI product usage, trials, coupons, and audit activity from the database."}
           </p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/admin/orders"
-            className={buttonClasses({ variant: "secondary", size: "sm" })}
-          >
-            View orders
-          </Link>
-          <Link href="/admin/courses" className={buttonClasses({ size: "sm" })}>
-            Manage courses
-          </Link>
-        </div>
+        {!instructorData ? (
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/admin/ai-resume-builder"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              <FileText size={14} /> Resume Studio (∞)
+            </Link>
+            <Link
+              href="/admin/ai-interview-coach"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              <Mic size={14} /> Interview Coach (∞)
+            </Link>
+            <Link href="/admin/courses" className={buttonClasses({ size: "sm" })}>
+              <BookOpen size={14} /> Manage courses
+            </Link>
+          </div>
+        ) : null}
       </header>
 
       {loading ? (
         <Card>
-          <SkeletonTable rows={4} />
+          <SkeletonTable rows={5} />
         </Card>
       ) : error && instructorData ? (
         <div className="space-y-4">
@@ -142,156 +240,265 @@ export default function AdminOverviewPage() {
             )}
           </Card>
         </div>
-      ) : error || !data ? (
+      ) : error || !m || !data ? (
         <ErrorState
-          title="Could not load the overview"
-          description={error ?? "No data was returned by the API."}
+          title="Could not load the business dashboard"
+          description={error ?? "No data returned by the ERP API."}
           onRetry={reload}
         />
       ) : (
         <>
-          <section aria-label="Revenue" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Row 1: Revenue Metrics */}
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total revenue"
-              value={inr(data.revenue.total)}
-              hint={`As of ${new Date().toLocaleDateString("en-IN")}`}
+              value={inr(m.total_revenue)}
+              hint={`Courses ${inr(m.course_sales)} · Today ${inr(m.today_revenue)}`}
               icon={<IndianRupee size={16} />}
             />
             <StatCard
-              label="This month"
-              value={inr(data.revenue.this_month)}
+              label="Month-to-date"
+              value={inr(m.month_revenue)}
+              hint={`Last 7 days: ${inr(m.week_revenue)}`}
               icon={<TrendingUp size={16} />}
             />
             <StatCard
-              label="Today"
-              value={inr(data.revenue.today)}
-              icon={<CreditCard size={16} />}
+              label="AI Product Sales"
+              value={inr(m.resume_builder_sales + m.interview_coach_sales)}
+              hint={`Resume ${inr(m.resume_builder_sales)} · Interview ${inr(m.interview_coach_sales)}`}
+              icon={<Sparkles size={16} />}
             />
             <StatCard
-              label="Customers"
-              value={String((data.counts.users ?? 0) + (data.counts.guest_customers ?? 0))}
-              hint={`${data.counts.users ?? 0} registered · ${data.counts.guest_customers ?? 0} guests`}
-              icon={<Users size={16} />}
+              label="Payments & Refunds"
+              value={`${m.successful_payments} paid`}
+              hint={`${m.pending_payments} pending · ${m.refunds_count} refunds (${inr(m.refunds_amount)})`}
+              icon={<CreditCard size={16} />}
             />
           </section>
 
-          <section aria-label="Platform activity" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Row 2: LMS & Student Engagement Metrics */}
+          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Paid orders"
-              value={String(data.counts.paid_orders ?? 0)}
-              hint={`${data.counts.orders ?? 0} orders in total`}
-              icon={<CreditCard size={16} />}
-            />
-            <StatCard
-              label="Pending payments"
-              value={String(data.counts.pending_orders ?? 0)}
-              hint="Awaiting verified signature"
-              icon={<CreditCard size={16} />}
-            />
-            <StatCard
-              label="Active subscriptions"
-              value={String(data.counts.active_subscriptions ?? 0)}
+              label="Students"
+              value={`${m.active_students} / ${m.total_students}`}
+              hint={`${m.total_enrollments} active enrollments`}
               icon={<Users size={16} />}
             />
             <StatCard
-              label="Enrollments"
-              value={String(data.counts.enrollments ?? 0)}
-              icon={<BookOpen size={16} />}
+              label="Instructors & Batches"
+              value={`${m.total_instructors} instructors`}
+              hint={`${m.active_courses} live courses · ${m.active_batches} open batches`}
+              icon={<GraduationCap size={16} />}
+            />
+            <StatCard
+              label="Trials & Coupons"
+              value={`${m.active_free_trials} active trials`}
+              hint={`${m.coupon_redemptions} coupon redemptions (${data.charts.trial_conversion.rate}% trial conv)`}
+              icon={<Tag size={16} />}
+            />
+            <StatCard
+              label="AI Platform Usage"
+              value={`${m.ai_resume_generations} resumes`}
+              hint={`${m.ai_resume_downloads} downloads · ${m.ai_interview_minutes} min (${m.ai_interview_sessions} sessions)`}
+              icon={<Activity size={16} />}
             />
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card padded={false}>
-              <div className="p-5 pb-0">
-                <CardHeader
-                  title="Recent orders"
-                  description="Newest purchases across courses and AI plans."
-                  actions={
-                    <Link
-                      href="/admin/orders"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ui-brand)] hover:underline"
-                    >
-                      All orders <ArrowUpRight size={12} />
-                    </Link>
-                  }
-                />
-              </div>
-              {data.recent_orders.length === 0 ? (
-                <div className="p-5 pt-2">
-                  <EmptyState
-                    title="No orders yet"
-                    description="Orders appear the moment a customer completes a verified payment."
-                  />
-                </div>
+          {/* Row 3: Real Charts */}
+          <section className="grid gap-4 lg:grid-cols-3">
+            <Card>
+              <CardHeader title="Revenue over time (INR)" description="Paid orders by day" />
+              <MiniBarChart
+                data={data.charts.revenue_over_time}
+                valueKey="revenue"
+                labelKey="date"
+                formatVal={(v) => inr(v)}
+                emptyLabel="No paid orders recorded yet."
+                color="bg-emerald-500/80"
+              />
+            </Card>
+            <Card>
+              <CardHeader title="Course enrollment trends" description="New student seats over time" />
+              <MiniBarChart
+                data={data.charts.enrollment_trends}
+                valueKey="enrollments"
+                labelKey="date"
+                emptyLabel="No enrollments recorded yet."
+                color="bg-[var(--ui-brand)]"
+              />
+            </Card>
+            <Card>
+              <CardHeader title="AI Interview minutes & Resumes" description="Server-metered daily usage" />
+              <MiniBarChart
+                data={data.charts.product_usage_trends}
+                valueKey="minutes"
+                labelKey="date"
+                formatVal={(v) => `${v}m`}
+                emptyLabel="No metered AI usage recorded yet."
+                color="bg-indigo-500/80"
+              />
+            </Card>
+          </section>
+
+          {/* Row 4: Course Revenue + Coupons + Quick ERP Actions */}
+          <section className="grid gap-4 lg:grid-cols-3">
+            <Card>
+              <CardHeader
+                title="Course-wise revenue"
+                actions={
+                  <Link href="/admin/analytics" className="text-xs font-medium text-[var(--ui-brand)] hover:underline">
+                    Full reports →
+                  </Link>
+                }
+              />
+              {data.charts.course_wise_revenue.length === 0 ? (
+                <EmptyState title="No course sales yet" description="Verified course orders populate this chart." />
               ) : (
-                <ul className="divide-y divide-[var(--ui-border)]">
-                  {data.recent_orders.map((order) => (
-                    <li
-                      key={order.order_ref}
-                      className="flex items-center justify-between gap-3 px-5 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--ui-text)]">
-                          {order.order_ref}
-                        </p>
-                        <p className="truncate text-xs text-[var(--ui-text-subtle)]">
-                          {order.customer || order.email || "Guest"} ·{" "}
-                          {new Date(order.created_at).toLocaleDateString("en-IN")}
-                        </p>
+                <div className="space-y-2.5 text-xs">
+                  {data.charts.course_wise_revenue.map((c) => {
+                    const topRev = Math.max(...data.charts.course_wise_revenue.map((x) => x.revenue), 1);
+                    return (
+                      <div key={c.slug} className="space-y-1">
+                        <div className="flex justify-between gap-2">
+                          <span className="truncate font-medium text-[var(--ui-text)]">{c.title}</span>
+                          <span className="shrink-0 text-[var(--ui-text-muted)]">
+                            {inr(c.revenue)} ({c.units})
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[var(--ui-surface-2)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-emerald-500"
+                            style={{ width: `${Math.max(4, (c.revenue / topRev) * 100)}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-sm font-semibold text-[var(--ui-text)]">
-                          {inr(order.total)}
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+
+            <Card>
+              <CardHeader
+                title="Coupon & Popular Courses"
+                actions={
+                  <Link href="/admin/coupons" className="text-xs font-medium text-[var(--ui-brand)] hover:underline">
+                    Manage coupons →
+                  </Link>
+                }
+              />
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="mb-1.5 font-semibold text-[var(--ui-text)]">Top coupons</p>
+                  {data.charts.coupon_performance.length === 0 ? (
+                    <p className="text-[var(--ui-text-muted)]">No coupons created yet.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {data.charts.coupon_performance.slice(0, 5).map((cp) => (
+                        <div key={cp.code} className="flex items-center justify-between">
+                          <Badge tone="neutral">{cp.code}</Badge>
+                          <span className="text-[var(--ui-text-muted)]">
+                            {cp.used_count} uses · {inr(cp.revenue_total)} net
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="border-t border-[var(--ui-border)] pt-2">
+                  <p className="mb-1.5 font-semibold text-[var(--ui-text)]">Popular courses</p>
+                  {data.charts.popular_courses.length === 0 ? (
+                    <p className="text-[var(--ui-text-muted)]">No enrollments yet.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {data.charts.popular_courses.slice(0, 4).map((p) => (
+                        <div key={p.slug} className="flex justify-between">
+                          <span className="truncate text-[var(--ui-text)]">{p.title}</span>
+                          <span className="text-[var(--ui-text-muted)]">{p.enrollments} enrolled</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Card>
+
+            <Card>
+              <CardHeader title="Quick control shortcuts" />
+              <div className="grid gap-2 text-xs">
+                <Link href="/admin/ai-products" className="flex items-center justify-between rounded-lg border border-[var(--ui-border)] px-3 py-2 hover:border-[var(--ui-accent)]">
+                  <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]"><Gift size={14} /> Free Modes, Trials &amp; Extra Grants</span>
+                  <span>→</span>
+                </Link>
+                <Link href="/admin/instructors" className="flex items-center justify-between rounded-lg border border-[var(--ui-border)] px-3 py-2 hover:border-[var(--ui-accent)]">
+                  <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]"><GraduationCap size={14} /> Create / Assign Instructors</span>
+                  <span>→</span>
+                </Link>
+                <Link href="/admin/interview-templates" className="flex items-center justify-between rounded-lg border border-[var(--ui-border)] px-3 py-2 hover:border-[var(--ui-accent)]">
+                  <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]"><Award size={14} /> Interview Templates &amp; Packs</span>
+                  <span>→</span>
+                </Link>
+                <Link href="/admin/orders" className="flex items-center justify-between rounded-lg border border-[var(--ui-border)] px-3 py-2 hover:border-[var(--ui-accent)]">
+                  <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]"><CreditCard size={14} /> Payments &amp; Issue Refunds</span>
+                  <span>→</span>
+                </Link>
+                <Link href="/admin/popups" className="flex items-center justify-between rounded-lg border border-[var(--ui-border)] px-3 py-2 hover:border-[var(--ui-accent)]">
+                  <span className="flex items-center gap-2 font-medium text-[var(--ui-text)]"><MessageSquare size={14} /> Publish Targeted Announcements</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </Card>
+          </section>
+
+          {/* Row 5: Audit Activity Stream */}
+          <Card>
+            <CardHeader
+              title="Recent platform activity"
+              description="Server-recorded audit trail (secrets & passwords redacted)."
+              actions={
+                <div className="flex items-center gap-2">
+                  <select
+                    value={activityFilter}
+                    onChange={(e) => setActivityFilter(e.target.value)}
+                    className="h-8 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-2 text-xs text-[var(--ui-text)]"
+                  >
+                    <option value="all">All events</option>
+                    <option value="course">Courses &amp; syllabus</option>
+                    <option value="instructor">Instructors</option>
+                    <option value="coupon">Coupons</option>
+                    <option value="entitlement">Grants &amp; policies</option>
+                    <option value="order">Orders &amp; refunds</option>
+                    <option value="announcement">Announcements</option>
+                  </select>
+                  <Link href="/admin/audit-logs" className="text-xs font-medium text-[var(--ui-brand)] hover:underline">
+                    View all →
+                  </Link>
+                </div>
+              }
+            />
+            {filteredActivity.length === 0 ? (
+              <EmptyState title="No matching events yet" />
+            ) : (
+              <div className="divide-y divide-[var(--ui-border)] text-xs">
+                {filteredActivity.slice(0, 12).map((row) => (
+                  <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="info">{row.action}</Badge>
+                      <span className="font-medium text-[var(--ui-text)]">{row.actor_email}</span>
+                      {row.entity_type ? (
+                        <span className="text-[var(--ui-text-muted)]">
+                          on {row.entity_type} #{row.entity_id ?? "—"}
                         </span>
-                        <Badge tone={statusTone(order.status)}>{order.status}</Badge>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card padded={false}>
-              <div className="p-5 pb-0">
-                <CardHeader
-                  title="New users"
-                  description="Latest student registrations."
-                  actions={
-                    <Link
-                      href="/admin/users"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--ui-brand)] hover:underline"
-                    >
-                      All people <ArrowUpRight size={12} />
-                    </Link>
-                  }
-                />
+                      ) : null}
+                    </div>
+                    <span className="text-[var(--ui-text-subtle)]">
+                      {new Date(row.created_at).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                ))}
               </div>
-              {data.recent_users.length === 0 ? (
-                <div className="p-5 pt-2">
-                  <EmptyState title="No registered users yet" />
-                </div>
-              ) : (
-                <ul className="divide-y divide-[var(--ui-border)]">
-                  {data.recent_users.map((user) => (
-                    <li
-                      key={user.id}
-                      className="flex items-center justify-between gap-3 px-5 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--ui-text)]">
-                          {user.full_name}
-                        </p>
-                        <p className="truncate text-xs text-[var(--ui-text-subtle)]">{user.email}</p>
-                      </div>
-                      <span className="shrink-0 text-xs text-[var(--ui-text-subtle)]">
-                        {new Date(user.created_at).toLocaleDateString("en-IN")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
+            )}
+          </Card>
         </>
       )}
     </div>

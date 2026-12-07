@@ -29,7 +29,12 @@ from app.models.commerce import (
     WhatsAppAccess,
 )
 from app.models.identity import User
-from app.services.billing import create_pending_order, create_razorpay_order, fulfil_order
+from app.services.billing import (
+    complete_free_order,
+    create_pending_order,
+    create_razorpay_order,
+    fulfil_order,
+)
 
 router = APIRouter(tags=["Checkout"])
 
@@ -96,6 +101,21 @@ def create_order(
         guest=payload.customer.model_dump() if payload.customer else None,
     )
 
+    if order.total_inr <= 0:
+        return {
+            "order_ref": order.order_ref,
+            "free_checkout": True,
+            "razorpay_order_id": None,
+            "amount": 0,
+            "currency": "INR",
+            "key_id": None,
+            "items": [
+                {"title": item.title_snapshot, "amount": float(item.line_total_inr)}
+                for item in order.items
+            ],
+            "discount": float(order.discount_inr),
+        }
+
     gateway = create_razorpay_order(
         order.total_inr,
         receipt=order.order_ref,
@@ -156,6 +176,25 @@ def verify_payment(
             ).scalars().all()
             if enrollment.course is not None
         ],
+    }
+
+
+@router.post("/orders/{order_ref}/complete-free")
+def complete_free_coupon_order(
+    order_ref: str,
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Explicit 100%-coupon free-order completion (no fake Razorpay payment record)."""
+    order = complete_free_order(db, order_ref=order_ref, user=user)
+    return {
+        "success": True,
+        "order_ref": order.order_ref,
+        "status": order.status,
+        "source": order.source,
+        "total": float(order.total_inr),
+        "paid_at": order.paid_at.isoformat() + "Z" if order.paid_at else None,
+        "whatsapp_links": _whatsapp_links(db, order.id),
     }
 
 

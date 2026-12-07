@@ -58,7 +58,13 @@ def generate_invoice_no(sequence: int) -> str:
 
 # --------------------------------------------------------------------- coupons
 def _validate_coupon(
-    db: Session, code: str, subtotal: Decimal, course_ids: Sequence[int]
+    db: Session,
+    code: str,
+    subtotal: Decimal,
+    course_ids: Sequence[int],
+    *,
+    plan_id: Optional[int] = None,
+    user_id: Optional[int] = None,
 ) -> tuple[Optional[Coupon], Decimal]:
     coupon = db.execute(
         select(Coupon).where(Coupon.code == code.strip().upper(), Coupon.is_active.is_(True))
@@ -73,12 +79,28 @@ def _validate_coupon(
         raise ValidationError("This coupon has expired.")
     if coupon.usage_limit is not None and coupon.used_count >= coupon.usage_limit:
         raise ValidationError("This coupon has reached its usage limit.")
+    if coupon.eligible_user_ids_json:
+        if user_id is None or user_id not in coupon.eligible_user_ids_json:
+            raise ValidationError("Your account is not eligible for this coupon.")
+    if user_id is not None and coupon.per_user_limit is not None:
+        used_by_user = len(
+            db.execute(
+                select(CouponRedemption.id).where(
+                    CouponRedemption.coupon_id == coupon.id,
+                    CouponRedemption.user_id == user_id,
+                )
+            ).all()
+        )
+        if used_by_user >= coupon.per_user_limit:
+            raise ValidationError("You have already reached the per-user limit for this coupon.")
     if coupon.min_order_inr is not None and subtotal < Decimal(coupon.min_order_inr):
         raise ValidationError(
             f"This coupon requires a minimum order of Rs.{coupon.min_order_inr}."
         )
     if coupon.scope == "course" and coupon.course_id and coupon.course_id not in course_ids:
         raise ValidationError("This coupon does not apply to the selected course.")
+    if coupon.scope == "plan" and coupon.plan_id and coupon.plan_id != plan_id:
+        raise ValidationError("This coupon does not apply to the selected plan.")
 
     if coupon.discount_type == "percent":
         discount = subtotal * Decimal(coupon.discount_value) / Decimal("100")
@@ -189,7 +211,14 @@ def create_pending_order(
     coupon = None
     discount = Decimal("0")
     if coupon_code:
-        coupon, discount = _validate_coupon(db, coupon_code, subtotal, course_ids)
+        coupon, discount = _validate_coupon(
+            db,
+            coupon_code,
+            subtotal,
+            course_ids,
+            plan_id=plan.id if plan else None,
+            user_id=user.id if user else None,
+        )
 
     total = max(subtotal - discount, Decimal("0"))
 
@@ -240,6 +269,38 @@ def create_pending_order(
         status="created",
     )
     db.add(payment)
+    db.commit()
+    db.refresh(order)
+    return order
+
+
+def complete_free_order(db: Session, *, order_ref: str, user: Optional[User] = None) -> Order:
+    """Explicit server-verified completion for Rs.0 orders from 100%-discount coupons."""
+    order = db.execute(select(Order).where(Order.order_ref == order_ref)).scalar_one_or_none()
+    if order is None:
+        raise NotFound("Order not found.")
+    if user is not None and order.user_id not in (None, user.id):
+        raise ValidationError("This order belongs to a different account.")
+    if order.status == ORDER_PAID:
+        return order
+    if order.total_inr > 0:
+        raise ValidationError("This order has a non-zero balance and requires payment.")
+    if not order.coupon_id:
+        raise ValidationError("A valid 100% coupon is required for free checkout.")
+
+    coupon = db.get(Coupon, order.coupon_id)
+    if coupon is None or not coupon.is_active:
+        raise ValidationError("The applied coupon is no longer valid.")
+
+    order.status = ORDER_PAID
+    order.source = "coupon_free"
+    order.paid_at = utcnow()
+    order.notes = f"Completed via 100% coupon {coupon.code}"
+
+    _grant_course_entitlements(db, order)
+    _grant_plan_entitlement(db, order)
+    _issue_invoice(db, order)
+    _mark_coupon_used(db, order)
     db.commit()
     db.refresh(order)
     return order
@@ -453,5 +514,37 @@ def fulfil_order(
             raise
         return existing
 
+    db.refresh(order)
+    return order
+
+
+def complete_free_order(db: Session, *, order_ref: str, user: Optional[User] = None) -> Order:
+    """Explicit server-verified completion for Rs.0 orders from 100%-discount coupons."""
+    order = db.execute(select(Order).where(Order.order_ref == order_ref)).scalar_one_or_none()
+    if order is None:
+        raise NotFound("Order not found.")
+    if user is not None and order.user_id not in (None, user.id):
+        raise ValidationError("This order belongs to a different account.")
+    if order.status == ORDER_PAID:
+        return order
+    if order.total_inr > 0:
+        raise ValidationError("This order has a non-zero balance and requires payment.")
+    if not order.coupon_id:
+        raise ValidationError("A valid 100% coupon is required for free checkout.")
+
+    coupon = db.get(Coupon, order.coupon_id)
+    if coupon is None or not coupon.is_active:
+        raise ValidationError("The applied coupon is no longer valid.")
+
+    order.status = ORDER_PAID
+    order.source = "coupon_free"
+    order.paid_at = utcnow()
+    order.notes = f"Completed via 100% coupon {coupon.code}"
+
+    _grant_course_entitlements(db, order)
+    _grant_plan_entitlement(db, order)
+    _issue_invoice(db, order)
+    _mark_coupon_used(db, order)
+    db.commit()
     db.refresh(order)
     return order

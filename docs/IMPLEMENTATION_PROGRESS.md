@@ -4,19 +4,38 @@ Tracks each phase against the master brief. **Only verified work is marked done.
 
 ---
 
-## Current Session — Batch-Scoped LMS, Unified Entitlements, Admin Unlimited & Group Chat Attachments
+## Current Session — Admin ERP Business Control Center
 
 **Verified gates**
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend full test suite | `backend\venv\Scripts\python.exe -m pytest -q` | **115 passed, exit 0** |
-| Alembic migration head | `backend\venv\Scripts\python.exe -m alembic heads` | `f1a9d4c2b801 (head)` |
+| Backend full test suite | `backend\venv\Scripts\python.exe -m pytest -q` | **120 passed, exit 0** |
+| Alembic migration head | `backend\venv\Scripts\alembic.exe heads` | `e2b7c9a1d405 (head)` |
 | Frontend unit tests | `npm test` (in `nitya-cloud-tech/`) | **5 passed, exit 0** |
 | Frontend TypeScript | `tsc.cmd --noEmit` | **exit 0** |
+| Frontend ESLint | `npm run lint` | **0 errors, 21 warnings, exit 0** |
 | Frontend production build | `npm run build` | **exit 0** |
 
-**Implemented & tested**
+**Implemented & tested (Admin ERP Control Center)**
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Admin ERP Business Control Center (`/admin` dashboard metrics, real charts, activity feed) | Done & verified | `backend/app/api/v1/admin_erp.py` + `tests/test_admin_erp_control_center.py` |
+| Admin AI Resume Builder (`/admin/ai-resume-builder`) & AI Interview Coach (`/admin/ai-interview-coach`) embedding exact student UI with Admin Unlimited | Done & build-verified | `nitya-cloud-tech/src/app/admin/(dashboard)/ai-{resume-builder,interview-coach}/page.tsx` |
+| Course Categories CRUD, extended Course metadata, private Syllabus PDF upload/download/assisted parse (`PyMuPDF`), & Module/Lesson/Topic syllabus builder | Done & verified | `backend/app/api/v1/admin_courses.py` + `tests/test_admin_erp_control_center.py` |
+| Instructor Onboarding (`/admin/instructors`) with profile/assignments/suspend & password-redacted audit logs | Done & verified | `backend/app/api/v1/admin_erp.py` + `tests/test_admin_erp_control_center.py` |
+| Targeted Announcements (`everyone`/`students`/`instructors`/`course`/`batch`/`users`), draft/expiry filtering, & student banner dismissal | Done & verified | `backend/app/api/v1/{admin_content,lms}.py` + `tests/test_admin_erp_control_center.py` |
+| Curated Interview Templates CRUD, student pack grants/revocation, & server-enforced template authorization | Done & verified | `backend/app/api/v1/{admin_erp,interviews}.py` + `tests/test_admin_erp_control_center.py` |
+| Coupon campaign restrictions (`per_user_limit`, analytics), explicit 100%-coupon free checkout (`complete-free`), Admin Refunds (`/admin/orders`), & sanitized Audit Logs (`/admin/audit-logs`) | Done & verified | `backend/app/services/billing.py` + `tests/test_admin_erp_control_center.py` |
+
+---
+
+## Prior Session — Batch-Scoped LMS, Unified Entitlements, Admin Unlimited & Group Chat Attachments
+
+| Check | Result |
+| --- | --- |
+| Backend batch LMS & entitlements tests | **115 passed (included in 120 total)** |
 
 | Area | Status | Evidence |
 | --- | --- | --- |

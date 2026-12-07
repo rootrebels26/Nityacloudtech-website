@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { TargetedAnnouncementsBanner } from "@/Components/lms/TargetedAnnouncementsBanner";
 import {
   Badge,
   Card,
@@ -105,11 +106,13 @@ export default function DashboardPage() {
           <Link href="/programs" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             Browse programs
           </Link>
-          <Link href="/dashboard/resume" className={buttonClasses({ size: "sm" })}>
+          <Link href="/dashboard/ai-resume-builder" className={buttonClasses({ size: "sm" })}>
             <Sparkles size={14} /> Build a resume
           </Link>
         </div>
       </header>
+
+      <TargetedAnnouncementsBanner />
 
       {loading ? (
         <Card>
