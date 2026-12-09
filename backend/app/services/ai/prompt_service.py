@@ -185,3 +185,121 @@ def report_prompt(role: str, transcript_summary: str, average: float) -> str:
         '"focus_areas": ["..."], "practice_questions": ["..."], '
         '"communication": <0-100>, "technical": <0-100>, "confidence": <0-100>}'
     )
+
+
+def converse_turn_prompt(
+    *,
+    role: str,
+    company: str,
+    difficulty: str,
+    question_number: int,
+    question_text: str,
+    candidate_message: str,
+    dialogue_lines: str,
+    turn_index: int,
+    is_hesitant: bool,
+) -> str:
+    """One conversational turn: react, then probe exactly one layer deeper."""
+    parts = [
+        f"Company: {company} | Role: {role} ({difficulty}) | Question #{question_number}",
+        f"The question being discussed: {truncate(question_text, 350)}",
+        f"Turn #{turn_index} — candidate just said: {truncate(candidate_message, 1600)}",
+    ]
+    if dialogue_lines:
+        parts.append(f"Conversation so far:\n{truncate(dialogue_lines, 1200)}")
+    if is_hesitant:
+        parts.append(
+            "The candidate is hesitant. Offer one concrete scenario or mental model "
+            "so they have somewhere to start."
+        )
+    parts.append(
+        "React naturally to what they actually said and ask ONE sharper follow-up that "
+        "probes production edge cases, failure modes or scaling. Do not restate the "
+        "original question, do not preview the next one, and do not address the "
+        "candidate by name. Set should_advance to false unless the topic has been "
+        "explored across several substantive turns."
+    )
+    parts.append(
+        'Return JSON: {"interviewer_reply": "<1-2 sentences + one focused question, '
+        'under 40 words>", "intent": "hint_and_nudge|probe_deeper|satisfied_transition", '
+        '"is_satisfied": <bool>, "should_advance": <bool>, "hint": <string|null>, '
+        '"praised_concept": <string|null>}'
+    )
+    return "\n".join(parts)
+
+
+def hint_prompt(*, role: str, company: str, question_text: str, concepts: list[str]) -> str:
+    """Structured hint payload for the popup modal (never the full answer)."""
+    concept_list = ", ".join(concepts[:6]) if concepts else "role fundamentals"
+    return (
+        f"Company: {company} | Role: {role}\n"
+        f"Question the candidate is stuck on: {truncate(question_text, 500)}\n"
+        f"Expected concepts: {concept_list}\n\n"
+        "Give a short, illuminating hint that shifts their thinking without revealing the "
+        "answer. Prefer a trade-off, a failure mode, or a mental model.\n"
+        'Return JSON: {"hint_title": "<2-5 words, e.g. Concurrency & Locking>", '
+        '"hint_text": "<2 sentences>", "mental_model": "<named principle, e.g. '
+        'CAP, Cache-Aside, STAR>", "guiding_questions": ["<question to ask '
+        'themselves>", "<second trade-off to consider>"]}'
+    )
+
+
+def roadmap_prompt(
+    *,
+    role: str,
+    company: str,
+    level: str,
+    difficulty: str,
+    profile_summary: str = "",
+    job_description: str | None = None,
+    scraped_hints: list[str] | None = None,
+) -> str:
+    """Ask for an ordered, connected 5-part interview roadmap."""
+    parts = [
+        f"Role: {role} | Company: {company or 'product company'} | Level: {level} | Diff: {difficulty}"
+    ]
+    if profile_summary:
+        parts.append(f"Candidate profile: {truncate(profile_summary, 320)}")
+    if job_description:
+        parts.append(f"Job description: {truncate(job_description, 900)}")
+    if scraped_hints:
+        parts.append(f"Market question hints: {truncate('; '.join(scraped_hints[:5]), 500)}")
+    parts.append(
+        "Design a connected interview roadmap across exactly five parts: "
+        "Introduction, Behavioural, Fundamentals, Project Deep Dive, Problem Solving. "
+        "Each part carries two questions. Every question after the first must visibly "
+        "build on the previous one. Ground at least three questions in the candidate's "
+        "stated projects or skills."
+    )
+    parts.append(
+        'Return JSON: {"questions": [{"question": "<under 25 words>", '
+        '"category": "Introduction|Behavioural|Fundamentals|Project|Problem Solving", '
+        '"focus": "<key points>", "part": <1-5>}]}'
+    )
+    return "\n".join(parts)
+
+
+def deep_report_prompt(
+    *,
+    role: str,
+    company: str,
+    difficulty: str,
+    average: float,
+    readiness: str,
+    transcript_block: str,
+) -> str:
+    """Full post-interview report: per-question evidence plus a learning plan."""
+    return (
+        f"Role: {role} at {company} ({difficulty}). Overall score: {average:.1f}/100. "
+        f"Readiness estimate: {readiness}\n\n"
+        f"Interview summary:\n{truncate(transcript_block, 3200)}\n\n"
+        "Ground every observation in something the candidate actually said. No generic "
+        "filler. Bullets stay under 15 words.\n"
+        'Return JSON: {"strongest_answers": ["..."], "weakest_answers": ["..."], '
+        '"technical_gaps": ["..."], "repeated_mistakes": ["..."], '
+        '"communication_weaknesses": ["..."], "resume_relevance": "<1-2 sentences>", '
+        '"areas_to_improve": ["..."], "learning_recommendations": ["..."], '
+        '"what_they_did_well": ["..."], "what_to_improve": ["..."], '
+        '"topics_to_revise": ["..."], "how_to_prepare": "<2 sentences>", '
+        '"practice_questions": ["<5 targeted questions>"]}'
+    )

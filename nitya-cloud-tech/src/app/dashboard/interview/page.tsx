@@ -6,15 +6,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  Lightbulb,
+  MessageSquare,
   Mic,
   MicOff,
   Pause,
   Play,
   Printer,
   RotateCcw,
+  Sparkles,
   Upload,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 
 import { AiStatusNotice } from "@/Components/ai/ai-status-notice";
@@ -78,11 +82,30 @@ type SessionSummaryItem = {
   minutes_billed: number;
   started_at: string;
 };
+type DialogueEntry = {
+  role: string;
+  text: string;
+  intent?: string;
+  at?: string;
+};
+type HintData = {
+  hint_title: string;
+  hint_text: string;
+  mental_model: string;
+  guiding_questions: string[];
+  expected_concepts?: string[];
+  local_fallback?: boolean;
+};
 type TurnHistoryItem = {
   seq: number;
   question: string;
   answer: string | null;
   score: number | null;
+  category?: string | null;
+  dialogue?: DialogueEntry[];
+  turn_count?: number;
+  last_intent?: string | null;
+  hint_used?: boolean;
 };
 type QuestionSourceItem = {
   question: string;
@@ -91,6 +114,17 @@ type QuestionSourceItem = {
   source_url?: string;
 };
 type ActiveSessionSummary = SessionSummaryItem;
+type QuestionReview = {
+  seq: number;
+  question: string;
+  answer: string;
+  category: string;
+  score: number;
+  turns: number;
+  strengths?: string[];
+  improvements?: string[];
+  ideal_answer?: string;
+};
 type ReportData = {
   summary?: string;
   average_score?: number;
@@ -98,9 +132,17 @@ type ReportData = {
   technical?: number;
   communication?: number;
   confidence?: number;
+  readiness?: string;
+  facets?: Record<string, number>;
+  question_reviews?: QuestionReview[];
+  technical_gaps?: string[];
+  topics_to_revise?: string[];
+  learning_recommendations?: string[];
+  how_to_prepare?: string;
   top_strengths?: string[];
   focus_areas?: string[];
   practice_questions?: string[];
+  local_fallback?: boolean;
 };
 
 interface SpeechRecognitionLike {
@@ -165,6 +207,17 @@ export default function InterviewCoachPage() {
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
   const [templates, setTemplates] = useState<InterviewTemplateItem[]>([]);
+  const [conversationalMode, setConversationalMode] = useState(true);
+  const [dialogue, setDialogue] = useState<DialogueEntry[]>([]);
+  const [spokenText, setSpokenText] = useState("");
+  const [turnProgress, setTurnProgress] = useState<{
+    turnCount: number;
+    maxTurns: number;
+    lastIntent: string | null;
+    praisedConcept: string | null;
+  } | null>(null);
+  const [hintModal, setHintModal] = useState<HintData | null>(null);
+  const [hintBusy, setHintBusy] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const micTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -274,7 +327,23 @@ export default function InterviewCoachPage() {
       return;
     }
     if (openTurn) {
-      setQuestion({ seq: openTurn.seq, question: openTurn.question });
+      setQuestion({
+        seq: openTurn.seq,
+        question: openTurn.question,
+        category: openTurn.category || undefined,
+      });
+      const restored =
+        openTurn.dialogue && openTurn.dialogue.length > 0
+          ? openTurn.dialogue
+          : [{ role: "interviewer", text: openTurn.question }];
+      setDialogue(restored);
+      setSpokenText(restored[restored.length - 1]?.text || openTurn.question);
+      setTurnProgress({
+        turnCount: openTurn.turn_count ?? 0,
+        maxTurns: 4,
+        lastIntent: openTurn.last_intent ?? null,
+        praisedConcept: null,
+      });
       setState("waiting");
     }
     toast({ tone: "success", title: "Session restored" });
@@ -288,6 +357,7 @@ export default function InterviewCoachPage() {
     setEvaluation(null);
     setReport(null);
     setHistory([]);
+    setHintModal(null);
     const payload = {
       job_role: setup.job_role.trim(),
       company: setup.company.trim() || undefined,
@@ -311,8 +381,21 @@ export default function InterviewCoachPage() {
     }
     setSessionId(r.data.session.id);
     setQuestionSources(r.data.session.question_sources ?? []);
-    setHistory([{ seq: r.data.question.seq, question: r.data.question.question, answer: null, score: null }]);
+    const qText = r.data.question.question;
+    setHistory([
+      {
+        seq: r.data.question.seq,
+        question: qText,
+        answer: null,
+        score: null,
+        dialogue: [{ role: "interviewer", text: qText }],
+        turn_count: 0,
+      },
+    ]);
     setQuestion(r.data.question);
+    setDialogue([{ role: "interviewer", text: qText }]);
+    setSpokenText(qText);
+    setTurnProgress({ turnCount: 0, maxTurns: 4, lastIntent: null, praisedConcept: null });
     setUsage(r.data.usage);
     setPaused(false);
     setActiveSeconds(0);
@@ -355,13 +438,126 @@ export default function InterviewCoachPage() {
     }
   };
 
+  const requestHint = async () => {
+    if (!sessionId || hintBusy || busy) return;
+    setHintBusy(true);
+    setError(null);
+    const r = await call<HintData & { dialogue?: DialogueEntry[] }>(
+      `interviews/${sessionId}/hint`,
+      "POST",
+    );
+    setHintBusy(false);
+    if (!r.ok || !r.data) {
+      return setError(r.message || "Could not fetch a hint right now.");
+    }
+    setHintModal(r.data);
+    if (r.data.dialogue?.length) {
+      setDialogue(r.data.dialogue);
+    }
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!sessionId || !answer.trim() || busy) return;
     stopMic();
     setBusy(true);
     setError(null);
+    setHintModal(null);
     setState("thinking");
+
+    if (conversationalMode) {
+      const r = await call<{
+        turn: {
+          seq: number;
+          turn_count: number;
+          max_turns: number;
+          interviewer_reply: string;
+          intent: string;
+          hint: string | null;
+          praised_concept: string | null;
+          should_advance: boolean;
+          dialogue: DialogueEntry[];
+          local_fallback?: boolean;
+        };
+        evaluation: Evaluation | null;
+        next_question: Question | null;
+        usage: Usage;
+      }>(`interviews/${sessionId}/converse`, "POST", { message: answer });
+      setBusy(false);
+      if (!r.ok || !r.data) {
+        setState("error");
+        return setError(r.message || "Could not process your response.");
+      }
+
+      const data = r.data;
+      setUsage(data.usage);
+      setPaused(false);
+      setAnswer("");
+
+      if (!data.turn.should_advance) {
+        setDialogue(data.turn.dialogue);
+        setTurnProgress({
+          turnCount: data.turn.turn_count,
+          maxTurns: data.turn.max_turns,
+          lastIntent: data.turn.intent,
+          praisedConcept: data.turn.praised_concept,
+        });
+        setHistory((prev) =>
+          prev.map((item) =>
+            item.seq === question?.seq
+              ? { ...item, dialogue: data.turn.dialogue, turn_count: data.turn.turn_count }
+              : item,
+          ),
+        );
+        setSpokenText(data.turn.interviewer_reply);
+        setState("speaking");
+        setSpeakTrigger((n) => n + 1);
+        return;
+      }
+
+      if (data.evaluation) setEvaluation(data.evaluation);
+      setHistory((prev) => {
+        const updated = prev.map((item) =>
+          item.seq === question?.seq
+            ? {
+                ...item,
+                answer: answer.trim(),
+                score: data.evaluation?.score ?? item.score,
+                dialogue: data.turn.dialogue,
+                turn_count: data.turn.turn_count,
+              }
+            : item,
+        );
+        if (data.next_question) {
+          return [
+            ...updated,
+            {
+              seq: data.next_question.seq,
+              question: data.next_question.question,
+              answer: null,
+              score: null,
+              dialogue: [{ role: "interviewer", text: data.next_question.question }],
+              turn_count: 0,
+            },
+          ];
+        }
+        return updated;
+      });
+      setQuestion(data.next_question);
+      if (data.next_question) {
+        setDialogue([{ role: "interviewer", text: data.next_question.question }]);
+        setSpokenText(`${data.turn.interviewer_reply} ${data.next_question.question}`);
+        setTurnProgress({ turnCount: 0, maxTurns: 4, lastIntent: null, praisedConcept: null });
+        setState("speaking");
+        setSpeakTrigger((n) => n + 1);
+      } else {
+        setDialogue(data.turn.dialogue);
+        setSpokenText(data.turn.interviewer_reply);
+        setState("waiting");
+      }
+      return;
+    }
+
     const r = await call<{
       evaluation: Evaluation;
       next_question: Question | null;
@@ -396,6 +592,10 @@ export default function InterviewCoachPage() {
     });
     setAnswer("");
     setQuestion(r.data.next_question);
+    if (r.data.next_question) {
+      setDialogue([{ role: "interviewer", text: r.data.next_question.question }]);
+      setSpokenText(r.data.next_question.question);
+    }
     setState(r.data.next_question ? "speaking" : "waiting");
     if (r.data.next_question) setSpeakTrigger((n) => n + 1);
   };
@@ -551,7 +751,7 @@ export default function InterviewCoachPage() {
         {/* Left: Avatar & Voice Controls */}
         <Card className="h-fit space-y-4">
           <Interviewer3D
-            text={question?.question ?? ""}
+            text={spokenText || question?.question || ""}
             speakTrigger={speakTrigger}
             state={state}
             muted={muted}
@@ -578,6 +778,7 @@ export default function InterviewCoachPage() {
               variant="secondary"
               disabled={!question || muted}
               onClick={() => {
+                if (question) setSpokenText(question.question);
                 setState("speaking");
                 setSpeakTrigger((n) => n + 1);
               }}
@@ -811,11 +1012,31 @@ export default function InterviewCoachPage() {
           {question ? (
             <Card>
               <form onSubmit={submit} className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge tone="brand">
-                    Question {question.seq} · {question.category || "technical"}
-                  </Badge>
-                  {listening ? <Badge tone="danger">Recording voice…</Badge> : null}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone="brand">
+                      Question {question.seq} · {question.category || "technical"}
+                    </Badge>
+                    {conversationalMode && turnProgress ? (
+                      <Badge tone="neutral">
+                        Turn {turnProgress.turnCount}/{turnProgress.maxTurns}
+                      </Badge>
+                    ) : null}
+                    {turnProgress?.lastIntent === "hint_and_nudge" ? (
+                      <Badge tone="warning">Hint offered</Badge>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {listening ? <Badge tone="danger">Recording voice…</Badge> : null}
+                    <button
+                      type="button"
+                      onClick={() => setConversationalMode((v) => !v)}
+                      className="rounded border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                      title="Toggle between multi-turn follow-up probing and direct one-shot answer evaluation"
+                    >
+                      {conversationalMode ? "Mode: Multi-turn probe" : "Mode: Direct submit"}
+                    </button>
+                  </div>
                 </div>
                 <p className="text-base font-medium leading-relaxed text-[var(--ui-text)]">
                   {question.question}
@@ -824,10 +1045,76 @@ export default function InterviewCoachPage() {
                   <p className="text-xs text-[var(--ui-text-subtle)]">Focus: {question.focus}</p>
                 ) : null}
 
+                {conversationalMode && dialogue.length > 1 ? (
+                  <div className="max-h-56 space-y-2 overflow-y-auto rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 text-xs">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
+                      <MessageSquare size={12} /> Live question dialogue
+                    </p>
+                    {dialogue.slice(1).map((entry, idx) => (
+                      <div
+                        key={idx}
+                        className={`rounded-[var(--ui-radius-sm)] p-2 ${
+                          entry.role === "interviewer"
+                            ? "border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)]"
+                            : "ml-4 bg-[var(--ui-brand-soft)] text-[var(--ui-text)]"
+                        }`}
+                      >
+                        <span className="mr-1.5 font-semibold uppercase tracking-wide text-[10px] text-[var(--ui-text-subtle)]">
+                          {entry.role === "interviewer" ? "Interviewer" : "You"}:
+                        </span>
+                        <span>{entry.text}</span>
+                      </div>
+                    ))}
+                    {turnProgress?.praisedConcept ? (
+                      <p className="flex items-center gap-1 text-[11px] text-[var(--ui-success)]">
+                        <Sparkles size={12} /> Strong point noted: {turnProgress.praisedConcept}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {hintModal ? (
+                  <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-warning)] bg-[var(--ui-surface-muted)] p-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="flex items-center gap-1.5 font-semibold text-[var(--ui-text)]">
+                          <Lightbulb size={13} className="text-[var(--ui-warning)]" />
+                          {hintModal.hint_title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)]">
+                          Mental model: <strong>{hintModal.mental_model}</strong> · No score penalty
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setHintModal(null)}
+                        aria-label="Close hint"
+                        className="text-[var(--ui-text-subtle)] hover:text-[var(--ui-text)]"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                    <p className="mt-2 leading-relaxed text-[var(--ui-text-muted)]">
+                      {hintModal.hint_text}
+                    </p>
+                    {hintModal.guiding_questions?.length ? (
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-[var(--ui-text-muted)]">
+                        {hintModal.guiding_questions.map((gq, idx) => (
+                          <li key={idx}>{gq}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+
                 <Textarea
                   rows={5}
                   value={answer}
-                  placeholder="Speak using the microphone or type your answer here…"
+                  placeholder={
+                    conversationalMode
+                      ? "Reply to the interviewer, ask to move on, or click Hint if stuck…"
+                      : "Speak using the microphone or type your answer here…"
+                  }
                   onChange={(e) => setAnswer(e.target.value)}
                 />
                 {micNote ? <p className="text-xs text-[var(--ui-warning)]">{micNote}</p> : null}
@@ -842,8 +1129,18 @@ export default function InterviewCoachPage() {
                     {listening ? <MicOff size={14} /> : <Mic size={14} />}
                     {listening ? "Stop mic" : "Answer by voice"}
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    loading={hintBusy}
+                    disabled={paused || busy}
+                    onClick={() => void requestHint()}
+                  >
+                    <Lightbulb size={14} /> Get hint
+                  </Button>
                   <Button type="submit" size="sm" loading={busy} disabled={paused || !answer.trim()}>
-                    {paused ? "Paused" : "Submit answer"}
+                    {paused ? "Paused" : conversationalMode ? "Send response" : "Submit answer"}
                   </Button>
                   {activeSeconds > 0 ? (
                     <span className="ml-auto text-[11px] text-[var(--ui-text-subtle)]">
@@ -913,9 +1210,41 @@ export default function InterviewCoachPage() {
                   </Button>
                 }
               />
+              {report.readiness ? (
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <Badge tone="brand">{report.readiness}</Badge>
+                  {report.local_fallback ? (
+                    <Badge tone="warning">Demo / Local Mode</Badge>
+                  ) : null}
+                </div>
+              ) : null}
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--ui-text)]">
                 {report.summary ?? ""}
               </p>
+
+              {report.facets && Object.keys(report.facets).length > 0 ? (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {Object.entries(report.facets).map(([k, v]) => (
+                    <div
+                      key={k}
+                      className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="capitalize text-[var(--ui-text-muted)]">
+                          {k.replace(/_/g, " ")}
+                        </span>
+                        <span className="font-semibold text-[var(--ui-text)]">{Math.round(v)}%</span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--ui-surface-muted)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--ui-brand)]"
+                          style={{ width: `${Math.min(100, Math.max(0, v))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
 
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
@@ -953,6 +1282,43 @@ export default function InterviewCoachPage() {
                       <li key={i}>{s}</li>
                     ))}
                   </ul>
+                </div>
+              ) : null}
+
+              {report.topics_to_revise?.length ? (
+                <div className="mt-3">
+                  <p className="text-xs font-semibold text-[var(--ui-text)]">Topics to revise</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {report.topics_to_revise.map((topic, i) => (
+                      <Badge key={i} tone="neutral">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {report.question_reviews?.length ? (
+                <div className="mt-4 space-y-2 border-t border-[var(--ui-border)] pt-3">
+                  <p className="text-xs font-semibold text-[var(--ui-text)]">
+                    Per-question evidence review
+                  </p>
+                  {report.question_reviews.map((qr) => (
+                    <div
+                      key={qr.seq}
+                      className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-[var(--ui-text)]">
+                          Q{qr.seq} ({qr.category})
+                        </span>
+                        <Badge tone="info">
+                          {qr.score}/100{qr.turns ? ` · ${qr.turns} turns` : ""}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-[var(--ui-text-muted)]">{qr.question}</p>
+                    </div>
+                  ))}
                 </div>
               ) : null}
 

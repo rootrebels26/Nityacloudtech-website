@@ -59,8 +59,8 @@ provided). Local dev uses `create_all()`; a stale SQLite file can be repaired wi
 ## 6. Verification gates
 
 ```
-backend  : .\venv\Scripts\python.exe -m pytest -q        → 120 passed, exit 0
-           .\venv\Scripts\alembic.exe heads              → e2b7c9a1d405 (head)
+backend  : .\venv\Scripts\python.exe -m pytest -q        → 123 passed, exit 0
+           .\venv\Scripts\alembic.exe heads              → f9c3b7a1e502 (head)
 frontend : .\node_modules\.bin\tsc.cmd --noEmit          → exit 0
            npm test                                      → 5 passed, exit 0
            npm run lint                                  → 0 errors, 21 warnings, exit 0

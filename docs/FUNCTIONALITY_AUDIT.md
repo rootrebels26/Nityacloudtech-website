@@ -43,7 +43,7 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 | Course room (topics, resources, chat) | PASS | visibility-filtered resources, authorised payload |
 | Read receipts / unread | PASS | backend tests |
 | Resume Builder | PASS local / BLOCKED generation | upload, PDF/DOCX parse, ATS estimate, delete, download; banner explains missing key |
-| Interview Coach | PARTIAL | page + metering APIs tested; evaluation needs a key (503, never fabricated) |
+| Interview Coach | PASS local / PASS with key | multi-turn conversational probes (`/converse`), structured hints (`/hint`), minute metering & deep 6-factor report verified (`test_conversational_interview.py`) |
 | Billing & usage | PASS | `/dashboard/billing` displays plans, trials, grants, downloads, ledger, orders & Admin Unlimited banner |
 | Notifications, Certificates, Assignments, Attendance, Batch Chat | PASS | `/dashboard/{notifications,certificates,assignments,attendance,chat}` backed by `lms.py` & `chat_rooms.py` |
 
@@ -98,8 +98,8 @@ external credentials/infra · **NOT IMPLEMENTED** absent.
 ## Verification at time of latest update
 
 ```
-backend : pytest -q        → 120 passed, exit 0
-          alembic heads    → e2b7c9a1d405 (head)
+backend : pytest -q        → 123 passed, exit 0
+          alembic heads    → f9c3b7a1e502 (head)
 frontend: tsc --noEmit     → exit 0
           npm test         → 5 passed, exit 0
           npm run lint     → 0 errors, 21 warnings, exit 0

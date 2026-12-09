@@ -114,6 +114,21 @@ class InterviewTurn(Base):
     answer: Mapped[Optional[str]] = mapped_column(Text)
     score: Mapped[Optional[float]] = mapped_column(Float)
     evaluation_json: Mapped[Optional[dict]] = mapped_column(JSON)
+    # --- conversational interviewer state -------------------------------
+    # `dialogue_json` keeps the multi-turn transcript for this question so the
+    # interviewer can probe ("earlier you mentioned...") and so the deep report
+    # can quote the candidate verbatim. Shape:
+    #   [{"role": "interviewer"|"candidate", "text": "...", "at": "ISO8601"}]
+    dialogue_json: Mapped[Optional[list]] = mapped_column(JSON)
+    # How many candidate turns this question has absorbed. Drives the
+    # probe/advance/expire ladder and the hint escalation index.
+    turn_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Which competency bucket the question targets, from the roadmap.
+    category: Mapped[Optional[str]] = mapped_column(String(32))
+    # 'probe_deeper' | 'hint_and_nudge' | 'satisfied_transition' | 'expired'
+    last_intent: Mapped[Optional[str]] = mapped_column(String(32))
+    # Set when the candidate asked for a hint, so we never score a hint turn.
+    hint_used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
     session: Mapped[InterviewSession] = relationship(back_populates="turns")
