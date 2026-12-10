@@ -1,98 +1,74 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Building2, HeartHandshake, Telescope, Target } from "lucide-react";
+import { Compass, Eye, HelpCircle, Info } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
-const aboutData = [
+const overviewCards = [
   {
     title: "About Nitya CloudTech",
+    icon: Info,
     description:
-      "A training and consulting company focused on building industry-ready talent and delivering practical technology solutions for businesses.",
-    icon: Building2,
+      "A technology training and cloud engineering organization focused on practical data platforms, analytics, and applied AI.",
   },
   {
     title: "How We Help",
+    icon: HelpCircle,
     description:
-      "We align learners, colleges, and companies through structured training, real projects, and industry-focused execution models.",
-    icon: HeartHandshake,
+      "We train engineers through live cohorts, advise businesses on cloud data architecture, and connect teams with pre-vetted talent.",
   },
   {
     title: "Our Vision",
+    icon: Eye,
     description:
-      "To become a trusted partner for skill development, consulting, and technology-driven career transformation.",
-    icon: Telescope,
+      "Make production-grade cloud and AI engineering education accessible, structured, and directly aligned with enterprise delivery.",
   },
   {
     title: "Our Mission",
+    icon: Compass,
     description:
-      "To empower individuals with practical skills and help organizations access reliable, trained, project-ready talent.",
-    icon: Target,
+      "Close the gap between academic theory and real cloud engineering through mentored builds, certifications, and career tools.",
   },
 ];
 
 export default function AboutOverviewSection() {
   return (
-    <section className="bg-white px-6 py-20">
-      <div className="mx-auto max-w-6xl">
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <CanvasSectionHeader
+          eyebrow="Organization"
+          title="who we are"
+          tag="(overview)"
+          subtitle="Built by practicing cloud & data engineers."
+          align="center"
+        />
 
-        {/* HEADER */}
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-900">
-            About Us
-          </p>
-
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
-            Bridging education with real industry execution
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-            We focus on structured learning, consulting, and talent development that directly connects skills with industry requirements.
-          </p>
-        </div>
-
-        {/* GRID */}
-        <div className="mt-14 grid gap-6 md:grid-cols-2">
-
-          {aboutData.map((item, index) => {
-            const Icon = item.icon;
-
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          {overviewCards.map((card, index) => {
+            const Icon = card.icon;
             return (
               <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 14 }}
+                key={card.title}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.08 }}
-                className="relative rounded-2xl border border-slate-200 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                transition={{ duration: 0.35, delay: index * 0.06 }}
+                className="y2k-card p-6"
               >
-
-                {/* left accent line */}
-                <div className="absolute left-0 top-6 h-10 w-[3px] rounded-r bg-blue-900" />
-
-                <div className="flex items-start gap-4">
-
-                  {/* icon */}
-                  <div className="flex h-9 w-19 items-center justify-center rounded-xl bg-blue-900">
-                    <Icon className="h-5 w-9 text-white" />
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#8AB8FE]">
+                    <Icon className="h-5 w-5 text-[#111111]" />
                   </div>
-
-                  {/* content */}
-                  <div>
-                    <h4 className="text-lg font-semibold text-slate-900">
-                      {item.title}
-                    </h4>
-
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {item.description}
-                    </p>
-                  </div>
-
+                  <h3 className="font-jakarta text-lg font-extrabold text-[#111111]">
+                    {card.title}
+                  </h3>
                 </div>
-
+                <p className="mt-3 text-sm leading-relaxed text-[#4A4A5A]">
+                  {card.description}
+                </p>
               </motion.div>
             );
           })}
-
         </div>
       </div>
     </section>

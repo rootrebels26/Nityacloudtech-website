@@ -1,67 +1,70 @@
 import Link from "next/link";
+import { CanvasSectionHeader, NeonSuperscriptTag } from "@/Components/y2k/Y2KPrimitives";
 
 const faqs = [
   {
-    q: "How do I join a live class?",
-    a: "Every class in your course room has a meeting link that becomes visible to enrolled students. You open it directly from the class page — there is nothing else to install.",
+    q: "What technologies are covered in the training programs?",
+    a: "Live and self-paced tracks cover Microsoft Fabric, Databricks, Snowflake, AWS Data Engineering, SQL, Power BI, Python, Data Science, and Agentic AI.",
   },
   {
-    q: "Where are recordings and study material stored?",
-    a: "Instructors upload recordings and PDFs to their own Google Drive and attach the links to each topic. The platform stores and protects the link, but the instructor controls the Drive sharing setting.",
+    q: "Are classes instructor-led or self-paced?",
+    a: "Both formats are available. Live cohorts include scheduled instructor-led sessions with Q&A, while recorded tracks allow self-paced study with downloadable materials.",
   },
   {
-    q: "What happens if a Drive file says 'request access'?",
-    a: "That means the instructor has not shared that file with your Google account yet. The class page shows this note, and you can ask your instructor in the course chat.",
+    q: "Do programs include practical projects?",
+    a: "Yes. Every program includes hands-on assignments and an end-to-end capstone project using realistic datasets and production-style architectures.",
   },
   {
-    q: "Do the AI tools use my resume freely?",
-    a: "No. Uploaded resumes are stored in a private folder that only your account can read, and AI generation runs only when the provider is configured. If it is not configured the tool tells you instead of producing fake output.",
+    q: "Are certification examination fees included?",
+    a: "Training prepares you for vendor exams (such as DP-700, PL-300, or SnowPro Core), but official vendor examination vouchers are not included in course fees unless explicitly stated.",
   },
   {
-    q: "How is AI usage metered?",
-    a: "Quotas are counted on the server against your active plan. A resume generation or interview minute is only counted once the operation succeeds, and allowances reset monthly.",
+    q: "What are the eligibility requirements?",
+    a: "Most foundational tracks (Data Analyst, SQL, Python) are open to graduates and students from any stream. Advanced cloud tracks recommend basic SQL or programming familiarity.",
   },
   {
-    q: "How do payments and refunds work?",
-    a: "Payments are processed by Razorpay and verified on the server with a signature — a plan is never activated by the browser. For an invoice or refund, contact the team with your order reference.",
+    q: "Are corporate training programs available?",
+    a: "Yes. We deliver customized corporate workshops and team upskilling tailored to your organization's data stack and reporting workflows.",
+  },
+  {
+    q: "How can I enquire about upcoming batches?",
+    a: "You can check individual program pages under /programs or reach our team directly via the /contact form or +91 8879994576.",
+  },
+  {
+    q: "What career support is available?",
+    a: "Enrolled learners get access to the AI Resume Builder, AI Interview Coach, project portfolio reviews, and interview preparation guidance.",
   },
 ];
 
 export default function FaqSection() {
   return (
-    <section className="bg-[#f5f9ff] px-6 py-20 lg:py-24">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <section className="border-t-2 border-[#111111]/15 px-5 py-16 sm:px-8">
+      <div className="mx-auto grid max-w-[1140px] gap-10 lg:grid-cols-[0.75fr_1.25fr]">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-700">FAQ</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
-            Straight answers before you enrol
-          </h2>
-          <p className="mt-4 text-sm leading-7 text-slate-600">
-            Still unsure about a program, a plan or an invoice? Talk to the team and we will point you
-            to the right option.
-          </p>
+          <CanvasSectionHeader
+            eyebrow="FAQ"
+            title="questions before you enrol"
+            subtitle="Clear answers on curriculum, live schedules, projects, certifications, and corporate training."
+          />
           <Link
             href="/contact"
-            className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+            className="mt-6 inline-flex items-center justify-center rounded-xl border-2 border-[#111111] bg-[#7CFF00] px-5 py-2.5 text-sm font-bold text-[#111111] shadow-[3px_3px_0_#111111] transition hover:-translate-y-0.5"
           >
-            Contact the team
+            Ask about upcoming batches →
           </Link>
         </div>
 
-        <div className="divide-y divide-slate-200 rounded-[1.5rem] border border-slate-200 bg-white">
-          {faqs.map((faq) => (
-            <details key={faq.q} className="group px-5 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-900 marker:hidden">
-                {faq.q}
-                <span
-                  aria-hidden="true"
-                  className="text-lg leading-none text-slate-400 transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
-              </summary>
-              <p className="mt-2 pr-6 text-sm leading-7 text-slate-600">{faq.a}</p>
-            </details>
+        <div className="space-y-3">
+          {faqs.map((item, idx) => (
+            <div key={item.q} className="y2k-card-lavender rounded-xl p-4">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-sm font-bold text-[#111111]">{item.q}</h3>
+                <NeonSuperscriptTag>0{idx + 1}</NeonSuperscriptTag>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#334155]">
+                {item.a}
+              </p>
+            </div>
           ))}
         </div>
       </div>

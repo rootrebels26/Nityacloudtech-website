@@ -1,183 +1,265 @@
+"use client";
+
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
-  BadgeCheck,
   BookOpen,
-  CalendarClock,
-  FileText,
-  GraduationCap,
-  Mic,
-  Sparkles,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  Code2,
+  Layers,
+  Rocket,
 } from "lucide-react";
+import {
+  DraggableSticker,
+  NeonSuperscriptTag,
+  TextSelectionHighlight,
+} from "@/Components/y2k/Y2KPrimitives";
 
-const pillars = [
+const steps = [
   {
-    title: "Technology Training",
-    detail: "Mentor-led programs with practical, project-first delivery.",
-    icon: GraduationCap,
+    code: "STEP_01",
+    title: "Learn",
+    icon: BookOpen,
+    accent: "#7CFF00",
+    summary:
+      "Instructor-led training in Microsoft Fabric, Databricks, Snowflake, AWS, and Agentic AI.",
   },
   {
-    title: "AI Career Tools",
-    detail: "Resume optimisation and intelligent interview practice.",
-    icon: Sparkles,
+    code: "STEP_02",
+    title: "Build",
+    icon: Code2,
+    accent: "#8AB8FE",
+    summary:
+      "Architect lakehouses, ETL pipelines, and production-grade analytics portfolios with mentorship.",
   },
   {
-    title: "Business Solutions",
-    detail: "Consulting, implementation and hiring-ready talent support.",
-    icon: BadgeCheck,
+    code: "STEP_03",
+    title: "Deploy",
+    icon: Rocket,
+    accent: "#C9B3FF",
+    summary:
+      "Prepare for certifications, technical interviews, and cloud engineering roles with real support.",
   },
 ];
 
-/* Decorative product preview — labels only, no invented metrics. */
-const previewTopics = [
-  { label: "Topic 01 · Live class", icon: CalendarClock },
-  { label: "Topic 02 · Recording", icon: BookOpen },
-  { label: "Topic 03 · PDF notes", icon: FileText },
+const serviceLanes = [
+  {
+    label: "Live Cohort Programs",
+    href: "/programs/live",
+    icon: Layers,
+    badge: "TRAINING",
+  },
+  {
+    label: "Cloud & Data Consulting",
+    href: "/consulting",
+    icon: Building2,
+    badge: "ENTERPRISE",
+  },
+  {
+    label: "Hire Pre-Trained Talent",
+    href: "/hire-talent",
+    icon: Briefcase,
+    badge: "HIRING",
+  },
 ];
 
 export default function HomeHero() {
   return (
-    <section className="marketing-surface relative overflow-hidden bg-[#f5f9ff] px-6 pb-16 pt-14 lg:pb-24 lg:pt-20">
+    <section className="relative overflow-hidden px-5 pb-14 pt-10 sm:px-8 lg:pb-16 lg:pt-14">
+      {/* Ambient inverted-triangle lavender glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-10 h-64 w-64 rounded-full bg-blue-200/40 blur-3xl dark:bg-blue-500/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 bottom-0 h-72 w-72 rounded-full bg-cyan-200/40 blur-3xl dark:bg-cyan-500/10"
+        className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[92%] max-w-[980px] -translate-x-1/2 bg-[#C9B3FF]/75 blur-[40px]"
+        style={{ clipPath: "polygon(0% 0%, 100% 0%, 54% 100%, 46% 100%)" }}
       />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="animate-fade-up">
-          <p className="inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-white px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-800 shadow-sm dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
-            Training · AI · Consulting · Career growth
-          </p>
+      {/* Desktop floating draggable stickers (Aditya & Akash only) */}
+      <DraggableSticker
+        src="/team_members/aditya-chandak.webp"
+        alt="Aditya Chandak"
+        label="LEAD MENTOR"
+        initialRotate={-6}
+        className="absolute right-4 top-6 z-20 hidden md:block"
+      />
+      <DraggableSticker
+        src="/team_members/akash-chandak.webp"
+        alt="Akash Chandak"
+        label="TECH ARCHITECT"
+        initialRotate={7}
+        className="absolute bottom-8 left-4 z-20 hidden lg:block"
+      />
 
-          <h1 className="surface-heading mt-6 text-[2.1rem] font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl">
-            Build Skills. Create Solutions.{" "}
-            <span className="text-blue-800 dark:text-blue-300">Accelerate Your Future.</span>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55 }}
+        className="relative z-10 mx-auto max-w-[1060px]"
+      >
+        <div className="mx-auto max-w-[820px] text-center">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <TextSelectionHighlight>
+              TRAINING • CONSULTING • TALENT
+            </TextSelectionHighlight>
+          </div>
+
+          <h1 className="font-jakarta mt-6 text-4xl font-extrabold tracking-[-0.04em] text-[#111111] sm:text-6xl lg:leading-[1.03]">
+            build job-ready data &amp; AI capability{" "}
+            <NeonSuperscriptTag>(v2.0)</NeonSuperscriptTag>
           </h1>
 
-          <p className="surface-muted mt-5 max-w-xl text-base leading-7 text-slate-600">
-            Nitya CloudTech connects practical technology training, AI-powered career tools,
-            business consulting and talent solutions in one connected ecosystem.
+          <p className="font-editorial mt-3 text-3xl font-normal italic tracking-normal text-[#111111] sm:text-5xl">
+            From live mentorship to real production outcomes.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#4A4A5A] sm:text-lg">
+            Master{" "}
+            <strong className="font-bold text-[#111111]">
+              Microsoft Fabric, Power BI, Databricks, Python &amp; AI/ML
+            </strong>{" "}
+            through hands-on projects—or partner with us to hire vetted talent
+            and ship enterprise data solutions.
+          </p>
+
+          {/* 3 CTAs */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
             <Link
-              href="/programs"
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(29,78,216,0.22)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+              href="/programs/live"
+              className="y2k-btn-primary px-6 py-3 text-xs uppercase tracking-wider"
             >
-              Explore Programs <ArrowRight size={16} />
-            </Link>
-            <Link
-              href="/dashboard/ai-resume-builder"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-blue-300 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-500"
-            >
-              <Sparkles size={16} /> Explore AI Tools
+              EXPLORE LIVE PROGRAMS
+              <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/contact?type=consulting"
-              className="inline-flex items-center gap-1.5 px-2 py-3 text-sm font-semibold text-slate-600 underline-offset-4 hover:text-blue-800 hover:underline dark:text-slate-300 dark:hover:text-blue-300"
+              className="y2k-btn-accent px-6 py-3 text-xs uppercase tracking-wider"
             >
-              Talk to our team
+              BOOK FREE CONSULTATION
+            </Link>
+            <Link
+              href="/hire-talent"
+              className="y2k-btn-secondary px-6 py-3 text-xs uppercase tracking-wider"
+            >
+              HIRE TALENT
             </Link>
           </div>
 
-          <dl className="surface-divide mt-10 grid gap-5 border-t border-slate-200 pt-6 sm:grid-cols-3">
-            {pillars.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div key={pillar.title}>
-                  <dt className="surface-heading flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    <Icon size={16} className="text-blue-800 dark:text-blue-300" aria-hidden="true" />
-                    {pillar.title}
-                  </dt>
-                  <dd className="surface-muted mt-1.5 text-xs leading-6 text-slate-600">
-                    {pillar.detail}
-                  </dd>
+          {/* Mobile draggable sticker strip (< md) */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 md:hidden">
+            <DraggableSticker
+              src="/team_members/aditya-chandak.webp"
+              alt="Aditya Chandak"
+              label="MENTOR"
+              initialRotate={-4}
+              compact
+            />
+            <DraggableSticker
+              src="/team_members/akash-chandak.webp"
+              alt="Akash Chandak"
+              label="ARCHITECT"
+              initialRotate={4}
+              compact
+            />
+          </div>
+
+          {/* Trust micro-strip */}
+          <div className="font-y2k-mono mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
+              500+ Learners Trained
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
+              Live Architecture Reviews
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
+              Cert &amp; Job Readiness
+            </span>
+          </div>
+        </div>
+
+        {/* 3-Column Learn / Build / Deploy Cards */}
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {steps.map((step) => {
+            const Icon = step.icon;
+            return (
+              <div key={step.code} className="y2k-card p-5 text-left">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-y2k-mono rounded border border-[#111111] bg-[#FAF8FF] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#111111]">
+                    {step.code}
+                  </span>
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border-[1.5px] border-[#111111]"
+                    style={{ backgroundColor: step.accent }}
+                  >
+                    <Icon className="h-4 w-4 text-[#111111]" />
+                  </div>
                 </div>
+                <h2 className="font-jakarta mt-4 text-xl font-extrabold tracking-tight text-[#111111]">
+                  {step.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#4A4A5A]">
+                  {step.summary}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom row: 3 Quick Service Lanes + Micro-Collage */}
+        <div className="mt-6 grid items-center gap-4 lg:grid-cols-[1.45fr_0.55fr]">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {serviceLanes.map((lane) => {
+              const Icon = lane.icon;
+              return (
+                <Link
+                  key={lane.href}
+                  href={lane.href}
+                  className="y2k-card flex items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#111111] bg-[#FAF8FF]">
+                      <Icon className="h-4 w-4 text-[#111111]" />
+                    </div>
+                    <div>
+                      <span className="font-y2k-mono block text-[9px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+                        {lane.badge}
+                      </span>
+                      <span className="text-xs font-bold text-[#111111]">
+                        {lane.label}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
+                </Link>
               );
             })}
-          </dl>
-        </div>
+          </div>
 
-        {/* Decorative product composition — aria-hidden, no data claims. */}
-        <div className="animate-scale-in relative" aria-hidden="true">
-          <div className="surface-card relative rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_-30px_rgba(15,23,42,0.45)]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-900 text-[11px] font-bold text-white">
-                  NC
-                </span>
-                <div>
-                  <p className="surface-heading text-xs font-semibold text-slate-900">
-                    Python for Data Engineering
-                  </p>
-                  <p className="surface-subtle text-[10px] text-slate-500">Learning workspace</p>
-                </div>
-              </div>
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                Enrolled
+          {/* Bottom-right micro-collage */}
+          <div className="y2k-card flex items-center gap-3 p-3">
+            <img
+              src="/images/IT_roles.webp"
+              alt="Cloud and data engineering roles"
+              className="h-14 w-16 shrink-0 rounded-lg border border-[#111111] object-cover"
+            />
+            <div className="min-w-0">
+              <span className="font-y2k-mono inline-block rounded border border-[#111111] bg-[#7CFF00] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#111111]">
+                LIVE BATCHES
               </span>
+              <p className="font-y2k-mono mt-1.5 text-[11px] font-bold tracking-wider text-[#111111]">
+                #JOB_READY
+              </p>
+              <p className="text-[11px] text-[#4A4A5A]">
+                Fabric • Databricks • AI
+              </p>
             </div>
-
-            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-blue-700 to-cyan-500" />
-            </div>
-
-            <ul className="mt-4 space-y-2">
-              {previewTopics.map((topic) => {
-                const Icon = topic.icon;
-                return (
-                  <li
-                    key={topic.label}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <Icon size={14} className="text-blue-800 dark:text-blue-300" />
-                    <span className="surface-muted text-[11px] font-medium text-slate-600">
-                      {topic.label}
-                    </span>
-                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-500" />
-                  </li>
-                );
-              })}
-            </ul>
-
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                <p className="surface-subtle text-[10px] uppercase tracking-wide text-slate-500">
-                  AI Resume Builder
-                </p>
-                <p className="surface-heading mt-1 text-xs font-semibold text-slate-900">
-                  ATS analysis
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                <p className="surface-subtle text-[10px] uppercase tracking-wide text-slate-500">
-                  Interview Coach
-                </p>
-                <p className="surface-heading mt-1 text-xs font-semibold text-slate-900">
-                  Mock session
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="surface-card absolute -left-4 top-24 hidden rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-lg sm:block">
-            <p className="flex items-center gap-2 text-[11px] font-semibold text-slate-800">
-              <Mic size={13} className="text-blue-800" /> Browser voice · no paid avatar
-            </p>
-          </div>
-
-          <div className="surface-card absolute -right-3 bottom-6 hidden rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-lg sm:block">
-            <p className="flex items-center gap-2 text-[11px] font-semibold text-slate-800">
-              <FileText size={13} className="text-blue-800" /> Resume PDF &amp; DOCX
-            </p>
           </div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }
-

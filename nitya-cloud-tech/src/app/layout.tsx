@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 import NavbarWrapper from "@/Components/NavbarWrapper";
+import Y2KCanvasShell from "@/Components/y2k/Y2KCanvasShell";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -77,7 +78,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
         />
       </head>
       <body className="font-sans antialiased">
@@ -88,11 +89,10 @@ export default function RootLayout({
             strategy="beforeInteractive"
           />
           <MetaPixel />
-          <NavbarWrapper />
 
           <main className="marketing-surface overflow-x-clip">
             <SmoothScrolling />
-            {children}
+            <Y2KCanvasShell navbar={<NavbarWrapper />}>{children}</Y2KCanvasShell>
           </main>
 
           <ChatbotVisibility />

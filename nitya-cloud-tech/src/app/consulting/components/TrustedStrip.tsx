@@ -1,90 +1,58 @@
 "use client";
 
-import { motion } from "framer-motion";
+import Image from "next/image";
 import {
   BarChart3,
-  Cloud,
   Bot,
+  Cloud,
+  FileText,
+  GraduationCap,
   LayoutDashboard,
   PieChart,
-  GraduationCap,
-  FileText,
-  BriefcaseBusiness,
 } from "lucide-react";
 
 const items = [
-  {
-    title: "Data Analytics",
-    icon: BarChart3,
-  },
-  {
-    title: "Cloud Solutions",
-    icon: Cloud,
-  },
-  {
-    title: "AI Automation",
-    icon: Bot,
-  },
-  {
-    title: "Dashboard Systems",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Business Intelligence",
-    icon: PieChart,
-  },
-  {
-    title: "Corporate Training",
-    icon: GraduationCap,
-  },
-  {
-    title: "Reporting Systems",
-    icon: FileText,
-  },
-  {
-    title: "Technology Consulting",
-    icon: BriefcaseBusiness,
-  },
+  { title: "Data Analytics", icon: BarChart3, color: "#0284c7" },
+  { title: "Cloud Solutions", icon: Cloud, color: "#2563eb" },
+  { title: "AI Automation", icon: Bot, color: "#7c3aed" },
+  { title: "Dashboard Systems", icon: LayoutDashboard, color: "#059669" },
+  { title: "Business Intelligence", icon: PieChart, color: "#d97706" },
+  { title: "Corporate Training", icon: GraduationCap, color: "#dc2626" },
+  { title: "Reporting Systems", icon: FileText, color: "#4f46e5" },
+  { title: "Technology Consulting", icon: null, color: "#111111" },
 ];
 
 export default function TrustedStrip() {
   const duplicated = [...items, ...items];
 
   return (
-    <section className="relative overflow-hidden border-y border-slate-200 bg-white py-5">
-      {/* subtle glow */}
-      
-
-      <motion.div
-        animate={{ x: ["0%", "-50%"] }}
-        transition={{
-          duration: 24,
-          repeat: Infinity,
-          ease: "linear",
-        }}
-        className="relative flex min-w-max items-center gap-6"
-      >
+    <section className="relative overflow-hidden border-y-2 border-[#111111] bg-[#FAF8FF] py-4">
+      <div className="y2k-marquee-track items-center gap-4 px-4">
         {duplicated.map((item, index) => {
           const Icon = item.icon;
-
           return (
             <div
-              key={index}
-              className="group flex items-center gap-3 px-5 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-200"
+              key={`${item.title}-${index}`}
+              className="flex shrink-0 items-center gap-2.5 rounded-full border border-[#111111] bg-white px-4 py-2 shadow-[2px_2px_0_#C9B3FF]"
             >
-              {/* icon container */}
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-900 text-white shadow-sm">
-                <Icon size={18} />
-              </div>
-
-              {/* text */}
-              <span className="text-sm font-semibold tracking-wide text-slate-700 transition-colors duration-300 group-hover:text-blue-800">
+              {Icon ? (
+                <Icon size={16} style={{ color: item.color }} />
+              ) : (
+                <Image
+                  src="/images/nityacloudtech.webp"
+                  alt="Nitya CloudTech"
+                  width={18}
+                  height={18}
+                  className="h-4 w-4 object-contain"
+                />
+              )}
+              <span className="text-xs font-bold tracking-wide text-[#111111]">
                 {item.title}
               </span>
             </div>
           );
         })}
-      </motion.div>
+      </div>
     </section>
   );
 }

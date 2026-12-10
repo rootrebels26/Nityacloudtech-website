@@ -1,168 +1,152 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ArrowRight, Building2, Briefcase, CheckCircle2} from "lucide-react";
 import { useState } from "react";
-import Link from "next/link";
-import StudentCard from "./PlacedStudentCard";
+import { Award, CheckCircle2, Code2, Star, Users } from "lucide-react";
+import { CanvasSectionHeader, PurpleCollagePill } from "@/Components/y2k/Y2KPrimitives";
 
-const students = [
+const trustIndicators = [
+  { label: "Learners Trained", value: "500+", icon: Users },
+  { label: "Learner Rating", value: "4.9/5", icon: Star },
+  { label: "Project-Based", value: "100%", icon: Code2 },
+  { label: "Placement Proof", value: "Verified", icon: Award },
+];
+
+const placedStudents = [
   {
-    image: "",
     name: "Faiys",
     role: "Fabric Data Engineer",
-    company: "Top MNC, Australia",
-    testimonial:
-      "The project-based learning helped me explain real-world data pipelines confidently in interviews.",
+    company: "Australia",
+    avatar: "/images/placed_students/placed1.webp",
+    quote:
+      "The Microsoft Fabric lakehouse labs and real medallion pipeline reviews gave me the confidence to clear my technical interviews.",
   },
   {
-    image: "/images/placed_students/placed1.webp",
     name: "Deepak Chauhan",
     role: "SQL Developer",
     company: "Nitya CloudTech",
-    testimonial:
-      "Structured mock interviews and mentorship helped me secure my first role.",
+    avatar: "/images/placed_students/placed1.webp",
+    quote:
+      "Working on real database performance tuning and analytics models bridged the gap between theory and production work.",
   },
   {
-    image: "/images/placed_students/placed2.webp",
     name: "Akash Mali",
     role: "Data Engineer",
     company: "Key Dynamics Solutions",
-    testimonial:
-      "Hands-on training gave me the confidence to clear technical rounds.",
+    avatar: "/images/placed_students/placed2.webp",
+    quote:
+      "Hands-on guidance in PySpark, ETL orchestration, and architecture design directly prepared me for client delivery roles.",
   },
   {
-    image: "/images/placed_students/placed3.webp",
     name: "Subhradyuti Jana",
     role: "Data Analyst",
     company: "Nitya CloudTech",
-    testimonial:
-      "The real datasets and projects made industry transition smooth.",
+    avatar: "/images/placed_students/placed3.webp",
+    quote:
+      "Structured feedback on SQL, Power BI semantic models, and mock interviews made my transition smooth and practical.",
   },
 ];
 
-export default function PlacedStudentSection() {
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const active = students[activeIndex];
+export default function PlacedStudentsSection() {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeStudent = placedStudents[selectedIndex];
 
   return (
-    <section className="bg-white px-6 py-24">
-      <div className="mx-auto max-w-6xl">
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <CanvasSectionHeader
+          eyebrow="Verified Outcomes"
+          title="career outcomes & placements"
+          tag="(verified)"
+          subtitle="Engineers trained on real data architectures and placed across technical roles."
+          align="center"
+        />
 
-        {/* HEADER */}
-        <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-900">
-              Career Outcomes
-            </p>
-
-            <h2 className="mt-3 text-3xl font-semibold text-slate-900 md:text-4xl">
-              From learning to real industry placements
-            </h2>
-          </div>
-
-          <Link
-            href="/proof"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900"
-          >
-            View All Outcomes
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+        {/* 4-Card Verified Trust Indicators */}
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {trustIndicators.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.label} className="y2k-card p-4 text-center">
+                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-[#111111] bg-[#7CFF00]">
+                  <Icon className="h-4 w-4 text-[#111111]" />
+                </div>
+                <p className="font-jakarta mt-2.5 text-2xl font-extrabold text-[#111111]">
+                  {item.value}
+                </p>
+                <p className="font-y2k-mono mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+                  {item.label}
+                </p>
+              </div>
+            );
+          })}
         </div>
 
-        {/* MAIN GRID */}
-        <div className="grid overflow-hidden rounded-2xl border border-slate-200 lg:grid-cols-[40%_60%]">
-
-          {/* LEFT PANEL (Outcome Summary) */}
-          <div className="bg-slate-50 p-10 lg:p-12">
-
-            <div className="flex items-center gap-2 text-blue-900">
-              <Building2 className="h-4 w-4" />
-              <span className="text-xs font-semibold uppercase tracking-[0.2em]">
-                Placement Impact
-              </span>
-            </div>
-
-            <h3 className="mt-6 text-3xl font-semibold leading-tight text-slate-900">
-              Real learners achieving real job transitions
-            </h3>
-
-            <p className="mt-5 text-sm leading-7 text-slate-600">
-              Structured training + projects + mentorship = industry-ready professionals.
+        {/* 2-Column Split Frame */}
+        <div className="mt-8 grid overflow-hidden rounded-2xl border-2 border-[#111111] bg-white shadow-[6px_6px_0_#59FF00] lg:grid-cols-[0.85fr_1.15fr]">
+          {/* Left Selector */}
+          <div className="border-b-2 border-[#111111] bg-[#FAF8FF] p-4 lg:border-b-0 lg:border-r-2">
+            <p className="font-y2k-mono mb-3 px-2 text-[10px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+              SELECT LEARNER // 0{selectedIndex + 1}
             </p>
+            <div className="space-y-2.5">
+              {placedStudents.map((student, idx) => {
+                const isActive = idx === selectedIndex;
+                return (
+                  <button
+                    key={student.name}
+                    type="button"
+                    onClick={() => setSelectedIndex(idx)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#111111] px-4 py-3 text-left transition ${
+                      isActive
+                        ? "bg-[#7CFF00] shadow-[3px_3px_0_#111111]"
+                        : "bg-white hover:bg-[#FAF8FF]"
+                    }`}
+                  >
+                    <div>
+                      <p className="font-jakarta text-sm font-extrabold text-[#111111]">
+                        {student.name}
+                      </p>
+                      <p className="text-xs text-[#4A4A5A]">
+                        {student.role} • {student.company}
+                      </p>
+                    </div>
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#111111]" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-            <div className="mt-8 space-y-3 text-sm text-slate-600">
-              <div className="flex gap-2">
-               
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 text-blue-900" />
-                Role-based training paths
+          {/* Right Detail */}
+          <div className="flex flex-col justify-between p-6 sm:p-8">
+            <div>
+              <div className="flex flex-wrap items-center gap-4">
+                <img
+                  src={activeStudent.avatar}
+                  alt={activeStudent.name}
+                  className="h-16 w-16 rounded-2xl border-2 border-[#111111] object-cover shadow-[3px_3px_0_#C9B3FF]"
+                />
+                <div>
+                  <PurpleCollagePill>VERIFIED PLACEMENT</PurpleCollagePill>
+                  <h3 className="font-jakarta mt-2 text-2xl font-extrabold text-[#111111]">
+                    {activeStudent.name}
+                  </h3>
+                  <p className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
+                    {activeStudent.role} — {activeStudent.company}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-blue-900" />
-                Interview preparation system
-              </div>
-
-              <div className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 text-blue-900" />
-                Real project exposure
-              </div>
+              <blockquote className="font-editorial mt-6 border-l-4 border-[#59FF00] pl-4 text-2xl italic leading-snug text-[#111111] sm:text-3xl">
+                &ldquo;{activeStudent.quote}&rdquo;
+              </blockquote>
             </div>
 
+            <div className="font-y2k-mono mt-6 flex items-center justify-between border-t border-[#111111]/15 pt-4 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+              <span>PORTFOLIO + MOCK INTERVIEWS</span>
+              <span>NITYA CLOUDTECH ALUMNI</span>
+            </div>
           </div>
-
-          {/* RIGHT PANEL */}
-          <div className="p-10 lg:p-14">
-
-            <motion.div
-              key={activeIndex}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-            >
-
-              <div className="flex items-center gap-2 text-blue-900">
-                <Briefcase className="h-4 w-4" />
-                <span className="text-xs font-semibold uppercase tracking-[0.2em]">
-                  Case Study
-                </span>
-              </div>
-
-              <h3 className="mt-4 text-2xl font-semibold text-slate-900">
-                {active.role}
-              </h3>
-
-              <p className="mt-4 text-sm leading-7 text-slate-600">
-                “{active.testimonial}”
-              </p>
-
-              <div className="mt-8 border-t border-slate-100 pt-6">
-                <p className="text-sm font-semibold text-slate-900">
-                  {active.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {active.company}
-                </p>
-              </div>
-
-              {/* avatars */}
-              <div className="mt-8 flex gap-3">
-                {students.map((s, i) => (
-                  <StudentCard
-                    key={i}
-                    student={s}
-                    active={i === activeIndex}
-                    onClick={() => setActiveIndex(i)}
-                  />
-                ))}
-              </div>
-
-            </motion.div>
-
-          </div>
-
         </div>
       </div>
     </section>

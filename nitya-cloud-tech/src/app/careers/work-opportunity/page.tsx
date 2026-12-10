@@ -44,7 +44,7 @@ export default function WorkOpportunities() {
 
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight mb-6">
                 Register at <br />
-                <span className="text-blue-600">Nityacloudtech</span>
+                <span className="text-blue-600">Nitya CloudTech</span>
               </h1>
 
               <p className="text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed font-medium">

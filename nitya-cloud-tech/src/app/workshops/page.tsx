@@ -24,7 +24,7 @@ export default function WorkshopsPage() {
         <h1 className="text-4xl font-bold leading-tight md:text-5xl">
           Upgrade Your Skills with{" "}
           <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
-            Nitya Cloudtech Workshops
+            Nitya CloudTech Workshops
           </span>
         </h1>
 

@@ -17,7 +17,7 @@ export default function ProgramsLiveClient() {
 
   return (
     <>
-      <main className="relative flex min-h-screen flex-col overflow-hidden bg-white pt-20 pb-24">
+      <main className="relative flex min-h-screen flex-col overflow-hidden bg-transparent pt-12 pb-20">
         {/* Decorative blurred background */}
         <div className="pointer-events-none absolute top-[-10%] right-[-5%] h-[50%] w-[50%] rounded-full bg-blue-500/5 blur-[120px] opacity-40" />
         <div className="pointer-events-none absolute bottom-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-indigo-500/5 blur-[100px] opacity-30" />
