@@ -181,3 +181,44 @@ test("AI Interview Coach Studio includes conversational UI, camera proctor freez
   assert.ok(studentPage.includes("InterviewCoachStudio"));
   assert.ok(adminPage.includes("InterviewCoachStudio"));
 });
+
+test("AI Resume Builder includes Canva font pairings, design studio controls, DOCX theme sync, and deferred pagination", () => {
+  const canvaPanel = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/ai-resume-builder/engine/CanvaDesignPanel.jsx"),
+    "utf8",
+  );
+  assert.ok(canvaPanel.includes("FONT_PAIRINGS"));
+  assert.ok(canvaPanel.includes("Heading Font"));
+  assert.ok(canvaPanel.includes("Body Font"));
+  assert.ok(canvaPanel.includes("Header Banner Style"));
+  assert.ok(canvaPanel.includes("Skill Display Style"));
+  assert.ok(canvaPanel.includes("Reset"));
+
+  const canvas = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/ai-resume-builder/engine/DynamicResumeCanvas.jsx"),
+    "utf8",
+  );
+  assert.ok(canvas.includes("headerStyleOverride"));
+  assert.ok(canvas.includes("skillStyleOverride"));
+  assert.ok(canvas.includes("nameScale"));
+
+  const docx = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/ai-resume-builder/engine/docxService.js"),
+    "utf8",
+  );
+  assert.ok(docx.includes("normalizeDocxFont"));
+  assert.ok(docx.includes("normalizeDocxHex"));
+
+  const a4 = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/ai-resume-builder/engine/A4PageSheet.jsx"),
+    "utf8",
+  );
+  assert.ok(a4.includes("React.memo"));
+
+  const resumePage = fs.readFileSync(
+    path.join(SRC_ROOT, "app/dashboard/ai-resume-builder/page.tsx"),
+    "utf8",
+  );
+  assert.ok(resumePage.includes("useDeferredValue"));
+  assert.ok(resumePage.includes("Quick Font Pairing"));
+});

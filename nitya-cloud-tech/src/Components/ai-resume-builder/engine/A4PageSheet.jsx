@@ -18,7 +18,7 @@ import { isFullBleedTemplate } from './templatesList';
  *    - Exact horizontal and vertical centering (in the middle).
  *    - All resume data, projects, and experiences remain completely visible.
  */
-export function A4PageSheet({
+function A4PageSheetInner({
   pageData,
   pageIdx = 0,
   pageCount = 1,
@@ -47,6 +47,7 @@ export function A4PageSheet({
     compact: '9mm 12mm',
     normal: '12mm 14mm',
     spacious: '16mm 18mm',
+    relaxed: '16mm 18mm',
   };
   const sheetPadding = isFullBleed
     ? '0'
@@ -202,3 +203,5 @@ export function A4PageSheet({
     </div>
   );
 }
+
+export const A4PageSheet = React.memo(A4PageSheetInner);

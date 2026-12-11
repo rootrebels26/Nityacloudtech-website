@@ -37,7 +37,11 @@ export function getTemplateVisualArchetype(templateDef = {}, activeLayout) {
   return 'single-column';
 }
 
-export function getTemplateHeaderStyle(templateDef = {}, activeLayout) {
+export function getTemplateHeaderStyle(templateDef = {}, activeLayout, preferences = {}) {
+  const override = preferences?.headerStyle;
+  if (override && override !== 'auto') {
+    return override;
+  }
   if (templateDef.headerStyle) {
     return templateDef.headerStyle;
   }
