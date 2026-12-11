@@ -882,3 +882,142 @@ h1, h2, h3, h4, .font-display {
 @media (prefers-reduced-motion: reduce) {
   .marketing-surface article:hover { transform: none; box-shadow: none; }
 }
+
+/* ============================================================================
+ * Y2K Editorial Collage System (Public Marketing Surface Only)
+ * ============================================================================ */
+
+.font-jakarta {
+  font-family: "Plus Jakarta Sans", var(--font-jakarta), system-ui, sans-serif;
+}
+
+.font-editorial {
+  font-family: "Instrument Serif", var(--font-instrument-serif), Georgia, serif;
+}
+
+.font-y2k-mono {
+  font-family: "Space Mono", var(--font-space-mono), ui-monospace, monospace;
+}
+
+.y2k-sky-meadow-bg {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.45) 0%, transparent 28%),
+    radial-gradient(circle at 82% 16%, rgba(255, 255, 255, 0.38) 0%, transparent 30%),
+    linear-gradient(180deg, #3b6cb7 0%, #9bc5ff 28%, #cfe4ff 48%, #8ce058 76%, #256a1b 100%);
+}
+
+.y2k-artboard-grid {
+  background-color: #faf8ff;
+  background-image:
+    linear-gradient(to right, rgba(155, 107, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(138, 184, 254, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.y2k-sticker-shadow {
+  filter:
+    drop-shadow(2px 0 0 #ffffff)
+    drop-shadow(-2px 0 0 #ffffff)
+    drop-shadow(0 2px 0 #ffffff)
+    drop-shadow(0 -2px 0 #ffffff)
+    drop-shadow(4px 6px 0 rgba(17, 17, 17, 0.22));
+}
+
+.y2k-card {
+  border: 1.5px solid #111111;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #111111;
+  box-shadow: 4px 4px 0 #c9b3ff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.y2k-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #59ff00;
+}
+
+.y2k-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border: 1.5px solid #111111;
+  border-radius: 0.75rem;
+  background-color: #111111;
+  color: #faf8ff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 4px 4px 0 #59ff00;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.y2k-btn-primary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 #59ff00;
+}
+
+.y2k-btn-primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #59ff00;
+}
+
+.y2k-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border: 1.5px solid #111111;
+  border-radius: 0.75rem;
+  background-color: #faf8ff;
+  color: #111111;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 4px 4px 0 #9b6bff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.y2k-btn-secondary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 #8ab8fe;
+}
+
+.y2k-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border: 1.5px solid #111111;
+  border-radius: 0.75rem;
+  background-color: #7cff00;
+  color: #111111;
+  font-weight: 700;
+  font-size: 0.875rem;
+  box-shadow: 4px 4px 0 #111111;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.y2k-btn-accent:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 6px 6px 0 #111111;
+}
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 24s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}

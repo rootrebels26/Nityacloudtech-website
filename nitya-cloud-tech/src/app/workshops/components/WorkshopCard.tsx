@@ -24,7 +24,7 @@ export default function WorkshopCard({ workshop }: Props) {
       {/* Image Section */}
       <div className="relative h-52 overflow-hidden">
         <Image
-          src={workshop.image || "/workshop_images/default.jpg"}
+          src={workshop.image || "/workshop_images/ms-dataengineer.webp"}
           alt={workshop.title}
           fill
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

@@ -1,101 +1,92 @@
 "use client";
 
-import Image from "next/image";
 import { Building2, GraduationCap } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
-const companies = [
-  "/images/partners/deosi.webp",
-  "/images/partners/kds.svg",
-  "/images/partners/unionsys-technologies.webp",
+const academicLogos = [
+  { name: "Partner College 01", src: "/images/colleges/colleges1.webp" },
+  { name: "Partner College 02", src: "/images/colleges/colleges2.webp" },
+  { name: "Partner College 03", src: "/images/colleges/college3.webp" },
+  { name: "Partner College 04", src: "/images/colleges/colleges4.webp" },
 ];
 
-const colleges = [
-  "/images/colleges/colleges1.webp",
-  "/images/colleges/colleges2.webp",
-  "/images/colleges/college3.webp",
-  "/images/colleges/colleges4.webp",
+const industryLogos = [
+  { name: "Deosi", src: "/images/partners/deosi.webp" },
+  { name: "Key Dynamics Solutions", src: "/images/partners/kds.svg" },
+  { name: "Unionsys Technologies", src: "/images/partners/unionsys-technologies.webp" },
 ];
 
 export default function TrustedPartnersStrip() {
   return (
-    <section className="relative bg-white py-16">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <span className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-800">
-              Trusted Network
-            </span>
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <CanvasSectionHeader
+          eyebrow="Ecosystem Network"
+          title="academic & industry partners"
+          tag="(verified)"
+          subtitle="Institutions and technology organizations we collaborate with."
+          align="center"
+        />
 
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 md:text-4xl">
-              Our Academic Tie-ups & Industry Partners
-            </h2>
-
-            <p className="mt-4 text-slate-600">
-              A growing collaboration network helping learners move from
-              classroom knowledge to real industry-ready skills.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-blue-100 bg-blue-50 px-5 py-3 text-sm font-semibold text-blue-900">
-            Training • Projects • Career Growth
-          </div>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Colleges */}
-          <div className="rounded-[28px] border border-slate-200 bg-slate-50 p-6">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-800 shadow-sm">
-                <GraduationCap size={21} />
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          {/* Academic Tie-ups */}
+          <div className="y2k-card p-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00]">
+                <GraduationCap className="h-5 w-5 text-[#111111]" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-950">Academic Tie-ups</h3>
-                <p className="text-sm text-slate-500">Colleges & institutions</p>
+                <h3 className="font-jakarta text-lg font-extrabold text-[#111111]">
+                  Academic Tie-ups
+                </h3>
+                <p className="text-xs text-[#4A4A5A]">
+                  Campus workshops, technical bootcamps &amp; curriculum alignment
+                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {colleges.map((logo, index) => (
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {academicLogos.map((logo) => (
                 <div
-                  key={index}
-                  className="flex h-26 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                  key={logo.src}
+                  className="flex h-20 items-center justify-center rounded-xl border border-[#111111] bg-[#FAF8FF] p-3 transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#59FF00]"
                 >
-                  <Image
-                    src={logo}
-                    alt="Academic Tie-up"
-                    width={130}
-                    height={95}
-                    className="max-h-18 w-auto object-contain"
+                  <img
+                    src={logo.src}
+                    alt={logo.name}
+                    className="max-h-12 w-auto object-contain"
                   />
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Companies */}
-          <div className="rounded-[28px] border border-blue-100 bg-blue-50/60 p-6">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-800 shadow-sm">
-                <Building2 size={21} />
+          {/* Industry Partners */}
+          <div className="y2k-card p-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#8AB8FE]">
+                <Building2 className="h-5 w-5 text-[#111111]" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-950">Industry Partners</h3>
-                <p className="text-sm text-slate-500">Companies & collaborators</p>
+                <h3 className="font-jakarta text-lg font-extrabold text-[#111111]">
+                  Industry Partners
+                </h3>
+                <p className="text-xs text-[#4A4A5A]">
+                  Project delivery, hiring pipelines &amp; engineering collaboration
+                </p>
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              {companies.map((logo, index) => (
+            <div className="mt-6 grid grid-cols-3 gap-3">
+              {industryLogos.map((logo) => (
                 <div
-                  key={index}
-                  className="flex h-24 items-center justify-center rounded-2xl border border-blue-100 bg-white px-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                  key={logo.src}
+                  className="flex h-20 items-center justify-center rounded-xl border border-[#111111] bg-[#FAF8FF] p-3 transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#59FF00]"
                 >
-                  <Image
-                    src={logo}
-                    alt="Industry Partner"
-                    width={135}
-                    height={95}
-                    className="max-h-16 w-auto object-contain"
+                  <img
+                    src={logo.src}
+                    alt={logo.name}
+                    className="max-h-12 w-auto object-contain"
                   />
                 </div>
               ))}

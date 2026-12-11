@@ -1,260 +1,319 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, ExternalLink, Menu, X } from "lucide-react";
 
-import { ThemeToggle } from "@/Components/theme/theme-toggle";
+const AI_INTERVIEW_URL = "https://ai-interview-feature.vercel.app/";
 
-const primary = [
-  { label: "Home", href: "/" },
-  { label: "Training Programs", href: "/courses" },
-];
-
-const secondary = [
+const coreNavLinks = [
+  { label: "Training", href: "/programs" },
   { label: "Hire Talent", href: "/hire-talent" },
   { label: "Success Stories", href: "/proof" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
 
-/* Only routes the company actually delivers. */
+const learningServiceLinks = [
+  { label: "Live & Recorded Programs", href: "/programs" },
+  { label: "Workshops", href: "/workshops" },
+  { label: "Recorded Courses", href: "/recorded" },
+  { label: "Services", href: "/services" },
+  { label: "Careers & Internships", href: "/careers" },
+];
+
 const consultingLinks = [
   { label: "Consulting Overview", href: "/consulting" },
-  { label: "IT & Cloud Consulting", href: "/services" },
   { label: "Website Development", href: "/consulting/website-development" },
 ];
 
-const linkBase = "rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors";
-const linkIdle =
-  "text-slate-600 hover:bg-slate-100 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white";
-const linkActive = "text-blue-700 dark:text-blue-300";
-
 export default function Navbar() {
   const pathname = usePathname();
-  const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
-  const [consultingOpenPath, setConsultingOpenPath] = useState<string | null>(null);
-  const mobileOpen = mobileOpenPath === pathname;
-  const consultingOpen = consultingOpenPath === pathname;
-  const setMobileOpen = (next: boolean | ((v: boolean) => boolean)) => {
-    const val = typeof next === "function" ? next(mobileOpen) : next;
-    setMobileOpenPath(val ? pathname : null);
-  };
-  const setConsultingOpen = (next: boolean | ((v: boolean) => boolean)) => {
-    const val = typeof next === "function" ? next(consultingOpen) : next;
-    setConsultingOpenPath(val ? pathname : null);
-  };
-  const consultingRef = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const [consultingOpen, setConsultingOpen] = useState(false);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
-
-  useEffect(() => {
-    if (!consultingOpen) return;
-    const onClick = (event: MouseEvent) => {
-      if (consultingRef.current && !consultingRef.current.contains(event.target as Node)) {
-        setConsultingOpenPath(null);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setConsultingOpenPath(null);
-    };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onClick);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [consultingOpen]);
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname?.startsWith(href) ?? false;
+  };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-[#f5f9ff]/95 backdrop-blur dark:border-slate-800 dark:bg-[#0b1220]/95">
-      <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMobileOpen(false)}>
-          <span className="relative h-9 w-9 overflow-hidden rounded-lg">
-            <Image
+    <header className="sticky top-0 z-40 border-b-[1.5px] border-[#111111] bg-[#FAF8FF]/90 backdrop-blur-md">
+      <nav className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+        {/* Top-Left Editorial Brand Lockup */}
+        <Link
+          href="/"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border-[1.5px] border-[#111111] bg-white shadow-[2px_2px_0_#9B6BFF]">
+            <img
               src="/images/nityacloudtech.webp"
               alt="Nitya CloudTech"
-              fill
-              sizes="36px"
-              className="object-contain"
-              priority
+              className="h-7 w-7 object-contain"
             />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-[15px] font-bold tracking-[-0.01em] text-slate-900 dark:text-white">
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-jakarta text-lg font-extrabold tracking-tight text-[#111111] sm:text-xl">
               Nitya CloudTech
             </span>
-            <span className="hidden text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:block">
-              Dream • Achieve • Succeed
-            </span>
-          </span>
+          </div>
         </Link>
 
-        {/* Home · Training Programs · Consulting ▼ · Hire Talent · … */}
-        <div className="ml-4 hidden items-center gap-0.5 xl:flex">
-          {primary.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={isActive(link.href) ? "page" : undefined}
-              className={`${linkBase} ${isActive(link.href) ? linkActive : linkIdle}`}
-            >
-              {link.label}
-            </Link>
-          ))}
+        {/* Desktop Navigation */}
+        <div className="hidden items-center gap-1 lg:flex">
+          <Link
+            href="/programs"
+            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              isActive("/programs")
+                ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+            }`}
+          >
+            Training
+          </Link>
 
-          <div ref={consultingRef} className="relative">
+          {/* Consulting Dropdown (Hover + Click) */}
+          <div
+            className="relative"
+            onMouseEnter={() => setConsultingOpen(true)}
+            onMouseLeave={() => setConsultingOpen(false)}
+          >
             <button
               type="button"
-              onClick={() => setConsultingOpen((value) => !value)}
+              onClick={() => setConsultingOpen((prev) => !prev)}
               aria-expanded={consultingOpen}
-              aria-haspopup="menu"
-              className={`${linkBase} flex items-center gap-1 ${
-                isActive("/consulting") || isActive("/services") ? linkActive : linkIdle
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+                isActive("/consulting")
+                  ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                  : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
               }`}
             >
               Consulting
-              <ChevronDown
-                size={14}
-                aria-hidden="true"
-                className={`transition-transform ${consultingOpen ? "rotate-180" : ""}`}
-              />
+              {consultingOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
             </button>
 
-            {consultingOpen ? (
-              <div
-                role="menu"
-                aria-label="Consulting"
-                className="ui-rise absolute left-0 top-full mt-2 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-900"
-              >
-                {consultingLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    role="menuitem"
-                    className={`block rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
-                      isActive(item.href)
-                        ? "bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300"
-                        : "text-slate-700 hover:bg-slate-100 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+            {consultingOpen && (
+              <div className="absolute left-0 top-full z-50 w-60 pt-1.5">
+                <div className="border-[1.5px] border-[#111111] bg-[#FAF8FF] p-1.5 shadow-[4px_4px_0_#59FF00]">
+                  {consultingLinks.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setConsultingOpen(false)}
+                      className={`block px-3 py-2 text-xs font-bold uppercase tracking-wider transition ${
+                        pathname === item.href
+                          ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                          : "text-[#111111] hover:bg-[#8AB8FE]/30"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            ) : null}
+            )}
           </div>
 
-          {secondary.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={isActive(link.href) ? "page" : undefined}
-              className={`${linkBase} ${isActive(link.href) ? linkActive : linkIdle}`}
-            >
-              {link.label}
-            </Link>
-          ))}
+          <Link
+            href="/hire-talent"
+            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              isActive("/hire-talent")
+                ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+            }`}
+          >
+            Hire Talent
+          </Link>
+
+          <Link
+            href="/proof"
+            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              isActive("/proof")
+                ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+            }`}
+          >
+            Success Stories
+          </Link>
+
+          <Link
+            href="/about"
+            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              isActive("/about")
+                ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+            }`}
+          >
+            About
+          </Link>
+
+          <Link
+            href="/contact"
+            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              isActive("/contact")
+                ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+            }`}
+          >
+            Contact
+          </Link>
+
+          <a
+            href={AI_INTERVIEW_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#111111]/80 transition hover:bg-[#C9B3FF]/40 hover:text-[#111111]"
+          >
+            AI Interview
+            <ExternalLink className="h-3 w-3" />
+          </a>
         </div>
 
-        {/* Account actions */}
-        <div className="ml-auto flex items-center gap-1.5">
-          <ThemeToggle className="h-9 w-9" />
+        {/* Right Controls: Book Consultation CTA + 44px Circle Menu Button */}
+        <div className="flex items-center gap-3">
           <Link
-            href="/login"
-            className="hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white sm:block"
+            href="/contact?type=consulting"
+            onClick={() => setOpen(false)}
+            className="hidden border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#111111] shadow-[3px_3px_0_#111111] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#111111] sm:inline-flex"
           >
-            Login
-          </Link>
-          <Link
-            href="/signup"
-            className="hidden rounded-lg bg-blue-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-blue-600 sm:block"
-          >
-            Register
+            Book Consultation
           </Link>
 
           <button
             type="button"
-            onClick={() => setMobileOpen((value) => !value)}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 xl:hidden"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#111111] text-white transition hover:scale-105 hover:bg-[#9B6BFF]"
           >
-            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </nav>
 
-      {/* Mobile / tablet drawer */}
-      {mobileOpen ? (
-        <div className="border-t border-slate-200 bg-white px-4 pb-4 pt-3 dark:border-slate-800 dark:bg-[#0b1220] xl:hidden">
-          <div className="mx-auto max-w-7xl space-y-1">
-            {[...primary, ...secondary].slice(0, 2).map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
-                  isActive(link.href)
-                    ? "bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300"
-                    : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
+      {/* Collage Menu Drawer (Mobile & Desktop) */}
+      {open && (
+        <div className="max-h-[calc(100vh-76px)] overflow-y-auto border-t-[1.5px] border-[#111111] bg-[#FAF8FF] px-4 py-5 shadow-[0_16px_40px_rgba(17,17,17,0.18)] sm:px-8">
+          {/* Mobile-Only Quick Conversion Bar */}
+          <div className="mb-5 flex flex-col gap-2.5 border-b border-dashed border-[#111111]/30 pb-4 sm:hidden">
+            <Link
+              href="/programs/live"
+              onClick={() => setOpen(false)}
+              className="y2k-btn-primary w-full justify-center px-4 py-2.5 text-xs uppercase tracking-wider"
+            >
+              Explore Live Programs
+            </Link>
+            <Link
+              href="/contact?type=consulting"
+              onClick={() => setOpen(false)}
+              className="y2k-btn-accent w-full justify-center px-4 py-2.5 text-xs uppercase tracking-wider"
+            >
+              Book Free Consultation
+            </Link>
+          </div>
 
-            <details className="rounded-lg">
-              <summary className="cursor-pointer list-none rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 marker:hidden hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
-                Consulting
-              </summary>
-              <div className="mt-1 space-y-1 border-l border-slate-200 pl-3 dark:border-slate-700">
-                {consultingLinks.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    {item.label}
-                  </Link>
+          {/* 3-Column Directory */}
+          <div className="grid gap-6 md:grid-cols-3">
+            {/* Column 1 */}
+            <div>
+              <p className="font-y2k-mono mb-3 inline-block border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                {"// CORE NAVIGATION"}
+              </p>
+              <ul className="space-y-1.5">
+                {coreNavLinks.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-[44px] items-center px-3 text-sm font-bold transition ${
+                        isActive(item.href)
+                          ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                          : "text-[#111111] hover:bg-[#8AB8FE]/25"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </details>
+              </ul>
+            </div>
 
-            {secondary.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
-                  isActive(link.href)
-                    ? "bg-blue-50 text-blue-700 dark:bg-slate-800 dark:text-blue-300"
-                    : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {/* Column 2 */}
+            <div>
+              <p className="font-y2k-mono mb-3 inline-block border border-[#111111] bg-[#8AB8FE] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                {"// LEARNING & SERVICES"}
+              </p>
+              <ul className="space-y-1.5">
+                {learningServiceLinks.map((item) => (
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-[44px] items-center px-3 text-sm font-bold transition ${
+                        isActive(item.href)
+                          ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                          : "text-[#111111] hover:bg-[#8AB8FE]/25"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            {/* Column 3 */}
+            <div>
+              <p className="font-y2k-mono mb-3 inline-block border border-[#111111] bg-[#C9B3FF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                {"// CONSULTING & TOOLS"}
+              </p>
+              <ul className="space-y-1.5">
+                {consultingLinks.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-[44px] items-center px-3 text-sm font-bold transition ${
+                        pathname === item.href
+                          ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
+                          : "text-[#111111] hover:bg-[#8AB8FE]/25"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <a
+                    href={AI_INTERVIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-[44px] items-center justify-between px-3 text-sm font-bold text-[#111111] transition hover:bg-[#C9B3FF]/40"
+                  >
+                    <span>AI Interview Coach</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </li>
+              </ul>
+
               <Link
-                href="/login"
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100"
+                href="/contact?type=consulting"
+                onClick={() => setOpen(false)}
+                className="y2k-btn-primary mt-4 hidden w-full justify-center px-4 py-2.5 text-xs uppercase tracking-wider sm:flex"
               >
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="rounded-lg bg-blue-700 px-4 py-2.5 text-center text-sm font-semibold text-white"
-              >
-                Register
+                Book Consultation
               </Link>
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </header>
   );
 }
-

@@ -1,103 +1,114 @@
 import Link from "next/link";
-import { ArrowRight, FileText, Lock, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileText, Mic } from "lucide-react";
+import {
+  CanvasSectionHeader,
+  NeonSuperscriptTag,
+  WaveRibbon,
+} from "@/Components/y2k/Y2KPrimitives";
 
 const tools = [
   {
     title: "AI Resume Builder",
+    tag: "(100 templates)",
     href: "/dashboard/ai-resume-builder",
     icon: FileText,
+    wave: "#9BC5FF",
     copy:
-      "Upload a PDF or DOCX resume. We extract your real details, show an ATS estimate and highlight the sections that are missing — nothing is invented.",
+      "Upload a PDF, DOCX, TXT, RTF, or image resume to extract your existing experience, skills, and education into a 10-section editor—without inventing details.",
     points: [
-      "PDF and DOCX extraction",
-      "ATS + job-description match",
-      "Only you can open the original file",
+      "100 role-specific templates with optional profile photo support",
+      "ATS compatibility check & job-description keyword matching",
+      "Client-side searchable PDF & Word (.docx) download",
     ],
+    cta: "Open AI Resume Builder",
   },
   {
     title: "AI Interview Coach",
+    tag: "(mock practice)",
     href: "/dashboard/interview",
     icon: Mic,
+    wave: "#C9B3FF",
     copy:
-      "Practise role-specific interviews with an in-browser interviewer. Answers are evaluated by the platform, and minutes are metered on the server.",
+      "Practice technical and behavioral interviews tailored to a target job role, experience level, and job description directly inside your learner dashboard.",
     points: [
-      "Role, level and JD based questions",
-      "Browser voice — no paid avatar service",
-      "Strengths, gaps and per-question feedback",
+      "Role, difficulty, and job-description aware question sets",
+      "Browser voice or text answer submission",
+      "Structured per-question feedback and session history",
     ],
+    cta: "Open Interview Coach",
   },
 ];
 
 export default function AiToolsSection() {
   return (
-    <section className="bg-white px-6 py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+    <section className="border-t-2 border-[#111111]/15 px-5 py-16 sm:px-8">
+      <div className="mx-auto max-w-[1140px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-700">
-              AI tools
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
-              Career tools that stay inside your account
-            </h2>
-            <p className="mt-4 text-base leading-7 text-slate-600">
-              Both tools run on the same platform as your courses, so your resumes, interview
-              history and entitlements never leave your account.
-            </p>
-          </div>
+          <CanvasSectionHeader
+            eyebrow="Career Tools"
+            title="resume &amp; interview tools in your account"
+            tag="(included)"
+            subtitle="Built directly into the learner portal so your saved resumes and interview sessions stay under your own account."
+          />
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:border-blue-200 hover:text-blue-700"
+            className="inline-flex items-center gap-2 rounded-xl border-2 border-[#111111] bg-white px-4 py-2.5 text-sm font-bold text-[#111111] shadow-[3px_3px_0_#111111] transition hover:-translate-y-0.5 hover:bg-[#7CFF00]"
           >
             Compare plans <ArrowRight size={15} />
           </Link>
         </div>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
           {tools.map((tool) => {
             const Icon = tool.icon;
             return (
               <article
                 key={tool.title}
-                className="flex flex-col rounded-[1.5rem] border border-slate-200 bg-[#f8fbff] p-6"
+                className="y2k-card relative flex flex-col justify-between overflow-hidden rounded-2xl p-6"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-900 text-white">
-                    <Icon size={19} />
-                  </span>
-                  <h3 className="text-lg font-semibold text-slate-900">{tool.title}</h3>
+                <WaveRibbon color={tool.wave} />
+                <div className="relative z-10 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#111111] bg-[#FAF8FF] text-[#111111]">
+                        <Icon size={20} />
+                      </div>
+                      <h3 className="text-xl font-bold text-[#111111]">
+                        {tool.title}
+                      </h3>
+                    </div>
+                    <NeonSuperscriptTag>{tool.tag}</NeonSuperscriptTag>
+                  </div>
+
+                  <p className="text-sm leading-relaxed text-[#334155]">
+                    {tool.copy}
+                  </p>
+
+                  <ul className="space-y-2 pt-1">
+                    {tool.points.map((pt) => (
+                      <li
+                        key={pt}
+                        className="flex items-center gap-2 text-xs font-semibold text-[#111111]"
+                      >
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5e48d7]" />
+                        {pt}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-4 text-sm leading-7 text-slate-600">{tool.copy}</p>
-                <ul className="mt-4 space-y-2 text-sm text-slate-700">
-                  {tool.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2">
-                      <span aria-hidden="true" className="mt-1.5 h-1.5 w-1.5 rounded-full bg-blue-700" />
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href={tool.href}
-                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-800 hover:text-blue-900"
-                >
-                  Open {tool.title}
-                  <ArrowRight size={15} />
-                </Link>
+
+                <div className="relative z-10 mt-6 pt-2">
+                  <Link
+                    href={tool.href}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#111111] bg-[#111111] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#5e48d7]"
+                  >
+                    {tool.cta} <ArrowRight size={14} />
+                  </Link>
+                </div>
               </article>
             );
           })}
         </div>
-
-        <p className="mt-6 flex items-start gap-2 text-xs leading-6 text-slate-500">
-          <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Sign-in is required. Usage limits are enforced by the server against your active plan, and
-          a generation is only counted after it succeeds.
-        </p>
-        <p className="mt-2 flex items-start gap-2 text-xs leading-6 text-slate-500">
-          <Sparkles size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          No external interview deployment, no paid avatar or voice provider — the interviewer runs
-          in your browser using the Web Speech APIs where available.
-        </p>
       </div>
     </section>
   );

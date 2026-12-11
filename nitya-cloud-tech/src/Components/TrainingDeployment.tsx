@@ -1,139 +1,137 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  GraduationCap,
-  Code2,
-  BriefcaseBusiness,
-  UsersRound,
+  ArrowRight,
   CheckCircle2,
+  ClipboardCheck,
+  Code2,
+  Compass,
+  Rocket,
 } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
-const items = [
+const positioningPoints = [
+  "Choose a structured cloud, data, or AI learning track",
+  "Attend live instructor-led sessions with hands-on labs",
+  "Build production-style medallion lakehouse & AI projects",
+  "Prepare for global certifications and technical interviews",
+];
+
+const ecosystemGrid = [
   {
-    title: "Training Programs",
-    icon: GraduationCap,
-    desc: "Structured learning in Data Engineering, AI, Cloud, and Analytics with real-world focus.",
+    step: "STEP_01",
+    title: "Track & Foundations",
+    icon: Compass,
+    description:
+      "Align on the right engineering track—Fabric, Databricks, Snowflake, AWS, or Agentic AI.",
   },
   {
-    title: "Consulting Solutions",
+    step: "STEP_02",
+    title: "Guided Implementation",
     icon: Code2,
-    desc: "We design and build scalable dashboards, automation systems, and cloud solutions.",
+    description:
+      "Write SQL, PySpark, and orchestration pipelines inside real cloud workspaces.",
   },
   {
-    title: "Talent Deployment",
-    icon: UsersRound,
-    desc: "We connect skilled, project-ready talent with real business requirements.",
+    step: "STEP_03",
+    title: "Architecture & Cert Prep",
+    icon: ClipboardCheck,
+    description:
+      "Review system designs with mentors and practice exam-grade scenarios.",
   },
   {
-    title: "Enterprise Support",
-    icon: BriefcaseBusiness,
-    desc: "End-to-end guidance for digital transformation and operational optimization.",
+    step: "STEP_04",
+    title: "Career Deployment",
+    icon: Rocket,
+    description:
+      "Refine your resume with our AI builder, run mock interviews, and target verified roles.",
   },
 ];
 
 export default function TrainingToDeployment() {
   return (
-    <section className="bg-white px-6 py-20">
-      <div className="mx-auto max-w-7xl">
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <CanvasSectionHeader
+          eyebrow="Learning Journey"
+          title="from training to deployment"
+          tag="(4 stages)"
+          subtitle="A clear, repeatable progression from fundamentals to production readiness."
+          align="center"
+        />
 
-        {/* HEADER */}
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-900">
-            Nitya CloudTech Ecosystem
-          </p>
+        <div className="mt-10 grid items-stretch gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+          {/* Left Positioning Card */}
+          <div className="y2k-card flex flex-col justify-between p-6 sm:p-8">
+            <div>
+              <span className="font-y2k-mono inline-block rounded border border-[#111111] bg-[#7CFF00] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#111111]">
+                EXECUTION FRAMEWORK
+              </span>
+              <h3 className="font-jakarta mt-4 text-2xl font-extrabold tracking-tight text-[#111111]">
+                Built around real engineering workflows, not slide decks.
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-[#4A4A5A]">
+                Every cohort pairs live concept walkthroughs with graded labs,
+                portfolio capstones, and structured interview preparation.
+              </p>
 
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 md:text-4xl">
-            A unified system of training, consulting & deployment
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-            We operate as a connected ecosystem — transforming learners into professionals
-            and enabling businesses to build, scale, and optimize systems.
-          </p>
-        </div>
-
-        {/* MAIN LAYOUT (CONSULTANCY STYLE) */}
-        <div className="mt-16 grid gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-
-          {/* LEFT - STRATEGIC POSITIONING */}
-          <div>
-
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-900">
-              Our Approach
-            </p>
-
-            <h3 className="mt-3 text-2xl font-semibold text-slate-900">
-              From learning to real business impact
-            </h3>
-
-            <p className="mt-4 text-sm leading-7 text-slate-600">
-              We don’t operate as separate services. Every capability is part of one
-              structured system designed to create outcomes — for individuals and organizations.
-            </p>
-
-            <div className="mt-6 space-y-3">
-              {[
-                "Structured learning pathways",
-                "Real project-based execution",
-                "Business consulting integration",
-                "Talent-ready deployment system",
-              ].map((item) => (
-                <div key={item} className="flex items-start gap-2 text-sm text-slate-600">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 text-blue-900" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-          </div>
-
-          {/* RIGHT - CLEAN LIST (NO CARDS, CONSULTANCY STYLE) */}
-          <div className="rounded-[1.75rem] border border-slate-200 bg-[#f5f9ff] p-6">
-
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-blue-900">
-              Core Capabilities
-            </p>
-
-            <div className="mt-6 space-y-6">
-
-              {items.map((item, index) => {
-                const Icon = item.icon;
-
-                return (
-                  <motion.div
-                    key={item.title}
-                    initial={{ opacity: 0, x: 16 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.08 }}
-                    className="flex gap-4"
+              <ul className="mt-6 space-y-3">
+                {positioningPoints.map((point) => (
+                  <li
+                    key={point}
+                    className="flex items-start gap-2.5 text-sm font-medium text-[#111111]"
                   >
-
-                    {/* ICON */}
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-900 text-white shrink-0">
-                      <Icon size={18} />
-                    </div>
-
-                    {/* TEXT */}
-                    <div>
-                      <h4 className="text-sm font-semibold text-slate-900">
-                        {item.title}
-                      </h4>
-
-                      <p className="mt-1 text-xs leading-6 text-slate-600">
-                        {item.desc}
-                      </p>
-                    </div>
-
-                  </motion.div>
-                );
-              })}
-
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
+            <div className="mt-7">
+              <Link
+                href="/programs/live"
+                className="y2k-btn-primary px-5 py-2.5 text-sm"
+              >
+                View Live Cohorts
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
 
+          {/* Right 2x2 Ecosystem Grid */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {ecosystemGrid.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.step}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+                  className="y2k-card p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#C9B3FF]">
+                      <Icon className="h-5 w-5 text-[#111111]" />
+                    </div>
+                    <span className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
+                      {item.step}
+                    </span>
+                  </div>
+                  <h4 className="font-jakarta mt-4 text-lg font-extrabold text-[#111111]">
+                    {item.title}
+                  </h4>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4A4A5A]">
+                    {item.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

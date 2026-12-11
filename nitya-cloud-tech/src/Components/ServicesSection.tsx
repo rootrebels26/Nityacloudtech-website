@@ -1,130 +1,159 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
-import { ArrowRight, CirclePlus } from "lucide-react";
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { ArrowRight, Plus } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const services = [
   {
-    title: "IT Training Programs",
+    code: "01",
+    title: "IT & Cloud Training",
+    tag: "LIVE COHORTS",
+    description:
+      "Role-focused training in Microsoft Fabric, Databricks, Snowflake, AWS Data Engineering, and Agentic AI.",
     image: "/services_images/IT-training.webp",
-    desc: "Industry-focused learning in Data Engineering, Power BI, AI, Cloud, and Microsoft Fabric with real-world projects.",
+    href: "/programs/live",
   },
   {
+    code: "02",
     title: "Technology Consulting",
+    tag: "ARCHITECTURE",
+    description:
+      "Cloud migration, medallion lakehouse design, data governance, and BI platform modernization.",
     image: "/services_images/Technology-consulting.webp",
-    desc: "We design scalable systems, dashboards, automation workflows, and enterprise-grade cloud solutions.",
+    href: "/consulting",
   },
   {
-    title: "Talent Enablement",
+    code: "03",
+    title: "Talent Enablement & Hiring",
+    tag: "PRE-VETTED",
+    description:
+      "Connect with trained data engineers, analytics developers, and cloud practitioners ready to contribute.",
     image: "/services_images/Talent-enablement.webp",
-    desc: "We prepare job-ready professionals through practical projects and real industry exposure.",
+    href: "/hire-talent",
   },
   {
+    code: "04",
     title: "Corporate Training",
+    tag: "ENTERPRISE",
+    description:
+      "Customized upskilling sprints for engineering teams adopting modern cloud data and AI stacks.",
     image: "/services_images/Corporate-training.webp",
-    desc: "Customized training programs designed for teams, colleges, and organizations.",
+    href: "/consulting",
   },
   {
-    title: "Software Development",
+    code: "05",
+    title: "Software & Data Platform Delivery",
+    tag: "ENGINEERING",
+    description:
+      "Dedicated engineering execution for data pipelines, APIs, automation workflows, and AI agents.",
     image: "/services_images/Software-development.webp",
-    desc: "High-performance web apps, dashboards, and enterprise systems built for scale.",
+    href: "/consulting",
   },
 ];
 
 export default function ServicesSection() {
-  const [active, setActive] = useState(0);
-  const current = services[active];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeService = services[activeIndex];
 
   return (
-    <section className="bg-white px-6 py-20">
-      <div className="mx-auto max-w-6xl">
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <CanvasSectionHeader
+          eyebrow="Services & Delivery"
+          title="built for learners & enterprises"
+          tag="(5 services)"
+          subtitle="Select a service lane to inspect how we deliver."
+          align="left"
+        />
 
-        {/* Header */}
-        <div className="mb-12 max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-900">
-            What We Deliver
-          </p>
-
-          <h2 className="mt-4 text-3xl font-extrabold tracking-[-0.04em] text-[#0b1220] md:text-4xl">
-            End-to-end capabilities for training, consulting, and enterprise solutions.
-          </h2>
-
-          <p className="mt-4 text-sm leading-7 text-[#5b6475]">
-            We combine learning, engineering, and consulting to help individuals
-            grow and businesses scale with modern technology systems.
-          </p>
-        </div>
-
-        <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-
-          {/* LEFT — Clean Capability List (no tab feel) */}
+        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Left Interactive Service List */}
           <div className="space-y-3">
-            {services.map((item, index) => (
-              <motion.div
-                key={item.title}
-                onMouseEnter={() => setActive(index)}
-                className={`group flex cursor-pointer items-center justify-between rounded-2xl border p-5 transition ${
-                  active === index
-                    ? "border-blue-200 bg-blue-50"
-                    : "border-neutral-200 bg-white hover:bg-[#f8fbff]"
-                }`}
-              >
-                <div>
-                  <h3 className="text-sm font-semibold text-[#0b1220]">
-                    {item.title}
-                  </h3>
-
-                  {active === index && (
-                    <p className="mt-2 text-xs leading-6 text-[#5b6475]">
-                      {item.desc}
+            {services.map((service, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <div
+                  key={service.code}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => setActiveIndex(idx)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setActiveIndex(idx);
+                    }
+                  }}
+                  className={`cursor-pointer rounded-xl border-[1.5px] border-[#111111] p-4 transition-all ${
+                    isActive
+                      ? "bg-[#7CFF00] shadow-[4px_4px_0_#111111]"
+                      : "bg-white hover:bg-[#FAF8FF]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="font-y2k-mono text-xs font-bold text-[#111111]">
+                        {service.code}
+                      </span>
+                      <h3 className="font-jakarta text-base font-extrabold text-[#111111] sm:text-lg">
+                        {service.title}
+                      </h3>
+                    </div>
+                    <Plus
+                      className={`h-4 w-4 shrink-0 text-[#111111] transition-transform duration-200 ${
+                        isActive ? "rotate-45" : ""
+                      }`}
+                    />
+                  </div>
+                  {isActive && (
+                    <p className="mt-2 pl-7 text-sm leading-relaxed text-[#111111]">
+                      {service.description}
                     </p>
                   )}
                 </div>
-
-                <CirclePlus className="h-4 w-4 text-blue-900 opacity-70" />
-              </motion.div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* RIGHT — Featured Insight Panel */}
-          <motion.div
-            key={current.title}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="relative overflow-hidden rounded-[28px] border border-blue-100 bg-[#f8fbff] p-6 shadow-sm"
-          >
+          {/* Right Preview Frame */}
+          <div className="y2k-card overflow-hidden p-4">
+            <div className="flex items-center justify-between border-b border-[#111111]/15 pb-3">
+              <span className="font-y2k-mono rounded border border-[#111111] bg-[#FAF8FF] px-2.5 py-0.5 text-[11px] font-bold text-[#111111]">
+                IMG // {activeService.code}
+              </span>
+              <span className="font-y2k-mono text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+                {activeService.tag}
+              </span>
+            </div>
 
-            {/* soft background glow */}
-            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blue-200/40 blur-3xl" />
-
-            {/* Image */}
-            <div className="relative mb-6 h-[360px] overflow-hidden rounded-2xl bg-white">
-              <Image
-                src={current.image}
-                alt={current.title}
-                fill
-                className="object-cover"
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#111111] bg-[#FAF8FF]">
+              <img
+                src={activeService.image}
+                alt={activeService.title}
+                className="h-64 w-full object-cover sm:h-72"
               />
             </div>
 
-            {/* Content */}
-            <h3 className="text-xl font-bold text-[#0b1220]">
-              {current.title}
-            </h3>
-
-            <p className="mt-3 text-sm leading-7 text-[#5b6475]">
-              {current.desc}
-            </p>
-
-            <button className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-900">
-              Explore Capability
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </motion.div>
-
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <div>
+                <h4 className="font-jakarta text-lg font-extrabold text-[#111111]">
+                  {activeService.title}
+                </h4>
+                <p className="text-xs text-[#4A4A5A]">
+                  {activeService.description}
+                </p>
+              </div>
+              <Link
+                href={activeService.href}
+                className="y2k-btn-primary shrink-0 px-4 py-2 text-xs"
+              >
+                Explore
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </section>

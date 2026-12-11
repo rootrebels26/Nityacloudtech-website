@@ -83,14 +83,6 @@ const team = [
     linkedin:"https://www.linkedin.com/in/aditya-chandak-24692825/",
   },
   {
-    name: " Divya Maheshwari",
-    role: "Marketing Head",
-    image: "/team_members/divya-maheshwari.webp",
-    desc: "Leads branding, outreach, partnerships, and growth initiatives while strengthening the company’s digital presence and marketing strategy.",
-    tags: ["Marketing", "Brand Strategy", "Growth"],
-    linkedin:"https://www.linkedin.com/in/divya-maheshwari-hr-at-nitya-cloudtech-8650231b9/",
-  },
-  {
     name: "Akash Chandak",
     role: "Tech Lead",
     image: "/team_members/akash-chandak.webp",

@@ -2,123 +2,127 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Clock, Video, CalendarDays } from "lucide-react";
+import { ArrowRight, BookOpen, Calendar, Layers, PlayCircle } from "lucide-react";
+import { CanvasSectionHeader, PurpleCollagePill } from "@/Components/y2k/Y2KPrimitives";
 
-const programs = [
+const tracks = [
   {
-    type: "Live Program",
-    icon: Video,
-    title: "Microsoft Fabric Data Engineering",
-    desc: "End-to-end training focused on real enterprise data pipelines, Lakehouse architecture, and BI integration.",
-    duration: "6 Weeks",
-    href: "/programs/live/microsoft-fabric-data-engineer",
+    title: "Live Cohort Programs",
+    format: "LIVE COHORT",
+    duration: "8–16 Weeks",
+    audience: "Aspiring & Working Data Engineers",
+    icon: Layers,
+    skills: ["Microsoft Fabric", "Databricks", "Snowflake", "Agentic AI"],
+    description:
+      "Instructor-led evening and weekend cohorts with live architecture reviews, graded labs, and capstone delivery.",
+    href: "/programs/live",
   },
   {
-    type: "Workshop",
-    icon: CalendarDays,
-    title: "AI & GenAI for Business Automation",
-    desc: "Hands-on exposure to AI tools, automation workflows, and real-world GenAI applications for enterprises.",
-    duration: "1 Day",
+    title: "Hands-On Technical Workshops",
+    format: "WORKSHOP",
+    duration: "Weekend Sprints",
+    audience: "Analysts, Developers & Students",
+    icon: Calendar,
+    skills: ["OneLake & Lakehouse", "PySpark Tuning", "Power BI Models", "RAG Pipelines"],
+    description:
+      "Focused implementation sprints designed to take you from concept to a working cloud lab in a single weekend.",
     href: "/workshops",
   },
   {
-    type: "Self-Paced",
-    icon: Clock,
-    title: "Data Analytics (SQL + Power BI)",
-    desc: "Structured learning path for analytics, reporting systems, dashboards, and business insights.",
-    duration: "Flexible",
+    title: "Self-Paced Learning Tracks",
+    format: "SELF-PACED",
+    duration: "Flexible Schedule",
+    audience: "Independent Learners",
+    icon: PlayCircle,
+    skills: ["SQL Mastery", "Python for Data", "Azure Fundamentals", "Git & CI/CD"],
+    description:
+      "Structured video modules, downloadable lab guides, and foundational exercises you can complete on your own schedule.",
     href: "/recorded",
   },
 ];
 
 export default function FeaturedPrograms() {
   return (
-    <section className="bg-white px-6 py-20">
-      <div className="mx-auto max-w-6xl">
-
-        {/* Header (Consulting style) */}
-        <div className="mb-12 grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-900">
-              Capability Offerings
-            </p>
-
-              <h2 className="mt-6 max-w-xl text-3xl font-semibold tracking-tight text-slate-950 md:text-4xl">
-              Practical training programs aligned with real business needs.
-            </h2>
-
-            <p className="mt-4 max-w-xl text-sm leading-7 text-[#5b6475]">
-              We don’t just teach tools — we build job-ready capability in data,
-              AI, and cloud systems that companies actually use in production environments.
-            </p>
-          </div>
-
-          <div className="text-left lg:text-right">
-            <Link
-              href="/programs"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900"
-            >
-              Explore all programs
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto max-w-[1140px]">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <CanvasSectionHeader
+            eyebrow="Program Formats"
+            title="choose how you learn"
+            tag="(3 tracks)"
+            subtitle="Live cohorts, weekend workshops, and flexible self-paced tracks."
+            align="left"
+          />
+          <Link
+            href="/programs"
+            className="y2k-btn-secondary px-4 py-2 text-xs"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            Full Catalog
+          </Link>
         </div>
 
-        {/* Vertical Stack Layout (consulting feel) */}
-        <div className="space-y-5">
-
-          {programs.map((program, index) => {
-            const Icon = program.icon;
-
+        <div className="mt-10 space-y-5">
+          {tracks.map((track, index) => {
+            const Icon = track.icon;
             return (
               <motion.div
-                key={program.title}
+                key={track.title}
                 initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.08 }}
-                className="group flex flex-col gap-5 rounded-2xl border border-blue-100 bg-[#f8fbff] p-6 transition hover:bg-white hover:shadow-md md:flex-row md:items-center md:justify-between"
+                transition={{ duration: 0.35, delay: index * 0.06 }}
+                className="y2k-card p-6 sm:p-7"
               >
-                {/* Left content */}
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-900 shadow-sm ring-1 ring-blue-100">
-                    <Icon className="h-5 w-5 text-white" />
+                <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00]">
+                      <Icon className="h-6 w-6 text-[#111111]" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <PurpleCollagePill>{track.format}</PurpleCollagePill>
+                        <span className="font-y2k-mono text-xs font-bold text-[#111111]">
+                          {track.duration}
+                        </span>
+                        <span className="text-xs text-[#4A4A5A]">
+                          • {track.audience}
+                        </span>
+                      </div>
+
+                      <h3 className="font-jakarta mt-3 text-xl font-extrabold text-[#111111] sm:text-2xl">
+                        {track.title}
+                      </h3>
+                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#4A4A5A]">
+                        {track.description}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {track.skills.map((skill) => (
+                          <span
+                            key={skill}
+                            className="font-y2k-mono rounded-lg border border-[#111111] bg-[#FAF8FF] px-2.5 py-1 text-[11px] font-bold text-[#111111]"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
-                  <div>
-                    <span className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-900 ring-1 ring-blue-100">
-                      {program.type}
-                    </span>
-
-                    <h3 className="mt-2 text-lg font-bold text-[#0b1220]">
-                      {program.title}
-                    </h3>
-
-                    <p className="mt-2 max-w-2xl text-sm leading-7 text-[#5b6475]">
-                      {program.desc}
-                    </p>
+                  <div className="shrink-0">
+                    <Link
+                      href={track.href}
+                      className="y2k-btn-primary px-5 py-2.5 text-xs"
+                    >
+                      View Curriculum
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
-                </div>
-
-                {/* Right meta */}
-                <div className="flex items-center justify-between gap-4 md:flex-col md:items-end">
-                  <div className="text-sm font-semibold text-[#5b6475]">
-                    {program.duration}
-                  </div>
-
-                  <Link
-                    href={program.href}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900"
-                  >
-                    View Details
-                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                  </Link>
                 </div>
               </motion.div>
             );
           })}
-
         </div>
       </div>
     </section>

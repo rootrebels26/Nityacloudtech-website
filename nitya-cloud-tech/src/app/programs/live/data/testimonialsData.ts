@@ -126,7 +126,7 @@ export const testimonialsData: TestimonialsData = {
     name: "Sarita Yadav",
     role: "Fabric Trainee",
     message:
-      "The Microsoft Fabric training provided by Nitya Cloud Tech was very informative and well structured. Core concepts like Lakehouse, OneLake, Pipelines, and Data Warehousing were explained clearly with practical implementation.",
+      "The Microsoft Fabric training provided by Nitya CloudTech was very informative and well structured. Core concepts like Lakehouse, OneLake, Pipelines, and Data Warehousing were explained clearly with practical implementation.",
     rating: 5,
   },
   {
