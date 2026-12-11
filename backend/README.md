@@ -24,7 +24,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 # edit .env — set SECRET_KEY, DATABASE_URL, RAZORPAY_*, DEEPSEEK_API_KEY
 
-python scripts\bootstrap.py            # roles, permissions, products, settings
+python scripts\bootstrap.py            # roles, permissions, products, settings, dev accounts
 alembic upgrade head                   # create the schema
 python scripts\seed_plans.py           # Resume / Interview / Bundle plans
 python scripts\seed_courses.py         # existing catalogue (verified prices only)

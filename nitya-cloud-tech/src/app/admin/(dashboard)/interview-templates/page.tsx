@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Gift, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Gift, Globe, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 
 import {
   Badge,
@@ -42,11 +42,43 @@ type GrantRow = {
   expires_at: string | null;
 };
 
+type QuestionBankItem = {
+  id: number;
+  role_slug: string;
+  role_title: string;
+  category: string;
+  difficulty: string;
+  question: string;
+  focus: string | null;
+  source_url: string | null;
+  source_confidence: number;
+  retrieved_at: string;
+};
+
+type ScraperPreset = {
+  role_slug: string;
+  role_title: string;
+  stackexchange_site: string;
+  tags: string[];
+};
+
 export default function AdminInterviewTemplatesPage() {
   const { toast } = useToast();
   const [templates, setTemplates] = useState<TemplateRow[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [grants, setGrants] = useState<GrantRow[]>([]);
+  const [bankTotal, setBankTotal] = useState(0);
+  const [presets, setPresets] = useState<ScraperPreset[]>([]);
+  const [bankItems, setBankItems] = useState<QuestionBankItem[]>([]);
+  const [bankSearch, setBankSearch] = useState("");
+  const [scraping, setScraping] = useState(false);
+  const [scrapeForm, setScrapeForm] = useState({
+    role: "Data Engineer",
+    difficulty: "medium",
+    custom_url: "",
+    use_stackexchange: true,
+    include_official_docs: true,
+  });
   const [loading, setLoading] = useState(true);
 
   const [tplForm, setTplForm] = useState({
@@ -68,14 +100,25 @@ export default function AdminInterviewTemplatesPage() {
   });
 
   const loadAll = useCallback(async () => {
-    const [tRes, uRes, gRes] = await Promise.all([
+    const [tRes, uRes, gRes, qRes] = await Promise.all([
       fetch("/api/admin/proxy/erp/interview-templates", { cache: "no-store" }),
       fetch("/api/admin/proxy/users?role=USER&limit=100", { cache: "no-store" }),
       fetch("/api/admin/proxy/erp/interview-templates/grants", { cache: "no-store" }),
+      fetch("/api/admin/proxy/erp/question-bank?limit=40", { cache: "no-store" }),
     ]);
     if (tRes.ok) setTemplates(((await tRes.json()) as { items?: TemplateRow[] }).items ?? []);
     if (uRes.ok) setStudents(((await uRes.json()) as { items?: StudentRow[] }).items ?? []);
     if (gRes.ok) setGrants(((await gRes.json()) as { items?: GrantRow[] }).items ?? []);
+    if (qRes.ok) {
+      const qb = (await qRes.json()) as {
+        total?: number;
+        presets?: ScraperPreset[];
+        items?: QuestionBankItem[];
+      };
+      setBankTotal(qb.total ?? 0);
+      setPresets(qb.presets ?? []);
+      setBankItems(qb.items ?? []);
+    }
   }, []);
 
   useEffect(() => {
@@ -84,12 +127,23 @@ export default function AdminInterviewTemplatesPage() {
       fetch("/api/admin/proxy/erp/interview-templates", { cache: "no-store" }),
       fetch("/api/admin/proxy/users?role=USER&limit=100", { cache: "no-store" }),
       fetch("/api/admin/proxy/erp/interview-templates/grants", { cache: "no-store" }),
-    ]).then(async ([tRes, uRes, gRes]) => {
+      fetch("/api/admin/proxy/erp/question-bank?limit=40", { cache: "no-store" }),
+    ]).then(async ([tRes, uRes, gRes, qRes]) => {
       if (!active) return;
       setLoading(false);
       if (tRes.ok) setTemplates(((await tRes.json()) as { items?: TemplateRow[] }).items ?? []);
       if (uRes.ok) setStudents(((await uRes.json()) as { items?: StudentRow[] }).items ?? []);
       if (gRes.ok) setGrants(((await gRes.json()) as { items?: GrantRow[] }).items ?? []);
+      if (qRes.ok) {
+        const qb = (await qRes.json()) as {
+          total?: number;
+          presets?: ScraperPreset[];
+          items?: QuestionBankItem[];
+        };
+        setBankTotal(qb.total ?? 0);
+        setPresets(qb.presets ?? []);
+        setBankItems(qb.items ?? []);
+      }
     });
     return () => {
       active = false;
@@ -162,6 +216,52 @@ export default function AdminInterviewTemplatesPage() {
       await loadAll();
     }
   };
+
+  const runLiveScrape = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setScraping(true);
+    const res = await adminRequest("erp/question-bank/scrape", "POST", {
+      role: scrapeForm.role.trim(),
+      difficulty: scrapeForm.difficulty,
+      custom_url: scrapeForm.custom_url.trim() || null,
+      use_stackexchange: scrapeForm.use_stackexchange,
+      include_official_docs: scrapeForm.include_official_docs,
+      limit: 8,
+    });
+    setScraping(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Live scrape failed", description: res.message });
+      return;
+    }
+    const payload = res.data as {
+      inserted?: number;
+      fetched?: number;
+      skipped_duplicates?: number;
+      robots_blocked?: number;
+    };
+    toast({
+      tone: "success",
+      title: `Added ${payload.inserted ?? 0} free question(s)`,
+      description: `Fetched ${payload.fetched ?? 0} · ${payload.skipped_duplicates ?? 0} duplicates skipped · ₹0 API cost`,
+    });
+    await loadAll();
+  };
+
+  const deactivateQuestion = async (id: number) => {
+    const res = await adminRequest(`erp/question-bank/${id}`, "DELETE");
+    if (res.ok) {
+      toast({ tone: "success", title: "Question archived from bank" });
+      await loadAll();
+    }
+  };
+
+  const filteredBank = bankSearch.trim()
+    ? bankItems.filter((item) =>
+        `${item.role_title} ${item.question} ${item.focus ?? ""}`
+          .toLowerCase()
+          .includes(bankSearch.trim().toLowerCase()),
+      )
+    : bankItems;
 
   return (
     <div className="space-y-6">
@@ -339,6 +439,122 @@ export default function AdminInterviewTemplatesPage() {
           )}
         </Card>
       </div>
+
+      <Card>
+        <CardHeader
+          title={`Live Question Bank & Free Scraper (${bankTotal} cached)`}
+          description="Fetch free engineering questions from StackExchange Public API and robots.txt-checked official docs with 0 external keys and 0 AI tokens."
+          actions={<Badge tone="success">Free · ₹0 AI Cost</Badge>}
+        />
+
+        <form onSubmit={runLiveScrape} className="mb-5 grid gap-3 md:grid-cols-4">
+          <select
+            value={scrapeForm.role}
+            onChange={(e) => setScrapeForm((f) => ({ ...f, role: e.target.value }))}
+            className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+          >
+            {(presets.length > 0
+              ? presets.map((p) => p.role_title)
+              : ["Data Engineer", "Python Backend Engineer", "Cloud / DevOps Engineer"]
+            ).map((title) => (
+              <option key={title} value={title}>
+                {title}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={scrapeForm.difficulty}
+            onChange={(e) => setScrapeForm((f) => ({ ...f, difficulty: e.target.value }))}
+            className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+          >
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+
+          <Input
+            placeholder="Custom public HTTPS docs URL (optional)"
+            value={scrapeForm.custom_url}
+            onChange={(e) => setScrapeForm((f) => ({ ...f, custom_url: e.target.value }))}
+            className="md:col-span-2"
+          />
+
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--ui-text-muted)] md:col-span-3">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={scrapeForm.use_stackexchange}
+                onChange={(e) =>
+                  setScrapeForm((f) => ({ ...f, use_stackexchange: e.target.checked }))
+                }
+              />
+              StackExchange Free API
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={scrapeForm.include_official_docs}
+                onChange={(e) =>
+                  setScrapeForm((f) => ({ ...f, include_official_docs: e.target.checked }))
+                }
+              />
+              Official Docs (robots.txt checked)
+            </label>
+          </div>
+
+          <Button type="submit" size="sm" loading={scraping}>
+            <RefreshCw size={14} /> Run free live scrape
+          </Button>
+        </form>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Input
+            placeholder="Filter cached questions by role, keyword, or topic…"
+            value={bankSearch}
+            onChange={(e) => setBankSearch(e.target.value)}
+            className="max-w-sm"
+          />
+          <span className="text-xs text-[var(--ui-text-subtle)]">
+            Showing {filteredBank.length} of {bankTotal} active cached question(s)
+          </span>
+        </div>
+
+        <div className="max-h-72 divide-y divide-[var(--ui-border)] overflow-y-auto text-xs">
+          {filteredBank.map((q) => (
+            <div key={q.id} className="flex items-start justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="font-medium text-[var(--ui-text)]">{q.question}</p>
+                <p className="mt-0.5 text-[var(--ui-text-muted)]">
+                  {q.role_title} · {q.difficulty}
+                  {q.focus ? ` · ${q.focus}` : ""}
+                  {q.source_url ? (
+                    <>
+                      {" · "}
+                      <a
+                        href={q.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[var(--ui-brand)] hover:underline"
+                      >
+                        <Globe size={11} /> source
+                      </a>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void deactivateQuestion(q.id)}
+                title="Archive from question bank"
+              >
+                <Trash2 size={12} />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

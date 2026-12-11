@@ -115,8 +115,9 @@ export default function AdminShell({
   const isAdmin = role === "SUPER_ADMIN" || role === "ADMIN";
 
   const signOut = async () => {
-    await fetch("/api/admin/session", { method: "DELETE" });
-    router.push("/admin/login");
+    await fetch("/api/session", { method: "DELETE" });
+    router.push("/login");
+    router.refresh();
   };
 
   return (

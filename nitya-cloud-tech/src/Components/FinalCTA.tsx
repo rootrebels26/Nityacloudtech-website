@@ -13,7 +13,7 @@ export default function FinalCTA() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.4 }}
-        className="relative mx-auto max-w-[1060px] rounded-2xl border-2 border-[#111111] bg-[#C9B3FF]/35 p-8 text-center shadow-[6px_6px_0_#59FF00] sm:p-12"
+        className="relative mx-auto max-w-7xl rounded-2xl border-2 border-[#111111] bg-[#C9B3FF]/35 p-8 text-center shadow-[6px_6px_0_#59FF00] sm:p-12"
       >
         {/* 4 Neon Corner Nodes */}
         <span className="pointer-events-none absolute -left-1.5 -top-1.5 h-3 w-3 border border-[#111111] bg-[#59FF00]" />

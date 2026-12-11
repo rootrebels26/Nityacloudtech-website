@@ -20,7 +20,7 @@ export function middleware(request: NextRequest) {
   if (isAdminArea && !isAdminLogin) {
     if (request.cookies.get(ADMIN_COOKIE)?.value) return NextResponse.next();
     const url = request.nextUrl.clone();
-    url.pathname = "/admin/login";
+    url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);

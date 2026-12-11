@@ -97,56 +97,49 @@ export default function PayStructure({ slug }: Props) {
             transition={{ duration: 0.6 }}
             className="relative"
           >
-            <div className="absolute inset-0 bg-blue-600/10 blur-[60px] rounded-full scale-75" />
-            <div className="relative p-10 md:p-14 rounded-[3rem] bg-slate-900 border border-slate-800 shadow-[0_50px_100px_rgba(0,0,0,0.5)] overflow-hidden">
-              <motion.div
-                animate={{ x: ["-100%", "200%"] }}
-                transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-                className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/5 to-transparent blur-3xl -skew-x-12 translate-x-full"
-              />
-
+            <div className="y2k-card relative overflow-hidden p-10 md:p-12">
               <div className="relative z-10 text-center">
-                <p className="text-slate-400 text-xs font-black uppercase tracking-widest mb-6">Course Investment</p>
+                <p className="font-y2k-mono mb-6 text-xs font-bold uppercase tracking-widest text-[#6D28D9]">Course Investment</p>
 
                 {/* Original Price */}
-                <div className="flex items-center justify-center gap-3 mb-4 opacity-50">
-                  <Wallet size={20} className="text-slate-400" />
-                  <span className="text-slate-300 line-through text-2xl font-medium">
+                <div className="mb-4 flex items-center justify-center gap-3 opacity-60">
+                  <Wallet size={20} className="text-[#4A4A5A]" />
+                  <span className="text-2xl font-medium text-[#4A4A5A] line-through">
                     {originalPrice}
                   </span>
                 </div>
 
                 {/* Discount Price */}
-                <div className="relative inline-block mb-10">
-                  <p className="text-6xl md:text-7xl font-black text-white tracking-tighter">
+                <div className="relative mb-10 inline-block">
+                  <p className="font-jakarta text-6xl font-black tracking-tighter text-[#111111] md:text-7xl">
                     {discountedPrice}
                   </p>
                   <motion.div
-                    animate={{ rotate: [0, 10, -10, 0] }}
+                    animate={{ rotate: [0, 8, -8, 0] }}
                     transition={{ repeat: Infinity, duration: 2 }}
-                    className="absolute -top-6 -right-12 bg-blue-600 text-[10px] font-black text-white px-3 py-1.5 rounded-lg shadow-lg shadow-blue-600/30 uppercase tracking-tighter"
+                    className="absolute -top-5 -right-12 rounded-lg border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[10px] font-black uppercase tracking-tight text-[#111111]"
                   >
                     Limited Deal
                   </motion.div>
                 </div>
 
                 {/* Limited Seat Badge */}
-                <div className="flex justify-center mb-12">
-                  <div className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-blue-400 shadow-inner">
-                    <BadgeCheck size={18} />
+                <div className="mb-10 flex justify-center">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#F3ECFF] px-5 py-2 text-xs font-bold text-[#111111]">
+                    <BadgeCheck size={18} className="text-[#6D28D9]" />
                     Batch Starting Soon • Limited Intake
                   </div>
                 </div>
 
                 {/* CTA */}
-                <Link href={`/programs/live/${slug}/apply`} className="block group">
+                <Link href={`/programs/live/${slug}/apply`} className="group block">
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="w-full py-6 rounded-2xl font-black text-white bg-blue-600 hover:bg-blue-500 transition-all shadow-xl shadow-blue-600/20 flex items-center justify-center gap-3 uppercase tracking-widest text-sm"
+                    className="y2k-btn-accent flex w-full items-center justify-center gap-3 py-5 text-sm uppercase tracking-wider"
                   >
                     Get Started Now
-                    <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" />
                   </motion.button>
                 </Link>
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   ADMIN_COOKIE,
+  USER_COOKIE,
   buildSession,
   currentAdmin,
   encodeSession,
@@ -72,11 +73,10 @@ export async function POST(request: Request) {
       must_change_password: Boolean(data.user.must_change_password),
     },
   });
-  response.cookies.set(
-    ADMIN_COOKIE,
-    encodeSession(buildSession(data.access_token, data.user.email, role)),
-    sessionCookieOptions(),
-  );
+  const encoded = encodeSession(buildSession(data.access_token, data.user.email, role));
+  const opts = sessionCookieOptions();
+  response.cookies.set(ADMIN_COOKIE, encoded, opts);
+  response.cookies.set(USER_COOKIE, encoded, opts);
   return response;
 }
 
@@ -108,6 +108,8 @@ export async function DELETE() {
     }
   }
   const response = NextResponse.json({ success: true });
-  response.cookies.set(ADMIN_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+  const clearOpts = { ...sessionCookieOptions(), maxAge: 0 };
+  response.cookies.set(ADMIN_COOKIE, "", clearOpts);
+  response.cookies.set(USER_COOKIE, "", clearOpts);
   return response;
 }

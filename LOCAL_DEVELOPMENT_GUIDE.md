@@ -39,6 +39,22 @@ npm run dev
 - Student portal: `http://localhost:3000/login` -> `/dashboard`
 - Admin & Instructor ERP: `http://localhost:3000/admin/login` -> `/admin`
 
+### Demo login accounts (dev only)
+
+`backend/scripts/bootstrap.py` seeds these accounts whenever `APP_ENV` is not
+`production`. They are read from `backend/.env`; change the values there and
+re-run `python scripts\bootstrap.py` to refresh them.
+
+| Role | Email | Password | Login page |
+| --- | --- | --- | --- |
+| Admin (Super Admin) | `admin@gmail.com` | `123456` | `http://localhost:3000/admin/login` |
+| Trainer / Instructor | `testt@gmail.com` | `123456` | `http://localhost:3000/admin/login` |
+| Student | `tests@gmail.com` | `123456` | `http://localhost:3000/login` |
+
+Instructors are seeded as active and email-verified with
+`must_change_password = false`, so the demo password works immediately.
+Never reuse these credentials outside local development.
+
 ---
 
 ## 3. What Works Locally in Demo / Offline Mode

@@ -46,14 +46,14 @@ const ecosystemGrid = [
     title: "Career Deployment",
     icon: Rocket,
     description:
-      "Refine your resume with our AI builder, run mock interviews, and target verified roles.",
+      "Refine your project portfolio, prepare for technical evaluations, and target verified engineering roles.",
   },
 ];
 
 export default function TrainingToDeployment() {
   return (
     <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
+      <div className="mx-auto max-w-7xl">
         <CanvasSectionHeader
           eyebrow="Learning Journey"
           title="from training to deployment"

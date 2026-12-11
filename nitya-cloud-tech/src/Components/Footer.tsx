@@ -6,8 +6,8 @@ import { Mail, Phone, MapPin } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="border-t-[1.5px] border-[#111111] bg-[#FAF8FF] text-[#111111]">
-      <div className="mx-auto max-w-[1200px] px-6 py-14 sm:py-16">
+    <footer className="w-full border-t-[1.5px] border-[#111111] bg-[#FAF8FF] text-[#111111]">
+      <div className="mx-auto max-w-7xl px-6 py-14 sm:px-8 sm:py-16">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <div className="leading-none">
@@ -65,14 +65,17 @@ export default function Footer() {
 
           <div>
             <span className="font-y2k-mono mb-4 inline-block rounded border border-[#111111] bg-[#C9B3FF] px-2 py-0.5 text-[11px] font-bold uppercase text-[#111111] shadow-[2px_2px_0_#111111]">
-              Company
+              Company &amp; Portals
             </span>
             <ul className="space-y-2.5 text-sm font-medium text-[#4A4A5A]">
               <li><Link href="/about" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">About</Link></li>
               <li><Link href="/programs" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Training Programs</Link></li>
+              <li><Link href="/workshops" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Workshops</Link></li>
               <li><Link href="/hire-talent" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Hire Talent</Link></li>
               <li><Link href="/consulting" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Consulting</Link></li>
               <li><Link href="/contact" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Contact</Link></li>
+              <li><Link href="/login" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Sign In</Link></li>
+              <li><Link href="/signup" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Register</Link></li>
             </ul>
           </div>
 

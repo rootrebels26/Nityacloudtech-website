@@ -5,8 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { KeyRound } from "lucide-react";
 
-import { ThemeToggle } from "@/Components/theme/theme-toggle";
-import { Alert, Button, Field, Input } from "@/Components/ui";
+import { Alert, Field, Input } from "@/Components/ui";
 
 function ResetForm() {
   const params = useSearchParams();
@@ -54,22 +53,19 @@ function ResetForm() {
   };
 
   return (
-    <main className="product-scope relative flex min-h-screen items-center justify-center px-4 text-[var(--ui-text)]">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
-      </div>
-      <div className="w-full max-w-md rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-8 shadow-[var(--ui-shadow-md)]">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ui-brand-soft)] text-[var(--ui-brand)]">
+    <main className="relative flex min-h-screen items-center justify-center bg-[#FAF8FF] px-4 text-[#111111] y2k-artboard-grid">
+      <div className="w-full max-w-md rounded-2xl border-2 border-[#111111] bg-white p-8 shadow-[6px_6px_0_#C9B3FF]">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
           <KeyRound size={22} />
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ui-text)]">Set a new password</h1>
+        <h1 className="font-jakarta text-2xl font-extrabold text-[#111111]">Set a new password</h1>
 
         {done ? (
           <div className="mt-6 space-y-4">
             <Alert tone="success" title="Password updated">
               Your password has been reset. You can now sign in with your new password.
             </Alert>
-            <Link href="/login" className="block text-center text-sm font-semibold text-[var(--ui-brand)] hover:underline">
+            <Link href="/login" className="block text-center text-sm font-bold text-[#6D28D9] hover:underline">
               Go to sign in →
             </Link>
           </div>
@@ -104,9 +100,13 @@ function ResetForm() {
               />
             </Field>
             {error ? <Alert tone="danger">{error}</Alert> : null}
-            <Button type="submit" block loading={busy}>
-              Update password
-            </Button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="y2k-btn-accent w-full py-2.5 text-sm disabled:opacity-60"
+            >
+              {busy ? "Updating..." : "Update password"}
+            </button>
           </form>
         )}
       </div>
@@ -116,7 +116,7 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<main className="product-scope min-h-screen" aria-busy="true" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#FAF8FF]" aria-busy="true" />}>
       <ResetForm />
     </Suspense>
   );

@@ -116,17 +116,17 @@ export default function IndustriesSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ amount: 0.18 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-[2rem] bg-blue-950 p-6 text-white lg:sticky lg:top-24 lg:h-fit"
+            className="rounded-2xl border-2 border-[#111111] bg-[#F3ECFF] p-6 text-[#111111] shadow-[6px_6px_0_#111111] lg:sticky lg:top-24 lg:h-fit"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+            <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
               Industry Fit
             </p>
 
-            <h3 className="mt-4 text-2xl font-semibold leading-tight text-white">
+            <h3 className="font-jakarta mt-4 text-2xl font-extrabold leading-tight text-[#111111]">
               Different sectors need different consulting depth, pace, and reporting logic.
             </h3>
 
-            <p className="mt-4 text-sm leading-7 text-blue-100/80">
+            <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
               The consulting approach changes depending on compliance needs,
               team maturity, growth pressure, and how decisions are made inside
               the organization.

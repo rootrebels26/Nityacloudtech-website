@@ -32,14 +32,14 @@ const faqs = [
   },
   {
     q: "What career support is available?",
-    a: "Enrolled learners get access to the AI Resume Builder, AI Interview Coach, project portfolio reviews, and interview preparation guidance.",
+    a: "Learners receive guided capstone portfolio reviews, architectural feedback, mock technical preparation, and placement assistance aligned with real data and cloud roles.",
   },
 ];
 
 export default function FaqSection() {
   return (
     <section className="border-t-2 border-[#111111]/15 px-5 py-16 sm:px-8">
-      <div className="mx-auto grid max-w-[1140px] gap-10 lg:grid-cols-[0.75fr_1.25fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.75fr_1.25fr]">
         <div>
           <CanvasSectionHeader
             eyebrow="FAQ"

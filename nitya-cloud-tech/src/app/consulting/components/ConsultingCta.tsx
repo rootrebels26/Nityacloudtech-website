@@ -50,16 +50,16 @@ export default function ConsultingCTA() {
               </div>
             </div>
 
-            <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 lg:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-900">
+            <div className="rounded-2xl border-2 border-[#111111] bg-white p-5 shadow-[6px_6px_0_#C9B3FF] lg:p-6">
+              <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                 Next Step
               </p>
 
-              <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
+              <h3 className="font-jakarta mt-4 text-xl font-extrabold tracking-tight text-[#111111]">
                 Speak with our team about your business requirement.
               </h3>
 
-              <p className="mt-3 text-sm leading-7 text-slate-600">
+              <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                 Share your goals, current challenge, and delivery context. We’ll
                 help you evaluate the right consulting direction.
               </p>
@@ -67,7 +67,7 @@ export default function ConsultingCTA() {
               <div className="mt-6 flex flex-col gap-3">
                 <Link
                   href="/contact?type=consulting"
-                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-950 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm"
                 >
                   Book a Discussion
                   <ArrowRight
@@ -78,7 +78,7 @@ export default function ConsultingCTA() {
 
                 <Link
                   href="/contact?type=consulting"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+                  className="y2k-btn-secondary inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm"
                 >
                   <Phone size={16} />
                   Contact Our Team

@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, ExternalLink, Menu, X } from "lucide-react";
-
-const AI_INTERVIEW_URL = "https://ai-interview-feature.vercel.app/";
+import { ChevronDown, ChevronUp, Menu, X } from "lucide-react";
 
 const coreNavLinks = [
   { label: "Training", href: "/programs" },
@@ -39,36 +37,34 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b-[1.5px] border-[#111111] bg-[#FAF8FF]/90 backdrop-blur-md">
-      <nav className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b-[1.5px] border-[#111111] bg-[#FAF8FF]/95 backdrop-blur-md">
+      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Top-Left Editorial Brand Lockup */}
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className="flex items-center gap-3"
+          className="flex shrink-0 items-center gap-2.5"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border-[1.5px] border-[#111111] bg-white shadow-[2px_2px_0_#9B6BFF]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border-[1.5px] border-[#111111] bg-white shadow-[2px_2px_0_#9B6BFF]">
             <img
               src="/images/nityacloudtech.webp"
               alt="Nitya CloudTech"
               className="h-7 w-7 object-contain"
             />
           </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-jakarta text-lg font-extrabold tracking-tight text-[#111111] sm:text-xl">
-              Nitya CloudTech
-            </span>
-          </div>
+          <span className="whitespace-nowrap font-jakarta text-base font-extrabold tracking-tight text-[#111111] xl:text-lg">
+            Nitya CloudTech
+          </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           <Link
             href="/programs"
-            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
               isActive("/programs")
                 ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
             }`}
           >
             Training
@@ -76,7 +72,7 @@ export default function Navbar() {
 
           {/* Consulting Dropdown (Hover + Click) */}
           <div
-            className="relative"
+            className="relative shrink-0"
             onMouseEnter={() => setConsultingOpen(true)}
             onMouseLeave={() => setConsultingOpen(false)}
           >
@@ -84,29 +80,29 @@ export default function Navbar() {
               type="button"
               onClick={() => setConsultingOpen((prev) => !prev)}
               aria-expanded={consultingOpen}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+              className={`inline-flex whitespace-nowrap items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
                 isActive("/consulting")
                   ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                  : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                  : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
               }`}
             >
               Consulting
               {consultingOpen ? (
-                <ChevronUp className="h-3.5 w-3.5" />
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
               )}
             </button>
 
             {consultingOpen && (
               <div className="absolute left-0 top-full z-50 w-60 pt-1.5">
-                <div className="border-[1.5px] border-[#111111] bg-[#FAF8FF] p-1.5 shadow-[4px_4px_0_#59FF00]">
+                <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-1.5 shadow-[4px_4px_0_#59FF00]">
                   {consultingLinks.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setConsultingOpen(false)}
-                      className={`block px-3 py-2 text-xs font-bold uppercase tracking-wider transition ${
+                      className={`block rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider transition ${
                         pathname === item.href
                           ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
                           : "text-[#111111] hover:bg-[#8AB8FE]/30"
@@ -122,10 +118,10 @@ export default function Navbar() {
 
           <Link
             href="/hire-talent"
-            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
               isActive("/hire-talent")
                 ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
             }`}
           >
             Hire Talent
@@ -133,10 +129,10 @@ export default function Navbar() {
 
           <Link
             href="/proof"
-            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
               isActive("/proof")
                 ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
             }`}
           >
             Success Stories
@@ -144,10 +140,10 @@ export default function Navbar() {
 
           <Link
             href="/about"
-            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
               isActive("/about")
                 ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
             }`}
           >
             About
@@ -155,32 +151,36 @@ export default function Navbar() {
 
           <Link
             href="/contact"
-            className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition xl:px-3 xl:text-xs ${
               isActive("/contact")
                 ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                : "text-[#111111]/80 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
+                : "text-[#111111]/85 hover:bg-[#8AB8FE]/30 hover:text-[#111111]"
             }`}
           >
             Contact
           </Link>
-
-          <a
-            href={AI_INTERVIEW_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[#111111]/80 transition hover:bg-[#C9B3FF]/40 hover:text-[#111111]"
-          >
-            AI Interview
-            <ExternalLink className="h-3 w-3" />
-          </a>
         </div>
 
-        {/* Right Controls: Book Consultation CTA + 44px Circle Menu Button */}
-        <div className="flex items-center gap-3">
+        {/* Right Controls: Sign In (secondary), Register (compact lime), Book Consultation CTA + Mobile Menu */}
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/login"
+            onClick={() => setOpen(false)}
+            className="hidden whitespace-nowrap rounded-lg border-[1.5px] border-[#111111] bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#111111] transition hover:bg-[#F3ECFF] md:inline-flex xl:text-xs"
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/signup"
+            onClick={() => setOpen(false)}
+            className="hidden whitespace-nowrap rounded-lg border-[1.5px] border-[#111111] bg-[#7CFF00] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#111111] shadow-[2px_2px_0_#111111] transition hover:-translate-y-0.5 md:inline-flex xl:text-xs"
+          >
+            Register
+          </Link>
           <Link
             href="/contact?type=consulting"
             onClick={() => setOpen(false)}
-            className="hidden border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#111111] shadow-[3px_3px_0_#111111] transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#111111] sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-lg border-[1.5px] border-[#111111] bg-[#111111] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FAF8FF] shadow-[3px_3px_0_#9B6BFF] transition hover:-translate-y-0.5 hover:bg-[#9B6BFF] hover:text-white sm:inline-flex xl:text-xs"
           >
             Book Consultation
           </Link>
@@ -190,7 +190,7 @@ export default function Navbar() {
             onClick={() => setOpen((prev) => !prev)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-[#111111] text-white transition hover:scale-105 hover:bg-[#9B6BFF]"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#111111] bg-[#111111] text-white transition hover:scale-105 hover:bg-[#9B6BFF] lg:hidden"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -200,8 +200,24 @@ export default function Navbar() {
       {/* Collage Menu Drawer (Mobile & Desktop) */}
       {open && (
         <div className="max-h-[calc(100vh-76px)] overflow-y-auto border-t-[1.5px] border-[#111111] bg-[#FAF8FF] px-4 py-5 shadow-[0_16px_40px_rgba(17,17,17,0.18)] sm:px-8">
-          {/* Mobile-Only Quick Conversion Bar */}
-          <div className="mb-5 flex flex-col gap-2.5 border-b border-dashed border-[#111111]/30 pb-4 sm:hidden">
+          {/* Mobile-Only Quick Auth & Conversion Bar */}
+          <div className="mb-5 flex flex-col gap-2.5 border-b border-dashed border-[#111111]/30 pb-4 md:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="flex min-h-[44px] items-center justify-center border-[1.5px] border-[#111111] bg-white px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#111111]"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                onClick={() => setOpen(false)}
+                className="flex min-h-[44px] items-center justify-center border-[1.5px] border-[#111111] bg-[#7CFF00] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#111111] shadow-[2px_2px_0_#111111]"
+              >
+                Register
+              </Link>
+            </div>
             <Link
               href="/programs/live"
               onClick={() => setOpen(false)}
@@ -212,9 +228,9 @@ export default function Navbar() {
             <Link
               href="/contact?type=consulting"
               onClick={() => setOpen(false)}
-              className="y2k-btn-accent w-full justify-center px-4 py-2.5 text-xs uppercase tracking-wider"
+              className="y2k-btn-secondary w-full justify-center px-4 py-2.5 text-xs uppercase tracking-wider"
             >
-              Book Free Consultation
+              Book Consultation
             </Link>
           </div>
 
@@ -271,7 +287,7 @@ export default function Navbar() {
             {/* Column 3 */}
             <div>
               <p className="font-y2k-mono mb-3 inline-block border border-[#111111] bg-[#C9B3FF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
-                {"// CONSULTING & TOOLS"}
+                {"// CONSULTING & PORTALS"}
               </p>
               <ul className="space-y-1.5">
                 {consultingLinks.map((item) => (
@@ -290,16 +306,22 @@ export default function Navbar() {
                   </li>
                 ))}
                 <li>
-                  <a
-                    href={AI_INTERVIEW_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href="/login"
                     onClick={() => setOpen(false)}
-                    className="flex min-h-[44px] items-center justify-between px-3 text-sm font-bold text-[#111111] transition hover:bg-[#C9B3FF]/40"
+                    className="flex min-h-[44px] items-center px-3 text-sm font-bold text-[#111111] transition hover:bg-[#8AB8FE]/25"
                   >
-                    <span>AI Interview Coach</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                    Sign In (Student / Teacher / Admin)
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/signup"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-[44px] items-center px-3 text-sm font-bold text-[#111111] transition hover:bg-[#7CFF00]/40"
+                  >
+                    Register Student Account
+                  </Link>
                 </li>
               </ul>
 

@@ -56,11 +56,8 @@ const learningSignals = [
 export default function ProgramsPageClient() {
   return (
     <>
-      <main className="overflow-hidden bg-[#f5f9ff] text-slate-950">
-        <section className="relative px-6 pt-20 pb-16 lg:pt-24">
-          <div className="pointer-events-none absolute left-0 top-28 h-72 w-24 rounded-r-full bg-blue-100/70" />
-          <div className="pointer-events-none absolute right-0 bottom-12 h-80 w-28 rounded-l-full bg-blue-100/70" />
-
+      <main className="overflow-hidden bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+        <section className="relative px-6 pt-16 pb-16 lg:pt-20">
           <div className="relative z-10 mx-auto max-w-7xl">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
@@ -68,16 +65,16 @@ export default function ProgramsPageClient() {
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto max-w-5xl text-center"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-blue-900 shadow-sm">
+              <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                 <BadgeCheck size={14} />
                 Learning Programs
               </div>
 
-             <h1 className="mt-7 text-4xl font-semibold leading-tight tracking-tight text-slate-700 md:text-4xl">
+              <h1 className="font-jakarta mt-6 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
                 Choose The Learning Format That Fits Your Next Goal.
               </h1>
 
-              <p className="mx-auto mt-7 max-w-3xl text-base leading-8 text-slate-600 md:text-lg">
+              <p className="mx-auto mt-6 max-w-3xl text-base leading-8 text-[#4A4A5A] md:text-lg">
                 Explore practical learning options across live programs,
                 workshops, and recorded courses, built around career-ready
                 skills in data, analytics, cloud, and AI.
@@ -86,7 +83,7 @@ export default function ProgramsPageClient() {
               <div className="mt-9 flex flex-col justify-center gap-4 sm:flex-row">
                 <Link
                   href="/programs/live"
-                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-900 px-7 py-4 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(29,78,216,0.22)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm"
                 >
                   Start with Live Programs
                   <ArrowRight
@@ -97,7 +94,7 @@ export default function ProgramsPageClient() {
 
                 <Link
                   href="/contact?type=general"
-                  className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-900"
+                  className="y2k-btn-secondary inline-flex items-center justify-center px-7 py-3.5 text-sm"
                 >
                   Ask for Guidance
                 </Link>
@@ -113,7 +110,7 @@ export default function ProgramsPageClient() {
               {learningSignals.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600"
+                  className="rounded-full border-[1.5px] border-[#111111] bg-white px-4 py-2 text-xs font-bold text-[#111111]"
                 >
                   {item}
                 </span>
@@ -122,7 +119,7 @@ export default function ProgramsPageClient() {
           </div>
         </section>
 
-        <section className="bg-white px-6 py-20 lg:py-24">
+        <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-5 lg:grid-cols-3">
               {categories.map((cat, index) => {
@@ -136,31 +133,31 @@ export default function ProgramsPageClient() {
                     viewport={{ once: true, amount: 0.2 }}
                     transition={{ delay: index * 0.07, duration: 0.55 }}
                     whileHover={{ y: -5 }}
-                    className="group flex min-h-[380px] flex-col justify-between rounded-[2rem] border border-slate-200 bg-slate-50 p-6 transition-all duration-300 hover:border-blue-200 hover:bg-white hover:shadow-[0_20px_55px_rgba(15,23,42,0.08)]"
+                    className="y2k-card group flex min-h-[380px] flex-col justify-between p-6"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-4">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-blue-900 ring-1 ring-slate-200 transition group-hover:bg-blue-900 group-hover:text-white">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition group-hover:bg-[#7CFF00]">
                           <Icon size={24} />
                         </div>
-                        <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-900">
+                        <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold text-[#111111]">
                           {cat.badge}
                         </span>
                       </div>
 
-                      <h2 className="mt-8 text-2xl font-semibold tracking-tight text-slate-950">
+                      <h2 className="font-jakarta mt-8 text-2xl font-extrabold tracking-tight text-[#111111]">
                         {cat.title}
                       </h2>
 
-                      <p className="mt-4 text-sm leading-7 text-slate-600">
+                      <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
                         {cat.description}
                       </p>
 
-                      <div className="mt-6 rounded-[1.25rem] border border-slate-200 bg-white p-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                      <div className="mt-6 rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-4">
+                        <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
                           Fit
                         </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">
+                        <p className="mt-2 text-sm leading-6 text-[#111111]">
                           {cat.fit}
                         </p>
                       </div>
@@ -168,7 +165,7 @@ export default function ProgramsPageClient() {
 
                     <Link
                       href={cat.link}
-                      className="mt-8 inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+                      className="y2k-btn-accent mt-8 inline-flex items-center justify-center gap-2 px-6 py-3 text-sm"
                     >
                       Explore
                       <ArrowRight
@@ -183,16 +180,16 @@ export default function ProgramsPageClient() {
           </div>
         </section>
 
-        <section className="bg-[#f5f9ff] px-6 py-20 lg:py-24">
-          <div className="mx-auto grid max-w-7xl gap-6 rounded-[2.25rem] bg-blue-950 p-6 text-white md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
+        <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
+          <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[8px_8px_0_#C9B3FF] md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
             <div className="flex flex-col justify-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+              <p className="font-y2k-mono inline-block w-fit rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                 Program Guidance
               </p>
-              <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
+              <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-white md:text-5xl">
                 Not sure where to begin?
               </h2>
-              <p className="mt-5 text-base leading-8 text-blue-100/80">
+              <p className="mt-4 text-base leading-8 text-white/80">
                 Start with live programs if you want guided structure,
                 mentorship, and practical support while building your skills.
               </p>
@@ -221,11 +218,11 @@ export default function ProgramsPageClient() {
                 return (
                   <div
                     key={item.title}
-                    className="rounded-[1.5rem] border border-white/10 bg-white/10 p-5"
+                    className="rounded-xl border border-white/20 bg-white/10 p-5"
                   >
-                    <Icon size={22} />
-                    <h3 className="mt-5 text-lg font-semibold">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-blue-100/80">
+                    <Icon size={22} className="text-[#7CFF00]" />
+                    <h3 className="font-jakarta mt-5 text-lg font-bold text-white">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-white/80">
                       {item.desc}
                     </p>
                   </div>

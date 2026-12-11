@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     SUPER_ADMIN_EMAIL: str = ""
     SUPER_ADMIN_PASSWORD: str = ""
 
+    # --- development seed accounts ---------------------------------------
+    # Only used by scripts/bootstrap.py when APP_ENV != production.
+    DEMO_INSTRUCTOR_EMAIL: str = ""
+    DEMO_INSTRUCTOR_PASSWORD: str = ""
+    DEMO_STUDENT_EMAIL: str = ""
+    DEMO_STUDENT_PASSWORD: str = ""
+
     # --- database --------------------------------------------------------
     DATABASE_URL: str = "sqlite:///./nitya_dev.db"
     DB_POOL_SIZE: int = 5

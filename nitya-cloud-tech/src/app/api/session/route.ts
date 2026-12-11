@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
 import {
+  ADMIN_COOKIE,
   USER_COOKIE,
   buildSession,
+  currentAdmin,
   currentUser,
   encodeSession,
   sessionCookieOptions,
@@ -11,8 +13,9 @@ import {
 export const runtime = "nodejs";
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+const STAFF_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "INSTRUCTOR"]);
 
-/** POST /api/session { email, password } → student session cookie. */
+/** POST /api/session { email, password } -> sets verified user cookie and staff cookie when role authorizes it. */
 export async function POST(request: Request) {
   let body: { email?: string; password?: string };
   try {
@@ -51,32 +54,39 @@ export async function POST(request: Request) {
     );
   }
 
+  const role = String(data?.user?.role || "USER");
+  const isStaff = STAFF_ROLES.has(role);
+  const encoded = encodeSession(buildSession(data.access_token, data.user.email, role));
+  const opts = sessionCookieOptions();
+
   const response = NextResponse.json({
     success: true,
     user: {
       email: data.user.email,
       name: data.user.full_name,
-      role: data.user.role,
+      role,
       must_change_password: Boolean(data.user.must_change_password),
     },
-    is_admin: ["SUPER_ADMIN", "ADMIN"].includes(data.user.role),
+    is_admin: ["SUPER_ADMIN", "ADMIN"].includes(role),
+    is_staff: isStaff,
   });
-  response.cookies.set(
-    USER_COOKIE,
-    encodeSession(buildSession(data.access_token, data.user.email, data.user.role)),
-    sessionCookieOptions(),
-  );
+  response.cookies.set(USER_COOKIE, encoded, opts);
+  if (isStaff) {
+    response.cookies.set(ADMIN_COOKIE, encoded, opts);
+  } else {
+    response.cookies.set(ADMIN_COOKIE, "", { ...opts, maxAge: 0 });
+  }
   return response;
 }
 
 export async function GET() {
-  const session = await currentUser();
+  const session = (await currentUser()) ?? (await currentAdmin());
   if (!session) return NextResponse.json({ success: false }, { status: 401 });
   return NextResponse.json({ success: true, user: { email: session.email, role: session.role } });
 }
 
 export async function DELETE() {
-  const session = await currentUser();
+  const session = (await currentUser()) ?? (await currentAdmin());
   if (session) {
     try {
       await fetch(`${BACKEND_URL}/api/v1/auth/logout`, {
@@ -89,6 +99,8 @@ export async function DELETE() {
     }
   }
   const response = NextResponse.json({ success: true });
-  response.cookies.set(USER_COOKIE, "", { ...sessionCookieOptions(), maxAge: 0 });
+  const clearOpts = { ...sessionCookieOptions(), maxAge: 0 };
+  response.cookies.set(USER_COOKIE, "", clearOpts);
+  response.cookies.set(ADMIN_COOKIE, "", clearOpts);
   return response;
 }

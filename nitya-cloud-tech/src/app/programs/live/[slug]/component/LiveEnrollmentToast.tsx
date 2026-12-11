@@ -205,23 +205,20 @@ export default function LiveEnrollmentToast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
-            className="relative w-full overflow-hidden rounded-2xl border border-white/15 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur-xl sm:w-[360px] sm:rounded-3xl sm:p-4 md:w-[390px]"
+            className="relative w-full overflow-hidden rounded-2xl border-2 border-[#111111] bg-white p-3 text-[#111111] shadow-[5px_5px_0_#C9B3FF] sm:w-[360px] sm:p-4 md:w-[390px]"
           >
-            <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-cyan-400/20 blur-3xl sm:h-32 sm:w-32" />
-            <div className="absolute -bottom-12 -left-12 h-28 w-28 rounded-full bg-emerald-400/20 blur-3xl sm:h-32 sm:w-32" />
-
             <div className="relative mb-2 flex items-center justify-between gap-2 sm:mb-3">
-              <div className="flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 sm:px-3 sm:py-1.5">
+              <div className="flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-1 sm:px-3 sm:py-1">
                 <span className="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 sm:h-2.5 sm:w-2.5" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#111111] opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#111111] sm:h-2.5 sm:w-2.5" />
                 </span>
-                <span className="text-[10px] font-semibold text-emerald-200 sm:text-[11px]">
+                <span className="font-y2k-mono text-[10px] font-bold text-[#111111] sm:text-[11px]">
                   Live Activity
                 </span>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1 text-[10px] text-slate-400 sm:text-[11px]">
+              <div className="flex shrink-0 items-center gap-1 text-[10px] font-medium text-[#4A4A5A] sm:text-[11px]">
                 <Radio size={11} className="sm:h-3 sm:w-3" />
                 {timeLabel}
               </div>
@@ -231,7 +228,7 @@ export default function LiveEnrollmentToast() {
               <motion.div
                 animate={{ scale: [1, 1.07, 1] }}
                 transition={{ duration: 1.8, repeat: Infinity }}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-500/15 text-emerald-300 sm:h-11 sm:w-11 sm:rounded-2xl"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#111111] bg-[#F3ECFF] text-[#6D28D9] sm:h-11 sm:w-11"
               >
                 {hasRealEnrollments ? (
                   <CheckCircle2 size={18} />

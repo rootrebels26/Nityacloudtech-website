@@ -112,7 +112,7 @@ export default function ServicesGrid() {
 
           <Link
             href="/contact?type=consulting"
-            className="group mt-8 inline-flex items-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="y2k-btn-accent group mt-8 inline-flex items-center gap-2 px-6 py-3.5 text-sm"
           >
             Discuss Your Requirements
             <ArrowRight
@@ -141,9 +141,9 @@ export default function ServicesGrid() {
                   y: -4,
                   transition: { duration: 0.2, ease: "easeOut" },
                 }}
-                className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-[0_18px_50px_rgba(15,23,42,0.07)]"
+                className="y2k-card p-6"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111]">
                   <Icon size={20} />
                 </div>
 

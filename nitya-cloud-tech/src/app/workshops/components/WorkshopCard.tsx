@@ -19,10 +19,10 @@ interface Props {
 export default function WorkshopCard({ workshop }: Props) {
   return (
     <div
-      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] shadow-lg transition-transform duration-300 will-change-transform hover:-translate-y-1"
+      className="y2k-card group relative overflow-hidden transition-transform duration-300 will-change-transform hover:-translate-y-1"
     >
       {/* Image Section */}
-      <div className="relative h-52 overflow-hidden">
+      <div className="relative h-52 overflow-hidden border-b-2 border-[#111111]">
         <Image
           src={workshop.image || "/workshop_images/ms-dataengineer.webp"}
           alt={workshop.title}
@@ -31,49 +31,43 @@ export default function WorkshopCard({ workshop }: Props) {
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-
         <div
-          className="absolute left-3 top-3 flex items-center gap-1 rounded-full border border-white/15 bg-black/30 px-3 py-1 text-xs text-white"
+          className="absolute left-3 top-3 flex items-center gap-1 rounded-full border border-[#111111] bg-white px-3 py-1 text-xs font-bold text-[#111111]"
         >
-          <BookOpen size={14} />
+          <BookOpen size={13} />
           {workshop.category}
         </div>
 
         <div
-          className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs text-cyan-300"
+          className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold text-[#111111]"
         >
-          <BarChart3 size={14} />
+          <BarChart3 size={13} />
           {workshop.level}
         </div>
       </div>
 
       {/* Content */}
       <div className="p-5">
-        <h3 className="text-lg font-semibold text-white transition-colors duration-300 group-hover:text-cyan-300">
+        <h3 className="font-jakarta text-lg font-extrabold text-[#111111] transition-colors duration-300 group-hover:text-[#6D28D9]">
           {workshop.title}
         </h3>
 
-        <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+        <div className="mt-2 flex items-center gap-2 font-y2k-mono text-xs font-semibold text-[#4A4A5A]">
           <Clock size={14} />
           {workshop.duration}
         </div>
 
-        <p className="mt-3 line-clamp-3 text-sm text-slate-300">
+        <p className="mt-3 line-clamp-3 text-sm text-[#4A4A5A]">
           {workshop.description}
         </p>
 
         <Link
           href={`/workshops/${workshop.slug}`}
-          className="mt-5 inline-flex items-center gap-2 font-medium text-cyan-400 transition-all duration-300 group-hover:gap-3"
+          className="y2k-btn-accent mt-5 inline-flex items-center gap-2 px-4 py-2 text-xs transition-all duration-300 group-hover:gap-3"
         >
-          View Details <ArrowRight size={16} />
+          View Details <ArrowRight size={15} />
         </Link>
       </div>
-
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-400/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-      />
     </div>
   );
 }

@@ -21,13 +21,90 @@ __all__ = [
     "RUBRIC_WEIGHTS",
     "build_deep_report",
     "build_report",
+    "build_topic_bridge_prefix",
     "evaluate_and_next",
     "evaluate_answer",
+    "extract_answer_bridge",
     "generate_questions",
     "readiness_label",
     "score_rubric",
     "six_factor_scores",
 ]
+
+_TECH_KEYWORDS = (
+    "pyspark", "spark", "databricks", "fabric", "onelake", "delta lake", "delta", "lakehouse",
+    "warehouse", "medallion", "airflow", "dbt", "kafka", "etl", "elt", "sql", "window function",
+    "cte", "indexing", "partition", "partitioning", "sharding", "skew", "shuffle", "broadcast",
+    "power bi", "dax", "star schema", "scd", "redis", "cache", "caching", "eviction", "ttl",
+    "fastapi", "async", "asyncio", "sqlalchemy", "postgres", "mysql", "transaction", "acid",
+    "docker", "kubernetes", "nginx", "ci/cd", "terraform", "aws", "azure", "python", "pandas",
+    "fastapi", "rest", "graphql", "microservice", "queue", "retry", "idempotency", "concurrency",
+    "deadlock", "latency", "throughput", "monitoring", "logging", "testing", "llm", "rag",
+    "embedding", "prompt", "react", "nextjs", "typescript", "migration", "backup",
+)
+
+
+def extract_answer_bridge(
+    answer: str,
+    role: str,
+    *,
+    scraped_sources: Optional[list[dict]] = None,
+    asked_questions: Optional[set[str]] = None,
+) -> tuple[list[str], Optional[dict]]:
+    """Extract technical concepts mentioned in an answer and match an unused scraped bank question."""
+    low = (answer or "").lower()
+    matched_topics = [kw for kw in _TECH_KEYWORDS if kw in low]
+    seen_topics: list[str] = []
+    for kw in matched_topics:
+        if kw not in seen_topics:
+            seen_topics.append(kw)
+    topics = seen_topics[:4]
+
+    asked_norm = {q.strip().lower() for q in (asked_questions or set()) if q}
+    if scraped_sources:
+        best_src: Optional[dict] = None
+        best_hits = 0
+        for src in scraped_sources:
+            q_text = str(src.get("question") or "").strip()
+            if not q_text or q_text.lower() in asked_norm:
+                continue
+            hay = f"{q_text} {src.get('focus') or ''}".lower()
+            hits = sum(1 for t in topics if t in hay)
+            if hits > best_hits:
+                best_hits = hits
+                best_src = src
+        if best_src is not None and best_hits > 0:
+            bridge = build_topic_bridge_prefix(answer, role, explicit_topics=topics)
+            return topics, {
+                "question": f"{bridge}{best_src['question']}".strip(),
+                "category": str(best_src.get("category") or "technical"),
+                "focus": str(best_src.get("focus") or ", ".join(topics)),
+            }
+
+    if topics:
+        lead = topics[0]
+        return topics, {
+            "question": (
+                f"You highlighted {lead} in your previous response — how would you design for "
+                f"failure recovery, scale bottlenecks, or monitoring specifically around {lead} in a "
+                f"{role} production environment?"
+            ),
+            "category": "system_design",
+            "focus": f"{lead} scalability, failure recovery, observability",
+        }
+    return [], None
+
+
+def build_topic_bridge_prefix(
+    answer: str, role: str, *, explicit_topics: Optional[list[str]] = None
+) -> str:
+    topics = explicit_topics or [kw for kw in _TECH_KEYWORDS if kw in (answer or "").lower()][:3]
+    if topics:
+        return f"Building on your point about {topics[0]}: "
+    words = [w.strip(",.!?;:") for w in (answer or "").split() if len(w.strip(",.!?;:")) >= 5]
+    if words:
+        return f"Connecting to what you just shared on {words[0].lower()}: "
+    return ""
 
 VALID_CATEGORIES = {"technical", "behavioural", "problem_solving", "system_design"}
 _SKIP_PHRASES = {"skip", "pass", "next", "no idea", "i don't know", "i dont know", "dont know", "idk"}
@@ -339,6 +416,7 @@ def evaluate_and_next(
     job_description: Optional[str] = None,
     rolling_summary: str = "",
     asked_topics: Optional[list[str]] = None,
+    scraped_sources: Optional[list[dict]] = None,
     need_next: bool = True,
 ) -> dict:
     """Evaluate answer AND plan next question in a single bounded LLM call."""
@@ -395,6 +473,15 @@ def evaluate_and_next(
     )
     ai_cache.set(ckey, evaluation, ttl_seconds=600.0)
     next_q = _normalize_question(data.get("next_question")) if need_next else None
+    if need_next and (next_q is None or bool(result.meta.get("local_fallback"))):
+        _, bridged = extract_answer_bridge(
+            answer,
+            role,
+            scraped_sources=scraped_sources,
+            asked_questions=set(asked_topics or []),
+        )
+        if bridged is not None:
+            next_q = bridged
     new_summary = str(data.get("rolling_summary") or rolling_summary or "").strip()[:500]
     return {
         "evaluation": evaluation,

@@ -18,7 +18,7 @@ export default function BookMeetingButton() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-blue-800"
+        className="y2k-btn-accent inline-flex items-center gap-2 px-6 py-3 text-sm"
       >
         <CalendarDays size={16} />
         Book a Meeting

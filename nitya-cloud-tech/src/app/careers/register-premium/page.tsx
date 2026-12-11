@@ -60,31 +60,31 @@ export default function RegisterPremium() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-black via-slate-900 to-blue-950 flex items-center justify-center px-6 py-20">
+    <main className="flex min-h-screen items-center justify-center bg-[#FAF8FF] px-6 py-20 text-[#111111] y2k-artboard-grid">
 
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="w-full max-w-4xl p-12 rounded-[2.5rem] bg-slate-900 border border-slate-800 shadow-[0_40px_100px_rgba(0,0,0,0.4)]"
+        className="y2k-card w-full max-w-4xl p-8 md:p-12"
       >
 
-        {/* ✅ Premium Tag */}
-        <div className="text-center mb-8 flex items-center justify-center">
-          <div className="flex items-center gap-2 px-6 py-2 rounded-full bg-blue-600/20 text-blue-400 text-xs font-bold tracking-widest uppercase shadow-sm">
+        {/* Premium Tag */}
+        <div className="mb-8 flex items-center justify-center text-center">
+          <div className="font-y2k-mono flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-6 py-1.5 text-xs font-bold uppercase tracking-widest text-[#111111]">
             
-            <Sparkles className="text-blue-400 animate-pulse" size={16} />
+            <Sparkles className="text-[#111111]" size={15} />
             
-            <span>Premium Candidate </span>
+            <span>Premium Candidate</span>
           </div>
         </div>
 
         {/* Heading */}
-        <h2 className="text-3xl font-bold text-center text-white">
+        <h2 className="font-jakarta text-center text-3xl font-extrabold text-[#111111]">
           Unlock Premium Access
         </h2>
-        <p className="text-center text-slate-400 mt-2 mb-10">
-          Get priority visibility & exclusive opportunities
+        <p className="mt-2 mb-10 text-center text-[#4A4A5A]">
+          Get priority visibility &amp; exclusive opportunities
         </p>
 
         {/* FORM */}
@@ -92,104 +92,104 @@ export default function RegisterPremium() {
 
           {/* Transaction ID */}
           <div className="relative">
-            <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="tid"
               placeholder="Transaction ID"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Name */}
           <div className="relative">
-            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="name"
               placeholder="Full Name"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Email */}
           <div className="relative">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="email"
               type="email"
               placeholder="Email Address"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Mobile */}
           <div className="relative">
-            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="mobile"
               placeholder="Mobile Number"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Gender */}
           <div className="relative">
-            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="gender"
               placeholder="Gender"
               onChange={handleChange}
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Special */}
           <div className="relative">
-            <Layers className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <Layers className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="Special"
               placeholder="Specialization"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Job */}
           <div className="relative">
-            <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <Briefcase className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="Job"
               placeholder="Job Type"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Experience */}
           <div className="relative">
-            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+            <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
             <input
               name="exp"
               placeholder="Experience (years)"
               onChange={handleChange}
               required
-              className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-700 bg-slate-900 text-white placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 outline-none"
+              className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-4 pl-12 pr-4 text-[#111111] placeholder:text-[#6B6B7A] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
             />
           </div>
 
           {/* Button */}
           <button
             type="submit"
-            className="md:col-span-2 mt-4 py-5 rounded-2xl font-bold text-white bg-blue-600 hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/30"
+            className="y2k-btn-accent mt-4 py-4 text-sm md:col-span-2"
           >
             {loading ? "Submitting..." : "Complete Premium Registration"}
           </button>

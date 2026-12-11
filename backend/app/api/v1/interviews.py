@@ -34,6 +34,7 @@ from app.models.identity import SystemSetting, User
 from app.services import quota
 from app.services.ai import AIProviderError
 from app.services.ai import conversation_service, dialogue_guards, interview_service
+from app.services.ai.live_scraper import ensure_role_questions_scraped
 from app.services.ai.question_bank import LocalQuestionBankRetriever
 from app.services.ai.resume_service import compact_resume_for_ai
 from app.services.ai.telemetry import record_ai_usage
@@ -55,6 +56,7 @@ class InterviewCreate(BaseModel):
     resume_id: Optional[int] = Field(default=None, ge=1)
     template_id: Optional[int] = Field(default=None, ge=1)
     job_description: Optional[str] = Field(default=None, max_length=10000)
+    include_welcome: bool = False
 
 
 class AnswerRequest(BaseModel):
@@ -329,11 +331,19 @@ def start_interview(
         resume_id = doc.id
         resume_snapshot = compact_resume_for_ai(doc.data_json or {})
 
+    # Scrape & cache online/GitHub role questions first if bank is sparse
+    ensure_role_questions_scraped(
+        db,
+        role=payload.job_role.strip(),
+        difficulty=payload.difficulty,
+        min_count=4,
+    )
+
     retrieved = LocalQuestionBankRetriever(db).retrieve(
         role=payload.job_role.strip(),
         difficulty=payload.difficulty,
         company=(payload.company or "").strip() or None,
-        limit=4,
+        limit=6,
     )
     sources = [
         {
@@ -347,6 +357,14 @@ def start_interview(
         }
         for q in retrieved
     ]
+
+    first_name = (user.full_name or "there").strip().split()[0]
+    company_label = (payload.company or "").strip() or "Nitya CloudTech"
+    welcome_greeting = (
+        f"Hello {first_name}, welcome to the {company_label} {payload.job_role.strip()} interview! "
+        "Before we dive into technical questions, tell me how you're feeling or share a quick 2-sentence "
+        "overview of your background — once you reply, we'll step right into your tailored round."
+    )
 
     now = utcnow()
     session = InterviewSession(
@@ -368,6 +386,7 @@ def start_interview(
             "last_heartbeat_at": now.isoformat(),
             "grace_seconds": DEFAULT_GRACE_SECONDS,
             "max_heartbeat_gap_seconds": DEFAULT_MAX_HEARTBEAT_GAP_SECONDS,
+            "awaiting_welcome_feedback": bool(payload.include_welcome),
         },
         status=INTERVIEW_ACTIVE,
         started_at=now,
@@ -376,53 +395,70 @@ def start_interview(
     db.add(session)
     db.flush()
 
-    started = time.perf_counter()
-    # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
-    if not resume_snapshot and not session.job_description and sources:
+    now_iso = utcnow().isoformat() + "Z"
+    if payload.include_welcome:
         question = {
-            "question": sources[0]["question"],
-            "category": sources[0]["category"],
-            "focus": sources[0]["focus"],
+            "question": welcome_greeting,
+            "category": "welcome",
+            "focus": "Warm greeting & candidate background alignment",
         }
-        raw_res = {"provider": "question_bank", "model": "curated-bank", "local_fallback": False}
+        raw_res = {"provider": "question_bank", "model": "welcome-stage", "local_fallback": False}
+        dialogue_init = [
+            {
+                "role": "interviewer",
+                "intent": "welcome_greeting",
+                "text": welcome_greeting,
+                "at": now_iso,
+            }
+        ]
     else:
-        try:
-            question, raw_res = _next_question(db, session)
-        except AIProviderError as exc:
-            db.rollback()
+        started = time.perf_counter()
+        # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
+        if not resume_snapshot and not session.job_description and sources:
+            question = {
+                "question": sources[0]["question"],
+                "category": sources[0]["category"],
+                "focus": sources[0]["focus"],
+            }
+            raw_res = {"provider": "question_bank", "model": "curated-bank", "local_fallback": False}
+        else:
+            try:
+                question, raw_res = _next_question(db, session)
+            except AIProviderError as exc:
+                db.rollback()
+                record_ai_usage(
+                    db,
+                    user_id=user.id,
+                    product="interview_coach",
+                    operation="start_question",
+                    provider=settings.AI_PROVIDER,
+                    model=settings.DEEPSEEK_MODEL,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                    status="error",
+                    error_message=str(exc),
+                )
+                raise ProviderUnavailable(str(exc))
+
             record_ai_usage(
                 db,
                 user_id=user.id,
                 product="interview_coach",
                 operation="start_question",
-                provider=settings.AI_PROVIDER,
-                model=settings.DEEPSEEK_MODEL,
+                provider=raw_res.get("provider", settings.AI_PROVIDER),
+                model=raw_res["model"],
+                prompt_tokens=raw_res.get("prompt_tokens", 0),
+                completion_tokens=raw_res.get("completion_tokens", 0),
                 latency_ms=int((time.perf_counter() - started) * 1000),
-                status="error",
-                error_message=str(exc),
+                status="fallback" if raw_res.get("local_fallback") else "ok",
             )
-            raise ProviderUnavailable(str(exc))
+        dialogue_init = [{"role": "interviewer", "text": question["question"], "at": now_iso}]
 
-        record_ai_usage(
-            db,
-            user_id=user.id,
-            product="interview_coach",
-            operation="start_question",
-            provider=raw_res.get("provider", settings.AI_PROVIDER),
-            model=raw_res["model"],
-            prompt_tokens=raw_res.get("prompt_tokens", 0),
-            completion_tokens=raw_res.get("completion_tokens", 0),
-            latency_ms=int((time.perf_counter() - started) * 1000),
-            status="fallback" if raw_res.get("local_fallback") else "ok",
-        )
-
-    now_iso = utcnow().isoformat() + "Z"
     turn = InterviewTurn(
         session_id=session.id,
         seq=1,
         question=question["question"],
         category=str(question.get("category") or "technical")[:32],
-        dialogue_json=[{"role": "interviewer", "text": question["question"], "at": now_iso}],
+        dialogue_json=dialogue_init,
         turn_count=0,
     )
     db.add(turn)
@@ -432,6 +468,9 @@ def start_interview(
 
     return {
         "session": _session_payload(session),
+        "greeting": welcome_greeting,
+        "awaiting_welcome": bool(payload.include_welcome),
+        "scraped_sources_count": len(sources),
         "question": {"seq": 1, **question},
         "local_fallback": bool(raw_res.get("local_fallback")),
         "usage": quota.get_usage_summary(db, user, PRODUCT_INTERVIEW),
@@ -459,6 +498,7 @@ def _finalize_evaluated_turn(
             job_description=session.job_description,
             rolling_summary=session.context_summary or "",
             asked_topics=asked_topics,
+            scraped_sources=session.question_sources_json,
             need_next=need_next_q,
         )
     except AIProviderError as exc:
@@ -615,6 +655,93 @@ def converse_interview(
     if not history:
         history.append({"role": "interviewer", "text": current.question, "at": now_iso})
 
+    # If the session opened with the personalized welcome turn, candidate's first reply advances smoothly into Q1!
+    meta = _billing_meta(session)
+    if meta.get("awaiting_welcome_feedback"):
+        meta["awaiting_welcome_feedback"] = False
+        session.billing_meta_json = meta
+        session.context_summary = f"Candidate intro: {msg[:240]}"[:500]
+
+        sources = session.question_sources_json or []
+        _, matched_q = interview_service.extract_answer_bridge(
+            msg,
+            session.job_role,
+            scraped_sources=sources,
+            asked_questions=set(),
+        )
+        if matched_q is not None:
+            q1 = matched_q
+        elif not session.resume_snapshot_json and not session.job_description and sources:
+            q1 = {
+                "question": sources[0]["question"],
+                "category": str(sources[0].get("category") or "technical"),
+                "focus": str(sources[0].get("focus") or ""),
+            }
+        else:
+            try:
+                q1, _ = _next_question(db, session)
+            except AIProviderError:
+                q1 = (
+                    {
+                        "question": sources[0]["question"],
+                        "category": str(sources[0].get("category") or "technical"),
+                        "focus": str(sources[0].get("focus") or ""),
+                    }
+                    if sources
+                    else {
+                        "question": f"Walk me through a key {session.job_role} project you have built and its core architecture.",
+                        "category": "technical",
+                        "focus": session.job_role,
+                    }
+                )
+
+        first_name = (user.full_name or "there").strip().split()[0]
+        reply_text = (
+            f"Great to meet you, {first_name}! Let's begin with your first question: {q1['question']}"
+        )
+        history.append({"role": "candidate", "text": msg, "is_welcome": True, "at": now_iso})
+        history.append(
+            {
+                "role": "interviewer",
+                "text": reply_text,
+                "intent": "welcome_to_question",
+                "at": utcnow().isoformat() + "Z",
+            }
+        )
+        current.question = q1["question"]
+        current.category = str(q1.get("category") or "technical")[:32]
+        current.dialogue_json = history
+        current.turn_count = 0
+        current.last_intent = "welcome_to_question"
+        session.last_activity_at = utcnow()
+        db.commit()
+        usage = quota.get_usage_summary(db, user, PRODUCT_INTERVIEW)
+        return {
+            "turn": {
+                "seq": current.seq,
+                "turn_count": 0,
+                "max_turns": conversation_service.MAX_TURNS_PER_QUESTION,
+                "interviewer_reply": reply_text,
+                "intent": "welcome_to_question",
+                "hint": None,
+                "praised_concept": None,
+                "should_advance": False,
+                "hint_used": False,
+                "dialogue": history,
+                "local_fallback": False,
+            },
+            "active_question": {
+                "seq": current.seq,
+                "question": current.question,
+                "category": current.category,
+                "focus": str(q1.get("focus") or ""),
+            },
+            "evaluation": None,
+            "next_question": None,
+            "session": _session_payload(session),
+            "usage": usage,
+        }
+
     is_chatter = (
         dialogue_guards.is_audio_check(msg)
         or dialogue_guards.is_meta_inquiry(msg)
@@ -681,6 +808,7 @@ def converse_interview(
         str(item.get("text") or "").strip()
         for item in history
         if str(item.get("role") or "") in {"candidate", "user"}
+        and not item.get("is_welcome")
         and str(item.get("text") or "").strip()
         and not (
             dialogue_guards.is_audio_check(str(item.get("text") or ""))

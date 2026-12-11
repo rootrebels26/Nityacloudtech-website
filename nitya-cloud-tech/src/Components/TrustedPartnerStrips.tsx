@@ -19,7 +19,7 @@ const industryLogos = [
 export default function TrustedPartnersStrip() {
   return (
     <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
+      <div className="mx-auto max-w-7xl">
         <CanvasSectionHeader
           eyebrow="Ecosystem Network"
           title="academic & industry partners"

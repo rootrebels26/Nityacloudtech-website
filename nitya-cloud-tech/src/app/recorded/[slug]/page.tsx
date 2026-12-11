@@ -156,9 +156,7 @@ export default function RecordedCoursePage() {
 
   return (
     <>
-      <main className="min-h-screen bg-slate-950 text-white pt-20 pb-24 relative overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/20 blur-[120px] rounded-full" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-500/20 blur-[120px] rounded-full" />
+      <main className="relative min-h-screen overflow-hidden bg-[#FAF8FF] pt-16 pb-24 text-[#111111] y2k-artboard-grid">
 
         <div
           className={`max-w-7xl mx-auto px-6 relative z-10 grid gap-10 ${

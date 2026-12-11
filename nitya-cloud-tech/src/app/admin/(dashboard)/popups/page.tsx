@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, Megaphone, Plus, Trash2 } from "lucide-react";
+import { Eye, Megaphone, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 
+import AnnouncementBanner, {
+  DEFAULT_HOMEPAGE_BANNER,
+  type HomepageBannerConfig,
+} from "@/Components/AnnouncementBanner";
 import { Badge, Button, Card, CardHeader, Input, Textarea, useToast } from "@/Components/ui";
 import { adminRequest, useAdminApi } from "@/lib/adminApi";
 
@@ -38,6 +42,15 @@ const BLANK_POPUP = { title: "", button_url: "", starts_at: "", ends_at: "", fre
 export default function AdminPopupsAndAnnouncementsPage() {
   const { toast } = useToast();
   const popups = useAdminApi<{ items: Popup[] }>("popups");
+  const bannerApi = useAdminApi<HomepageBannerConfig>("homepage-banner");
+  const [bannerDraft, setBannerDraft] = useState<HomepageBannerConfig | null>(null);
+  const bannerForm: HomepageBannerConfig = bannerDraft ?? bannerApi.data ?? DEFAULT_HOMEPAGE_BANNER;
+  const setBannerField = <K extends keyof HomepageBannerConfig>(
+    key: K,
+    value: HomepageBannerConfig[K],
+  ) => setBannerDraft((prev) => ({ ...(prev ?? bannerApi.data ?? DEFAULT_HOMEPAGE_BANNER), [key]: value }));
+  const [bannerBusy, setBannerBusy] = useState(false);
+
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
   const [batches, setBatches] = useState<{ id: number; name: string }[]>([]);
@@ -88,6 +101,33 @@ export default function AdminPopupsAndAnnouncementsPage() {
   }, []);
 
   const toIso = (value: string) => (value ? new Date(value).toISOString() : null);
+
+  const saveBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBannerBusy(true);
+    const res = await adminRequest("homepage-banner", "PUT", bannerForm);
+    setBannerBusy(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not save homepage banner", description: res.message });
+      return;
+    }
+    setBannerDraft(null);
+    toast({ tone: "success", title: "Homepage announcement banner updated live" });
+    await bannerApi.reload();
+  };
+
+  const resetBannerDefault = async () => {
+    setBannerBusy(true);
+    const res = await adminRequest("homepage-banner", "PUT", DEFAULT_HOMEPAGE_BANNER);
+    setBannerBusy(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Reset failed", description: res.message });
+      return;
+    }
+    setBannerDraft(null);
+    toast({ tone: "success", title: "Homepage banner reset to default" });
+    await bannerApi.reload();
+  };
 
   const createAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,6 +222,122 @@ export default function AdminPopupsAndAnnouncementsPage() {
           leak to student portals.
         </p>
       </header>
+
+      {/* Live Homepage Top Announcement Banner */}
+      <Card className="space-y-4">
+        <CardHeader
+          title="Homepage Top Announcement Banner (Live Site Bar)"
+          description="Directly controls the black &amp; neon-lime banner bar rendered at the top of the public homepage."
+          actions={
+            <Badge tone={bannerForm.enabled ? "success" : "neutral"}>
+              {bannerForm.enabled ? "Visible on /" : "Hidden on /"}
+            </Badge>
+          }
+        />
+
+        <div className="overflow-hidden rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)]">
+          <div className="bg-[var(--ui-surface-muted)] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--ui-text-subtle)]">
+            Live Preview ({bannerForm.enabled ? "Shown at top of homepage" : "Currently hidden"})
+          </div>
+          {bannerForm.enabled ? (
+            <AnnouncementBanner banner={bannerForm} />
+          ) : (
+            <p className="px-4 py-3 text-xs text-[var(--ui-text-subtle)]">
+              Banner is disabled and hidden on the public homepage.
+            </p>
+          )}
+        </div>
+
+        <form onSubmit={saveBanner} className="space-y-3">
+          <label className="flex items-center gap-2 text-xs font-medium text-[var(--ui-text)]">
+            <input
+              type="checkbox"
+              checked={bannerForm.enabled}
+              onChange={(e) => setBannerField("enabled", e.target.checked)}
+            />
+            Show announcement banner at the top of the public homepage
+          </label>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Lime Badge Text
+              </label>
+              <Input
+                value={bannerForm.badge_text}
+                onChange={(e) => setBannerField("badge_text", e.target.value)}
+                placeholder="ENROLMENT OPEN"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Banner Announcement Text
+              </label>
+              <Input
+                required
+                value={bannerForm.message}
+                onChange={(e) => setBannerField("message", e.target.value)}
+                placeholder="Upcoming live batches for Microsoft Fabric, Databricks & Cloud Data Engineering."
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Secondary Button Text
+              </label>
+              <Input
+                value={bannerForm.secondary_cta_text ?? ""}
+                onChange={(e) => setBannerField("secondary_cta_text", e.target.value || null)}
+                placeholder="Browse programs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Secondary Button URL
+              </label>
+              <Input
+                value={bannerForm.secondary_cta_url ?? ""}
+                onChange={(e) => setBannerField("secondary_cta_url", e.target.value || null)}
+                placeholder="/programs"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Primary Lime Button Text
+              </label>
+              <Input
+                value={bannerForm.primary_cta_text ?? ""}
+                onChange={(e) => setBannerField("primary_cta_text", e.target.value || null)}
+                placeholder="Book Consultation →"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                Primary Lime Button URL
+              </label>
+              <Input
+                value={bannerForm.primary_cta_url ?? ""}
+                onChange={(e) => setBannerField("primary_cta_url", e.target.value || null)}
+                placeholder="/contact?type=consulting"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" size="sm" loading={bannerBusy}>
+              <Save size={14} /> Save Homepage Banner
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={bannerBusy}
+              onClick={() => void resetBannerDefault()}
+            >
+              <RotateCcw size={13} /> Reset to Default
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Targeted Announcements Builder */}
       <Card className="space-y-4">

@@ -307,3 +307,60 @@ def test_conversational_api_lifecycle_hints_idor_and_deep_report(
     assert rep["facets"]
     assert len(rep["question_reviews"]) >= 1
     assert "Redis persistence" in rep["topics_to_revise"]
+
+
+def test_welcome_greeting_feedback_and_answer_linked_followup(
+    client, db, make_user, auth_headers, make_plan, activate_subscription, conv_fake_ai
+):
+    from app.services.ai.interview_service import extract_answer_bridge
+    from app.services.ai.live_scraper import resolve_preset
+
+    _ensure_interview_product(db)
+    stu = make_user(f"greet.stu.{secrets.token_hex(4)}@example.com", role=ROLE_USER)
+    plan = make_plan(
+        slug=f"greet-min-{secrets.token_hex(3)}",
+        product_code=PRODUCT_INTERVIEW,
+        price="499.00",
+        interview_minutes=60,
+    )
+    activate_subscription(stu.id, plan.id)
+    sh = auth_headers(stu.email)
+
+    # Preset includes curated GitHub raw markdown sources alongside docs
+    preset = resolve_preset("Data Engineer")
+    assert len(preset.github_urls) >= 1
+
+    # Start interview with welcome greeting enabled
+    started = client.post(
+        "/api/v1/interviews",
+        headers=sh,
+        json={"job_role": "Data Engineer", "company": "Microsoft", "include_welcome": True},
+    )
+    assert started.status_code == 201, started.text
+    sdata = started.json()
+    sid = sdata["session"]["id"]
+    assert sdata["awaiting_welcome"] is True
+    assert "Microsoft" in sdata["greeting"]
+    assert "Data Engineer" in sdata["greeting"]
+
+    # Candidate responds to greeting with background feedback -> seamlessly receives tailored Q1
+    intro = client.post(
+        f"/api/v1/interviews/{sid}/converse",
+        headers=sh,
+        json={"message": "Hi! Doing well, I work with PySpark and Delta Lake pipelines and am ready."},
+    )
+    assert intro.status_code == 200, intro.text
+    idata = intro.json()
+    assert idata["turn"]["intent"] == "welcome_to_question"
+    assert idata["turn"]["should_advance"] is False
+    assert idata["turn"]["turn_count"] == 0
+    assert idata["active_question"]["question"]
+
+    # Deterministic answer-linked follow-up references concepts mentioned in previous answer
+    topics, bridged = extract_answer_bridge(
+        "We tuned Spark shuffle partitions and Delta Lake Z-ordering for faster queries.",
+        "Data Engineer",
+    )
+    assert "spark" in topics
+    assert bridged is not None and "spark" in bridged["question"].lower()
+

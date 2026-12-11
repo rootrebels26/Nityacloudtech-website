@@ -102,3 +102,82 @@ test("frontend source has zero Gemini SDK references and UI clearly labels Demo/
   const notice = fs.readFileSync(path.join(SRC_ROOT, "Components/ai/ai-status-notice.tsx"), "utf8");
   assert.ok(notice.includes("Demo / Local Mode"));
 });
+
+test("unified login page handles student, teacher, and admin cleanly without duplicate admin login form", () => {
+  const loginPage = fs.readFileSync(path.join(SRC_ROOT, "app/login/page.tsx"), "utf8");
+  assert.ok(loginPage.includes("Student"));
+  assert.ok(loginPage.includes("Teacher"));
+  assert.ok(loginPage.includes("Admin"));
+  assert.ok(loginPage.includes('fetch("/api/session"'));
+
+  const sessionRoute = fs.readFileSync(path.join(SRC_ROOT, "app/api/session/route.ts"), "utf8");
+  assert.ok(sessionRoute.includes("ADMIN_COOKIE"));
+  assert.ok(sessionRoute.includes("INSTRUCTOR"));
+
+  const adminLoginPage = fs.readFileSync(path.join(SRC_ROOT, "app/admin/login/page.tsx"), "utf8");
+  assert.ok(adminLoginPage.includes("redirect("));
+  assert.ok(!adminLoginPage.includes("<form"));
+});
+
+test("public navbar and homepage omit AI product promos and external AI interviewer links while internal AI routes remain intact", () => {
+  const navbar = fs.readFileSync(path.join(SRC_ROOT, "Components/Navbar.tsx"), "utf8");
+  assert.ok(!navbar.includes("ai-interview-feature.vercel.app"));
+  assert.ok(!navbar.includes("AI Resume Builder"));
+  assert.ok(!navbar.includes("AI Interview Coach"));
+  assert.ok(navbar.includes("Sign In"));
+  assert.ok(navbar.includes("Register"));
+  assert.ok(navbar.includes("Book Consultation"));
+  assert.ok(navbar.includes("whitespace-nowrap"));
+
+  const canvasShell = fs.readFileSync(path.join(SRC_ROOT, "Components/y2k/Y2KCanvasShell.tsx"), "utf8");
+  assert.ok(!canvasShell.includes("y2k-sky-meadow-bg"));
+  assert.ok(!canvasShell.includes("max-w-[1200px]"));
+
+  const homepage = fs.readFileSync(path.join(SRC_ROOT, "app/page.tsx"), "utf8");
+  assert.ok(!homepage.includes("AiToolsSection"));
+  assert.ok(homepage.includes("MentorsAndOutcomesSection"));
+  assert.ok(homepage.includes("ProductShowcase3D"));
+
+  const showcase3d = fs.readFileSync(path.join(SRC_ROOT, "Components/ProductShowcase3D.tsx"), "utf8");
+  assert.ok(!showcase3d.includes("ai-interview-feature.vercel.app"));
+  assert.ok(showcase3d.includes("/dashboard/ai-resume-builder"));
+  assert.ok(showcase3d.includes("/dashboard/interview"));
+
+  const footer = fs.readFileSync(path.join(SRC_ROOT, "Components/Footer.tsx"), "utf8");
+  assert.ok(!footer.includes("AI Resume Builder"));
+  assert.ok(!footer.includes("AI Interview Coach"));
+});
+
+test("AI Interview Coach Studio includes conversational UI, camera proctor freeze guard, camera off toggle, and Admin+Student parity", () => {
+  const studio = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/interviewer/InterviewCoachStudio.tsx"),
+    "utf8",
+  );
+  assert.ok(studio.includes("CameraProctorMonitor"));
+  assert.ok(studio.includes("Turn Camera Off"));
+  assert.ok(studio.includes("Proctor Display Freeze Active"));
+  assert.ok(studio.includes("Analytics & History"));
+
+  const camera = fs.readFileSync(
+    path.join(SRC_ROOT, "Components/interviewer/CameraProctorMonitor.tsx"),
+    "utf8",
+  );
+  assert.ok(camera.includes("FaceDetector"));
+  assert.ok(camera.includes("@mediapipe/tasks-vision"));
+  assert.ok(camera.includes("Position &amp; Posture Score"));
+  assert.ok(camera.includes("People Detected!"));
+  assert.ok(camera.includes("getUserMedia"));
+  assert.ok(camera.includes("Freeze Guard"));
+  assert.ok(studio.includes("include_welcome: true"));
+
+  const studentPage = fs.readFileSync(
+    path.join(SRC_ROOT, "app/dashboard/interview/page.tsx"),
+    "utf8",
+  );
+  const adminPage = fs.readFileSync(
+    path.join(SRC_ROOT, "app/admin/(dashboard)/ai-interview-coach/page.tsx"),
+    "utf8",
+  );
+  assert.ok(studentPage.includes("InterviewCoachStudio"));
+  assert.ok(adminPage.includes("InterviewCoachStudio"));
+});

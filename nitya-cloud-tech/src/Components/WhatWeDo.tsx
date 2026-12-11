@@ -60,7 +60,7 @@ const highlights = [
 export default function WhatWeDo() {
   return (
     <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto grid max-w-[1140px] items-start gap-10 lg:grid-cols-[0.88fr_1.12fr]">
+      <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.88fr_1.12fr]">
         {/* Sticky Left Column */}
         <div className="lg:sticky lg:top-24">
           <CanvasSectionHeader

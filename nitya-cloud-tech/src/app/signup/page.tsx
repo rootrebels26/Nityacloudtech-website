@@ -5,14 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
-import { Alert, Button, Field, Input, useToast } from "@/Components/ui";
+import { Alert, Field, Input, useToast } from "@/Components/ui";
 import { ToastProvider } from "@/Components/ui/toast";
-import { ThemeToggle } from "@/Components/theme/theme-toggle";
 
 const BENEFITS = [
   "Course rooms with topic-wise classes and Drive materials",
-  "AI Resume Builder with ATS feedback",
-  "AI Interview Coach with browser voice",
+  "Instructor-led hands-on projects with real datasets",
+  "Certification readiness and dedicated mentor support",
 ];
 
 function strength(password: string): { score: number; label: string } {
@@ -94,13 +93,9 @@ function SignupForm() {
   };
 
   return (
-    <main className="product-scope relative min-h-screen">
-      <div className="absolute right-4 top-4 z-10">
-        <ThemeToggle />
-      </div>
-
-      <div className="mx-auto grid min-h-screen max-w-6xl items-stretch lg:grid-cols-[0.9fr_1.1fr]">
-        <aside className="hidden flex-col justify-between rounded-r-[2rem] bg-[#0b1526] p-10 text-white lg:flex">
+    <main className="relative min-h-screen bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+      <div className="mx-auto grid min-h-screen max-w-6xl items-stretch gap-6 px-4 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+        <aside className="hidden flex-col justify-between rounded-2xl border-2 border-[#111111] bg-[#F3ECFF] p-10 text-[#111111] shadow-[6px_6px_0_#111111] lg:flex">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white/10 text-xs font-bold">
               NC
@@ -284,9 +279,13 @@ function SignupForm() {
                 ) : null}
               </div>
 
-              <Button type="submit" block loading={loading}>
-                Create account <ArrowRight size={15} />
-              </Button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="y2k-btn-accent flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-60"
+              >
+                {loading ? "Creating account..." : "Create account"} <ArrowRight size={15} />
+              </button>
             </form>
 
             <p className="mt-4 text-center text-[11px] text-[var(--ui-text-subtle)]">

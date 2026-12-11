@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MailCheck } from "lucide-react";
 
-import { ThemeToggle } from "@/Components/theme/theme-toggle";
-import { Alert, Button, Field, Input } from "@/Components/ui";
+import { Alert, Field, Input } from "@/Components/ui";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -44,16 +43,13 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="product-scope relative flex min-h-screen items-center justify-center px-4 text-[var(--ui-text)]">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
-      </div>
-      <div className="w-full max-w-md rounded-[var(--ui-radius-lg)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-8 shadow-[var(--ui-shadow-md)]">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ui-brand-soft)] text-[var(--ui-brand)]">
+    <main className="relative flex min-h-screen items-center justify-center bg-[#FAF8FF] px-4 text-[#111111] y2k-artboard-grid">
+      <div className="w-full max-w-md rounded-2xl border-2 border-[#111111] bg-white p-8 shadow-[6px_6px_0_#C9B3FF]">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
           <MailCheck size={22} />
         </div>
-        <h1 className="text-2xl font-bold text-[var(--ui-text)]">Forgot password</h1>
-        <p className="mt-2 text-sm text-[var(--ui-text-muted)]">
+        <h1 className="font-jakarta text-2xl font-extrabold text-[#111111]">Forgot password</h1>
+        <p className="mt-2 text-sm text-[#4A4A5A]">
           Enter your email and we will send a one-time reset link valid for 30 minutes.
         </p>
 
@@ -62,7 +58,7 @@ export default function ForgotPasswordPage() {
             <Alert tone="success" title="Check your inbox">
               {sentMessage}
             </Alert>
-            <Link href="/login" className="block text-center text-sm font-medium text-[var(--ui-brand)] hover:underline">
+            <Link href="/login" className="block text-center text-sm font-bold text-[#6D28D9] hover:underline">
               Back to sign in
             </Link>
           </div>
@@ -79,12 +75,16 @@ export default function ForgotPasswordPage() {
               />
             </Field>
             {error ? <Alert tone="danger">{error}</Alert> : null}
-            <Button type="submit" block loading={busy}>
-              Send reset link
-            </Button>
-            <p className="text-center text-xs text-[var(--ui-text-muted)]">
+            <button
+              type="submit"
+              disabled={busy}
+              className="y2k-btn-accent w-full py-2.5 text-sm disabled:opacity-60"
+            >
+              {busy ? "Sending..." : "Send reset link"}
+            </button>
+            <p className="text-center text-xs text-[#4A4A5A]">
               Remembered your password?{" "}
-              <Link href="/login" className="text-[var(--ui-brand)] hover:underline">
+              <Link href="/login" className="font-bold text-[#6D28D9] hover:underline">
                 Sign in
               </Link>
             </p>

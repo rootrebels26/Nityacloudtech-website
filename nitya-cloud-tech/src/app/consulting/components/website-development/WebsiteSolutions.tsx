@@ -87,20 +87,20 @@ export default function WebsiteSolutions() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ amount: 0.18 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-[2rem] bg-blue-950 p-6 text-white lg:col-span-2 lg:row-span-2 lg:p-8"
+              className="rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[6px_6px_0_#C9B3FF] lg:col-span-2 lg:row-span-2 lg:p-8"
             >
               {FeaturedIcon ? (
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#111111] bg-[#7CFF00] text-[#111111]">
                   <FeaturedIcon size={22} />
                 </div>
               ) : null}
-              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+              <p className="font-y2k-mono mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#7CFF00]">
                 Featured Format
               </p>
-              <h3 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight text-white">
+              <h3 className="font-jakarta mt-3 max-w-xl text-3xl font-extrabold tracking-tight text-white">
                 {featured.title}
               </h3>
-              <p className="mt-4 max-w-2xl text-base leading-8 text-blue-100/85">
+              <p className="mt-4 max-w-2xl text-base leading-8 text-white/80">
                 {featured.description}
               </p>
 
@@ -112,7 +112,7 @@ export default function WebsiteSolutions() {
                 ].map((item) => (
                   <div
                     key={item}
-                    className="rounded-[1.4rem] border border-white/10 bg-white/5 px-4 py-4 text-sm text-blue-50"
+                    className="rounded-xl border border-white/20 bg-white/10 px-4 py-4 text-sm text-white"
                   >
                     {item}
                   </div>
@@ -121,7 +121,7 @@ export default function WebsiteSolutions() {
 
               <Link
                 href="/contact?type=consulting"
-                className="group mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-semibold text-blue-950 transition hover:bg-blue-50"
+                className="y2k-btn-accent group mt-8 inline-flex items-center gap-2 px-6 py-3.5 text-sm"
               >
                 Plan Your Website Scope
                 <ArrowRight

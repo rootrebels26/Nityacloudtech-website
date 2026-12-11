@@ -108,46 +108,43 @@ function PricingCard({
       transition={{ duration: 0.5 }}
       whileHover={{ y: -10 }}
       className={`
-        relative p-10 md:p-12 rounded-[2.5rem] border transition-all duration-300 flex flex-col h-full
-        ${isPremium
-          ? "bg-slate-900 border-slate-800 shadow-[0_45px_100px_rgba(0,0,0,0.3)] shadow-blue-600/5 ring-4 ring-blue-500/10"
-          : "bg-white border-slate-100 shadow-[0_15px_45px_rgba(0,0,0,0.02)] hover:shadow-[0_35px_80px_rgba(0,0,0,0.06)]"
-        }
+        relative flex h-full flex-col p-10 transition-all duration-300 md:p-12
+        ${isPremium ? "y2k-card-lavender" : "y2k-card"}
       `}
     >
       {isPremium && (
-        <div className="absolute -top-5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-[10px] font-black px-6 py-2 rounded-full flex items-center gap-2 uppercase tracking-widest shadow-lg shadow-blue-600/30">
-          <Star size={14} fill="currentColor" />
+        <div className="font-y2k-mono absolute -top-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-5 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#111111]">
+          <Star size={13} fill="currentColor" />
           Recommended Plan
         </div>
       )}
 
       {/* Icon & Title */}
-      <div className="flex items-center gap-5 mb-8">
-        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 border transition-colors duration-300
-          ${isPremium ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-600/20" : "bg-slate-900 text-white border-slate-800 shadow-md"}
+      <div className="mb-8 flex items-center gap-5">
+        <div className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] transition-colors duration-300
+          ${isPremium ? "bg-[#7CFF00] text-[#111111]" : "bg-[#F3ECFF] text-[#111111]"}
         `}>
           {icon}
         </div>
         <div>
-          <h3 className={`text-2xl font-bold tracking-tight ${isPremium ? "text-white" : "text-slate-900"}`}>{title}</h3>
-          <p className="text-slate-500 font-black text-[10px] uppercase tracking-widest">Recruitment Plan</p>
+          <h3 className="font-jakarta text-2xl font-extrabold tracking-tight text-[#111111]">{title}</h3>
+          <p className="font-y2k-mono text-[10px] font-bold uppercase tracking-widest text-[#6D28D9]">Recruitment Plan</p>
         </div>
       </div>
 
       <div className="mb-10 flex items-baseline gap-1">
-        <span className={`text-5xl font-black tracking-tighter ${isPremium ? "text-white" : "text-slate-900"}`}>{price}</span>
-        {price !== "Free" && <span className="text-slate-500 font-black uppercase text-xs">/one-time</span>}
+        <span className="font-jakarta text-5xl font-black tracking-tighter text-[#111111]">{price}</span>
+        {price !== "Free" && <span className="text-xs font-bold uppercase text-[#4A4A5A]">/one-time</span>}
       </div>
 
       {/* Features */}
-      <div className="space-y-4 mb-12 flex-grow">
-        <p className={`font-black text-[10px] uppercase tracking-widest mb-6 ${isPremium ? "text-slate-400" : "text-slate-500"}`}>What&apos;s included:</p>
+      <div className="mb-12 flex-grow space-y-4">
+        <p className="font-y2k-mono mb-6 text-[10px] font-bold uppercase tracking-widest text-[#4A4A5A]">What&apos;s included:</p>
         <ul className="space-y-4">
           {features.map((item, index) => (
-            <li key={index} className="flex items-start gap-4 text-slate-400 font-medium group">
-              <CheckCircle2 size={20} className={`shrink-0 mt-0.5 ${isPremium ? "text-blue-400" : "text-blue-600"}`} />
-              <span className={`text-[0.95rem] leading-snug transition-colors ${isPremium ? "text-slate-300 group-hover:text-white" : "text-slate-600 group-hover:text-slate-900"}`}>{item}</span>
+            <li key={index} className="group flex items-start gap-4 font-medium">
+              <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-[#6D28D9]" />
+              <span className="text-[0.95rem] leading-snug text-[#111111]">{item}</span>
             </li>
           ))}
         </ul>
@@ -160,10 +157,10 @@ function PricingCard({
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           className={`
-            w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-2 uppercase text-xs
+            flex w-full items-center justify-center gap-2 py-4 text-xs uppercase tracking-wider
             ${isPremium
-              ? "bg-blue-600 text-white hover:bg-blue-500"
-              : "bg-slate-900 text-white hover:bg-blue-600"
+              ? "y2k-btn-accent"
+              : "y2k-btn-secondary"
             }
           `}
         >

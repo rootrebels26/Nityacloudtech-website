@@ -1,5 +1,8 @@
 """Idempotent bootstrap: roles, permissions, products and default settings.
 
+Also seeds the development login accounts from .env when APP_ENV != production
+(SUPER_ADMIN_* plus DEMO_STUDENT_* and DEMO_INSTRUCTOR_*).
+
 Safe to run repeatedly. Run this before create_super_admin.py.
 """
 from __future__ import annotations
@@ -91,6 +94,52 @@ DEFAULT_SETTINGS = [
 ]
 
 
+def _upsert_seed_user(
+    db,
+    *,
+    role_id: int,
+    email: str,
+    password: str,
+    full_name: str,
+) -> bool:
+    """Create or refresh a development seed account.
+
+    Returns True when an account was created or updated. Callers only invoke
+    this outside production, so demo credentials can never ship to a real
+    deployment.
+    """
+    email = (email or "").strip().lower()
+    if not email or not password:
+        return False
+
+    password_hash = (
+        hash_password(password)
+        if len(password) >= 8
+        else bcrypt.hashpw(password.encode("utf-8")[:72], bcrypt.gensalt(rounds=12)).decode()
+    )
+    user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    if user is None:
+        db.add(
+            User(
+                email=email,
+                full_name=(full_name or email).strip() or email,
+                password_hash=password_hash,
+                role_id=role_id,
+                is_active=True,
+                is_email_verified=True,
+                must_change_password=False,
+            )
+        )
+        return True
+
+    user.role_id = role_id
+    user.password_hash = password_hash
+    user.is_active = True
+    user.is_email_verified = True
+    user.must_change_password = False
+    return True
+
+
 def run() -> None:
     create_all()
     db = SessionLocal()
@@ -148,34 +197,31 @@ def run() -> None:
                     )
                 )
 
-        if not settings.is_production and settings.SUPER_ADMIN_EMAIL.strip() and settings.SUPER_ADMIN_PASSWORD:
-            admin_email = settings.SUPER_ADMIN_EMAIL.strip().lower()
-            admin_pw = settings.SUPER_ADMIN_PASSWORD
-            pw_hash = (
-                hash_password(admin_pw)
-                if len(admin_pw) >= 8
-                else bcrypt.hashpw(admin_pw.encode("utf-8")[:72], bcrypt.gensalt(rounds=12)).decode()
+        if not settings.is_production:
+            seeded = 0
+            seeded += _upsert_seed_user(
+                db,
+                role_id=role_objs[ROLE_SUPER_ADMIN].id,
+                email=settings.SUPER_ADMIN_EMAIL,
+                password=settings.SUPER_ADMIN_PASSWORD,
+                full_name="Super Admin",
             )
-            admin_user = db.execute(select(User).where(User.email == admin_email)).scalar_one_or_none()
-            super_role_id = role_objs[ROLE_SUPER_ADMIN].id
-            if admin_user is None:
-                db.add(
-                    User(
-                        email=admin_email,
-                        full_name="Super Admin",
-                        password_hash=pw_hash,
-                        role_id=super_role_id,
-                        is_active=True,
-                        is_email_verified=True,
-                        must_change_password=False,
-                    )
-                )
-            else:
-                admin_user.role_id = super_role_id
-                admin_user.password_hash = pw_hash
-                admin_user.is_active = True
-                admin_user.is_email_verified = True
-                admin_user.must_change_password = False
+            seeded += _upsert_seed_user(
+                db,
+                role_id=role_objs[ROLE_INSTRUCTOR].id,
+                email=settings.DEMO_INSTRUCTOR_EMAIL,
+                password=settings.DEMO_INSTRUCTOR_PASSWORD,
+                full_name="Demo Instructor",
+            )
+            seeded += _upsert_seed_user(
+                db,
+                role_id=role_objs[ROLE_USER].id,
+                email=settings.DEMO_STUDENT_EMAIL,
+                password=settings.DEMO_STUDENT_PASSWORD,
+                full_name="Demo Student",
+            )
+            if seeded:
+                print(f"Seeded {seeded} demo login account(s) for {settings.APP_ENV}.")
 
         db.commit()
         print(f"Bootstrap complete: {len(ROLES)} roles, {len(PERMISSIONS)} permissions, "

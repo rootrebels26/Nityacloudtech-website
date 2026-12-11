@@ -6,13 +6,13 @@ import { CheckCircle2, ArrowRight, Sparkles } from "lucide-react";
 
 export default function RegisterSuccess() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center px-6 py-20">
+    <main className="flex min-h-screen items-center justify-center bg-[#FAF8FF] px-6 py-20 text-[#111111] y2k-artboard-grid">
 
       <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 40 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="w-full max-w-2xl p-12 rounded-[2.5rem] bg-white border border-slate-200 shadow-[0_30px_80px_rgba(0,0,0,0.08)] text-center"
+        className="y2k-card w-full max-w-2xl p-10 text-center md:p-12"
       >
 
         {/* Icon */}
@@ -22,28 +22,28 @@ export default function RegisterSuccess() {
           transition={{ delay: 0.2, type: "spring", stiffness: 120 }}
           className="flex justify-center mb-6"
         >
-          <div className="w-20 h-20 flex items-center justify-center rounded-full bg-green-100">
-            <CheckCircle2 className="text-green-600" size={40} />
+          <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#111111] bg-[#7CFF00]">
+            <CheckCircle2 className="text-[#111111]" size={40} />
           </div>
         </motion.div>
 
         {/* Tag */}
-        <div className="flex justify-center items-center gap-2 mb-4">
-          <Sparkles className="text-blue-600" size={18} />
-          <span className="text-xs font-bold uppercase tracking-widest text-blue-600">
+        <div className="mb-4 inline-flex items-center justify-center gap-2 rounded-full border border-[#111111] bg-[#F3ECFF] px-4 py-1.5">
+          <Sparkles className="text-[#6D28D9]" size={16} />
+          <span className="font-y2k-mono text-xs font-bold uppercase tracking-widest text-[#111111]">
             Registration Complete
           </span>
         </div>
 
         {/* Heading */}
-        <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">
-          You&apos;re Successfully Registered 🎉
+        <h1 className="font-jakarta mb-4 text-3xl font-extrabold text-[#111111] md:text-4xl">
+          You&apos;re Successfully Registered
         </h1>
 
         {/* Description */}
-        <p className="text-slate-600 text-lg leading-relaxed mb-8">
+        <p className="mb-8 text-lg leading-relaxed text-[#4A4A5A]">
           Thank you for registering with{" "}
-          <span className="font-semibold text-blue-600">
+          <span className="font-bold text-[#6D28D9]">
             Nitya CloudTech
           </span>.  
           Our team will connect with you shortly regarding the next steps.
@@ -53,7 +53,7 @@ export default function RegisterSuccess() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
 
           <Link href="/careers/work-opportunity">
-            <button className="px-6 py-4 rounded-xl bg-slate-900 text-white font-bold hover:bg-blue-600 transition flex items-center gap-2">
+            <button className="y2k-btn-accent flex items-center gap-2 px-6 py-3.5 text-sm">
               Back to Opportunities
               <ArrowRight size={18} />
             </button>

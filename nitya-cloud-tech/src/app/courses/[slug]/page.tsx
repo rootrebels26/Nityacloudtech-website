@@ -60,30 +60,30 @@ export default async function CoursePage({
   const discounted = course.discounted_price !== null && course.discounted_price < course.price;
 
   return (
-    <div className="marketing-surface bg-[#f5f9ff] px-6 py-10 dark:bg-[#0b1220] lg:py-14">
+    <div className="bg-[#FAF8FF] px-6 py-10 text-[#111111] y2k-artboard-grid lg:py-14">
       <div className="mx-auto max-w-5xl">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-500 dark:text-slate-400">
-          <Link href="/" className="hover:text-blue-800 dark:hover:text-blue-300">
+        <nav aria-label="Breadcrumb" className="text-xs text-[#4A4A5A]">
+          <Link href="/" className="font-semibold hover:text-[#6D28D9]">
             Home
           </Link>
           <span aria-hidden="true"> / </span>
-          <Link href="/courses" className="hover:text-blue-800 dark:hover:text-blue-300">
+          <Link href="/courses" className="font-semibold hover:text-[#6D28D9]">
             Training Programs
           </Link>
           <span aria-hidden="true"> / </span>
-          <span className="text-slate-700 dark:text-slate-200">{course.title}</span>
+          <span className="font-semibold text-[#111111]">{course.title}</span>
         </nav>
 
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 md:text-4xl">
+        <h1 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-[#111111] md:text-4xl">
           {course.title}
         </h1>
         {course.short_description ? (
-          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600 dark:text-slate-300">
+          <p className="mt-3 max-w-3xl text-base leading-7 text-[#4A4A5A]">
             {course.short_description}
           </p>
         ) : null}
 
-        <ul className="mt-4 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300">
+        <ul className="mt-4 flex flex-wrap gap-4 text-xs font-medium text-[#4A4A5A]">
           {course.duration ? (
             <li className="flex items-center gap-1.5">
               <Clock size={14} />
@@ -105,21 +105,21 @@ export default async function CoursePage({
         <div className="mt-8 grid gap-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="space-y-6">
             {course.description || course.overview ? (
-              <p className="whitespace-pre-wrap text-sm leading-7 text-slate-600 dark:text-slate-300">
+              <p className="whitespace-pre-wrap text-sm leading-7 text-[#4A4A5A]">
                 {course.description ?? course.overview}
               </p>
             ) : null}
 
             {learn.length > 0 ? (
-              <ul className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2">
+              <ul className="y2k-card grid gap-2 p-5 sm:grid-cols-2">
                 {learn.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300"
+                    className="flex items-start gap-2 text-sm text-[#4A4A5A]"
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-700"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full border border-[#111111] bg-[#7CFF00]"
                     />
                     {item}
                   </li>
@@ -128,11 +128,11 @@ export default async function CoursePage({
             ) : null}
 
             <section>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
+              <h2 className="font-jakarta text-lg font-extrabold text-[#111111]">
                 Program structure
               </h2>
               {curriculum.length === 0 ? (
-                <p className="mt-2 rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                <p className="y2k-card mt-2 p-4 text-sm text-[#4A4A5A]">
                   The module breakdown is shared by the mentor at enrolment — curriculum is never
                   invented on this page.
                 </p>
@@ -142,13 +142,13 @@ export default async function CoursePage({
                     <details
                       key={`${titleOf(item)}-${index}`}
                       open={index === 0}
-                      className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                      className="rounded-xl border-[1.5px] border-[#111111] bg-white p-4 shadow-[3px_3px_0_#C9B3FF]"
                     >
-                      <summary className="cursor-pointer text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <summary className="cursor-pointer font-jakarta text-sm font-bold text-[#111111]">
                         Module {index + 1} — {titleOf(item)}
                       </summary>
                       {topicsOf(item).length > 0 ? (
-                        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+                        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[#4A4A5A]">
                           {topicsOf(item).map((topic) => (
                             <li key={topic}>{topic}</li>
                           ))}
@@ -162,31 +162,31 @@ export default async function CoursePage({
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <div className="y2k-card-lavender p-5">
+              <p className="font-y2k-mono text-xs font-bold uppercase tracking-wide text-[#4A4A5A]">
                 Program fee
               </p>
-              <p className="mt-1 text-3xl font-semibold text-slate-900 dark:text-slate-50">
+              <p className="font-jakarta mt-1 text-3xl font-extrabold text-[#111111]">
                 {inr(course.charge_price)}
               </p>
               {discounted ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#4A4A5A]">
                   <s>{inr(course.price)}</s> launch price
                 </p>
               ) : null}
               <Link
                 href={`/signup?course=${encodeURIComponent(course.slug)}`}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+                className="y2k-btn-accent mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm"
               >
                 Enrol now <ArrowRight size={15} />
               </Link>
               <Link
                 href={`/login?next=${encodeURIComponent("/dashboard")}`}
-                className="mt-3 block text-center text-xs font-medium text-blue-800 hover:underline dark:text-blue-300"
+                className="mt-3 block text-center text-xs font-bold text-[#6D28D9] hover:underline"
               >
                 Already enrolled? Sign in
               </Link>
-              <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+              <p className="mt-3 border-t border-[#111111]/15 pt-3 text-[11px] leading-5 text-[#4A4A5A]">
                 Fees come from the course database. Access is granted only after server-side payment
                 verification.
               </p>

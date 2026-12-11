@@ -96,7 +96,7 @@ const itemVariants = {
 
 export default function WhyHire() {
   return (
-    <section className="bg-blue-950 py-20 text-white lg:py-24">
+    <section className="border-t-2 border-b-2 border-[#111111] bg-[#FAF8FF] py-20 text-[#111111] lg:py-24">
       <Container>
         <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
           <motion.div
@@ -106,31 +106,31 @@ export default function WhyHire() {
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
             className="lg:sticky lg:top-24 lg:self-start"
           >
-            <span className="inline-flex rounded-full border border-blue-800 bg-blue-900 px-4 py-2 text-sm font-medium text-blue-100">
+            <span className="font-y2k-mono inline-flex rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#111111]">
               Why Hire From Nitya CloudTech
             </span>
 
-            <h2 className="mt-6 max-w-xl text-3xl font-semibold tracking-tight text-white md:text-4xl">
+            <h2 className="font-jakarta mt-6 max-w-xl text-3xl font-extrabold tracking-tight text-[#111111] md:text-4xl">
               Built for modern consultancy teams hiring across data and AI.
             </h2>
 
-            <p className="mt-5 max-w-xl text-base leading-8 text-blue-100/85 lg:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-8 text-[#4A4A5A] lg:text-lg">
               This section is designed to answer the real consultancy question:
               how quickly can a candidate contribute to analytics, engineering,
               and reporting work without adding friction to the hiring process.
             </p>
 
-            <div className="mt-8 rounded-[1.75rem] border border-blue-800 bg-blue-900 p-6">
+            <div className="mt-8 rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[6px_6px_0_#C9B3FF]">
               <div className="grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
                 {metrics.map((metric) => (
                   <div
                     key={metric.value}
-                    className="border-b border-blue-800 pb-4 last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0 lg:border-b lg:pb-4 lg:last:border-b-0 lg:last:pb-0"
+                    className="border-b border-white/15 pb-4 last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0 lg:border-b lg:pb-4 lg:last:border-b-0 lg:last:pb-0"
                   >
-                    <p className="text-2xl font-semibold text-white">
+                    <p className="font-jakarta text-2xl font-extrabold text-[#7CFF00]">
                       {metric.value}
                     </p>
-                    <p className="mt-1 text-sm text-blue-100/80">
+                    <p className="mt-1 text-sm text-white/80">
                       {metric.label}
                     </p>
                   </div>
@@ -143,19 +143,19 @@ export default function WhyHire() {
               whileInView={{ opacity: 1, y: 0 }}
                viewport={{ amount: 0.2 }}
               transition={{ duration: 0.6, delay: 0.15 }}
-              className="mt-8 flex items-center gap-4 text-blue-200/80"
+              className="mt-8 flex items-center gap-4 text-[#4A4A5A]"
             >
               <div className="flex flex-col items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.22em]">
+                <span className="font-y2k-mono text-[11px] font-bold uppercase tracking-[0.22em]">
                   Scroll
                 </span>
                 <motion.div
                   animate={{ y: [0, 6, 0] }}
                   transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                  className="h-10 w-px bg-blue-300"
+                  className="h-10 w-px bg-[#111111]"
                 />
               </div>
-              <p className="max-w-xs text-sm leading-6 text-blue-100/75">
+              <p className="max-w-xs text-sm leading-6 text-[#4A4A5A]">
                 Explore the capability areas that make the hiring pool more
                 relevant for modern delivery teams.
               </p>
@@ -170,7 +170,7 @@ export default function WhyHire() {
   className="relative"
 >
   {/* Timeline line */}
-  <div className="absolute left-6 top-0 hidden h-full w-px bg-blue-800/70 md:block" />
+  <div className="absolute left-6 top-0 hidden h-full w-px bg-[#111111]/25 md:block" />
 
   <div className="space-y-5 md:space-y-6">
     {features.map((feature) => {
@@ -184,26 +184,26 @@ export default function WhyHire() {
             y: -6,
             transition: { duration: 0.25, ease: "easeOut" },
           }}
-          className="relative rounded-3xl border border-blue-100 bg-white p-6 md:pl-20 shadow-sm hover:shadow-xl transition-all duration-300"
+          className="y2k-card relative p-6 md:pl-20"
         >
          
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#111111] bg-[#F3ECFF] text-[#111111]">
               <Icon size={20} />
             </div>
 
             <div className="flex flex-col">
-              <span className="text-xs font-semibold tracking-[0.2em] text-blue-900">
+              <span className="font-y2k-mono text-xs font-bold tracking-[0.2em] text-[#6D28D9]">
                 {feature.step}
               </span>
-              <h3 className="text-lg font-semibold text-slate-900">
+              <h3 className="font-jakarta text-lg font-bold text-[#111111]">
                 {feature.title}
               </h3>
             </div>
           </div>
 
           {/* Description */}
-          <p className="mt-4 text-sm leading-7 text-slate-600">
+          <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
             {feature.description}
           </p>
         </motion.div>

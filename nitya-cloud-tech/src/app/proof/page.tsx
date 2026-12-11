@@ -103,11 +103,8 @@ export default function ProofPage() {
   }, [activeFilter]);
 
   return (
-    <main className="overflow-hidden bg-[#f5f9ff] text-slate-950">
-      <section className="relative px-6 pt-20 pb-16 lg:pt-24">
-        <div className="pointer-events-none absolute left-0 top-28 h-72 w-24 rounded-r-full bg-blue-100/70" />
-        <div className="pointer-events-none absolute right-0 bottom-12 h-80 w-28 rounded-l-full bg-blue-100/70" />
-
+    <main className="overflow-hidden bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+      <section className="relative px-6 pt-16 pb-16 lg:pt-20">
         <div className="relative z-10 mx-auto max-w-7xl">
           <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)]">
             <motion.div
@@ -115,16 +112,16 @@ export default function ProofPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-blue-700 shadow-sm">
+              <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                 <BadgeCheck size={14} />
-                Trust & Outcomes
+                Trust &amp; Outcomes
               </div>
 
-              <h1 className="mt-7 max-w-3xl text-5xl font-semibold leading-[1.02] tracking-tight text-slate-950 md:text-7xl">
+              <h1 className="font-jakarta mt-6 max-w-3xl text-5xl font-extrabold leading-[1.02] tracking-tight text-[#111111] md:text-6xl">
                 Real proof from learners who built practical confidence.
               </h1>
 
-              <p className="mt-7 max-w-2xl text-base leading-8 text-slate-600 md:text-lg">
+              <p className="mt-6 max-w-2xl text-base leading-8 text-[#4A4A5A] md:text-lg">
                 Explore learner reviews, LinkedIn appreciation, placement
                 messages, certification milestones, and project outcomes from
                 the Nitya CloudTech learning ecosystem.
@@ -133,7 +130,7 @@ export default function ProofPage() {
               <div className="mt-9 flex flex-col gap-4 sm:flex-row">
                 <Link
                   href="/programs"
-                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-900 px-7 py-4 text-sm font-semibold text-white shadow-[0_16px_35px_rgba(29,78,216,0.22)] transition hover:-translate-y-0.5 hover:bg-blue-800"
+                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm"
                 >
                   Explore Programs
                   <ArrowRight
@@ -144,14 +141,14 @@ export default function ProofPage() {
 
                 <Link
                   href="/contact?type=general"
-                  className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-7 py-4 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700"
+                  className="y2k-btn-secondary inline-flex items-center justify-center px-7 py-3.5 text-sm"
                 >
                   Contact Team
                 </Link>
               </div>
 
-              <div className="mt-8 inline-flex items-start gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-600">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-900" />
+              <div className="mt-8 inline-flex items-start gap-2 rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-3 text-sm leading-6 text-[#4A4A5A]">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#6D28D9]" />
                 Some screenshots may be cropped or partially hidden to protect
                 learner privacy.
               </div>
@@ -235,40 +232,40 @@ export default function ProofPage() {
               description="The strongest proof should appear early, with the outcome, program context, and real supporting screenshots presented cleanly."
             />
 
-            <div className="mt-12 grid overflow-hidden rounded-[2.25rem] border border-slate-200 bg-slate-50 shadow-[0_24px_70px_rgba(15,23,42,0.07)] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-              <div className="flex flex-col justify-center bg-blue-950 p-6 text-white md:p-8">
-                {/* <div className="inline-flex rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-blue-100">
+            <div className="mt-12 grid overflow-hidden rounded-2xl border-2 border-[#111111] bg-white shadow-[6px_6px_0_#C9B3FF] lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+              <div className="flex flex-col justify-center border-b-2 border-[#111111] bg-[#F3ECFF] p-6 text-[#111111] lg:border-b-0 lg:border-r-2 md:p-8">
+                {/* <div className="inline-flex rounded-full border border-[#111111] bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em]">
                   {featuredStory.source} proof
                 </div> */}
 
-                <h3 className="mt-7 text-3xl font-semibold tracking-tight md:text-5xl">
+                <h3 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-[#111111] md:text-5xl">
                   {featuredStory.role}
                 </h3>
 
-                <div className="mt-6 flex flex-wrap gap-3 text-sm text-blue-50">
-                  <span className="rounded-full bg-white/10 px-4 py-2">
+                <div className="mt-6 flex flex-wrap gap-2 text-xs font-bold text-[#111111]">
+                  <span className="rounded-full border border-[#111111] bg-white px-3.5 py-1.5">
                     {featuredStory.location}
                   </span>
-                  <span className="rounded-full bg-white/10 px-4 py-2">
+                  <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-3.5 py-1.5">
                     {featuredStory.outcome}
                   </span>
-                  <span className="rounded-full bg-white/10 px-4 py-2">
+                  <span className="rounded-full border border-[#111111] bg-white px-3.5 py-1.5">
                     {featuredStory.course}
                   </span>
                 </div>
 
-                <blockquote className="mt-8 rounded-[1.5rem] border border-white/10 bg-white/10 p-5 text-base leading-8 text-blue-50">
+                <blockquote className="mt-8 rounded-xl border-[1.5px] border-[#111111] bg-white p-5 text-base leading-8 text-[#111111]">
                   “{featuredStory.summary}”
                 </blockquote>
 
-                <div className="mt-8 space-y-3 text-sm text-blue-50">
+                <div className="mt-8 space-y-3 text-sm font-medium text-[#111111]">
                   {[
                     "Project work helped the learner explain real implementation.",
                     "Interview confidence improved through practical understanding.",
                     "Outcome is supported by actual learner message screenshots.",
                   ].map((item) => (
                     <div key={item} className="flex gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-200" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#6D28D9]" />
                       <span>{item}</span>
                     </div>
                   ))}
@@ -333,7 +330,7 @@ export default function ProofPage() {
         </section>
       )}
 
-      <section className="bg-[#f5f9ff] px-6 py-20 lg:py-24">
+      <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="Learner Reviews"
@@ -349,34 +346,34 @@ export default function ProofPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ delay: index * 0.05 }}
-                className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.05)]"
+                className="y2k-card p-6"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-slate-950">
+                    <h3 className="font-jakarta text-lg font-extrabold text-[#111111]">
                       {review.name}
                     </h3>
-                    <p className="mt-1 text-sm leading-6 text-slate-500">
+                    <p className="mt-1 text-sm leading-6 text-[#4A4A5A]">
                       {review.course}
                     </p>
                   </div>
-                  <Quote className="h-7 w-7 text-blue-200" />
+                  <Quote className="h-7 w-7 text-[#C9B3FF]" />
                 </div>
 
                 <div className="mt-5">
                   <StarRating count={review.rating} />
                 </div>
 
-                <p className="mt-5 text-sm leading-7 text-slate-600">
+                <p className="mt-5 text-sm leading-7 text-[#4A4A5A]">
                   {review.feedback}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-900">
+                  <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold text-[#111111]">
                     {review.tag}
                   </span>
                   {review.source && (
-                    <span className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-500">
+                    <span className="rounded-full border border-[#111111]/30 px-3 py-1 text-xs font-medium text-[#4A4A5A]">
                       {review.source}
                     </span>
                   )}
@@ -387,7 +384,7 @@ export default function ProofPage() {
         </div>
       </section>
 
-      <section className="bg-white px-6 py-20 lg:py-24">
+      <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="Proof Wall"
@@ -401,10 +398,10 @@ export default function ProofPage() {
                 key={filter}
                 type="button"
                 onClick={() => setActiveFilter(filter)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-full border-[1.5px] border-[#111111] px-4 py-2 text-sm font-bold transition ${
                   activeFilter === filter
-                    ? "bg-blue-900 text-white shadow-[0_12px_28px_rgba(29,78,216,0.22)]"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-900"
+                    ? "bg-[#7CFF00] text-[#111111] shadow-[3px_3px_0_#111111]"
+                    : "bg-white text-[#4A4A5A] hover:bg-[#F3ECFF] hover:text-[#111111]"
                 }`}
               >
                 {filter}
@@ -459,52 +456,52 @@ export default function ProofPage() {
         </div>
       </section>
 
-      <section className="bg-[#f5f9ff] px-6 py-20 lg:py-24">
-        <div className="mx-auto grid max-w-7xl gap-6 rounded-[2.25rem] bg-blue-950 p-6 text-white md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
+      <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
+        <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[8px_8px_0_#C9B3FF] md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
           <div className="flex flex-col justify-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+            <p className="font-y2k-mono inline-block w-fit rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
               Choose your next step
             </p>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
+            <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-white md:text-5xl">
               Turn proof into your next decision.
             </h2>
-            <p className="mt-5 text-base leading-8 text-blue-100/80">
+            <p className="mt-4 text-base leading-8 text-white/80">
               Whether you want to build your career or hire trained talent,
               the proof on this page should make the next conversation easier.
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-[1.75rem] border border-white/10 bg-white/10 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-950">
+            <div className="rounded-xl border border-white/20 bg-white p-6 text-[#111111]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#111111] bg-[#F3ECFF] text-[#111111]">
                 <GraduationCap size={22} />
               </div>
-              <h3 className="mt-6 text-xl font-semibold">For learners</h3>
-              <p className="mt-3 text-sm leading-7 text-blue-100/80">
+              <h3 className="font-jakarta mt-6 text-xl font-extrabold">For learners</h3>
+              <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                 Join practical programs designed around projects, mentorship,
                 and career-ready confidence.
               </p>
               <Link
                 href="/programs"
-                className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-blue-50"
+                className="y2k-btn-accent mt-6 inline-flex items-center gap-2 px-5 py-3 text-sm"
               >
                 Explore Programs
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="rounded-[1.75rem] border border-white/10 bg-white/10 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-blue-950">
+            <div className="rounded-xl border border-white/20 bg-white p-6 text-[#111111]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#111111] bg-[#7CFF00] text-[#111111]">
                 <BriefcaseBusiness size={22} />
               </div>
-              <h3 className="mt-6 text-xl font-semibold">For companies</h3>
-              <p className="mt-3 text-sm leading-7 text-blue-100/80">
+              <h3 className="font-jakarta mt-6 text-xl font-extrabold">For companies</h3>
+              <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                 Speak with us about trained talent, practical hiring support,
                 and consulting-led capability.
               </p>
               <Link
                 href="/contact?type=hiring"
-                className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-blue-50"
+                className="y2k-btn-secondary mt-6 inline-flex items-center gap-2 px-5 py-3 text-sm"
               >
                 Hire Talent
                 <ArrowRight className="h-4 w-4" />

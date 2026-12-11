@@ -936,6 +936,29 @@ h1, h2, h3, h4, .font-display {
   box-shadow: 6px 6px 0 #59ff00;
 }
 
+.y2k-card-lavender {
+  border: 1.5px solid #111111;
+  background-color: #f3ecff;
+  color: #111111;
+  box-shadow: 4px 4px 0 #111111;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.y2k-card-lavender:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #7cff00;
+}
+
+/* Prevent portal dark-mode overrides from inverting public Y2K canvas surfaces */
+[data-theme="dark"] .y2k-artboard-grid,
+[data-theme="dark"] .y2k-artboard-grid .bg-white {
+  background-color: #ffffff !important;
+  color: #111111 !important;
+}
+[data-theme="dark"] .y2k-artboard-grid {
+  background-color: #faf8ff !important;
+}
+
 .y2k-btn-primary {
   display: inline-flex;
   align-items: center;

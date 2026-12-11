@@ -160,7 +160,9 @@ def evaluate_and_next_prompt(
         parts.append(f"Already asked: {' | '.join(t[:60] for t in asked_topics[-6:])}")
 
     next_spec = (
-        ', "next_question": {"question": "<1 adaptive follow-up not repeating asked>", '
+        ', "next_question": {"question": "<1 conversational follow-up directly building upon concepts, '
+        'trade-offs, or gaps from the candidate\'s previous answer above (e.g. \'You mentioned X — how...\'); '
+        'never repeat already asked questions>", '
         '"category": "technical|behavioural|problem_solving|system_design", '
         '"focus": "<key points>"}'
         if need_next

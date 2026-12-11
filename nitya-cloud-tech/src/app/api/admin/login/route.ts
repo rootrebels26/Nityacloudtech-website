@@ -14,7 +14,7 @@ export async function POST() {
   return NextResponse.json(
     {
       success: false,
-      message: "This sign-in method has been retired. Use /admin/login.",
+      message: "This sign-in method has been retired. Use /login.",
     },
     { status: 410 }
   );

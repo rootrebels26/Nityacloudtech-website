@@ -32,7 +32,7 @@ export default function TestimonialsSection() {
 
   return (
     <section className="overflow-hidden border-t-[1.5px] border-[#111111] py-14 lg:py-16">
-      <div className="mx-auto max-w-[1140px] px-5 sm:px-8">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <CanvasSectionHeader
           eyebrow="Learner Feedback"
           title="what our learners say"

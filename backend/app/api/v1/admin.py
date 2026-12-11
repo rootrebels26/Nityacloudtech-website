@@ -9,7 +9,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -27,11 +27,14 @@ from app.models.billing import (
     SubscriptionPlan,
     Trial,
     UsageCounter,
+    UsageRecord,
 )
 from app.models.commerce import (
     ORDER_FAILED,
     ORDER_PAID,
+    ORDER_PARTIALLY_REFUNDED,
     ORDER_PENDING,
+    ORDER_REFUNDED,
     Enrollment,
     GuestCustomer,
     Order,
@@ -41,16 +44,19 @@ from app.models.commerce import (
     WebhookEvent,
 )
 from app.models.catalog import Course, CourseBatch
+from app.models.content import Coupon, CouponRedemption
+from app.models.entitlement import EntitlementGrant
 from app.models.identity import (
     ROLE_INSTRUCTOR,
     ROLE_SUPER_ADMIN,
+    ROLE_USER,
     AdminActivityLog,
     RefreshToken,
     Role,
     SystemSetting,
     User,
 )
-from app.models.room import CourseClass
+from app.models.room import ChatRoom, ChatRoomRead, CourseClass
 from app.services.periods import business_now, period_bounds_utc, period_key
 from app.services.quota import get_usage_summary
 
@@ -380,26 +386,121 @@ def list_orders(
 
 @router.get("/enrollments")
 def list_enrollments(
+    course_id: Optional[int] = Query(default=None, ge=1),
+    batch_id: Optional[int] = Query(default=None, ge=1),
+    status: Optional[str] = Query(default=None, max_length=24),
+    q: Optional[str] = Query(default=None, max_length=120),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     admin: User = Depends(require_staff),
     db: Session = Depends(get_db),
 ) -> dict:
-    rows = db.execute(
-        select(Enrollment).order_by(Enrollment.enrolled_at.desc()).limit(limit)
-    ).scalars().all()
+    stmt = (
+        select(Enrollment)
+        .outerjoin(User, User.id == Enrollment.user_id)
+        .outerjoin(GuestCustomer, GuestCustomer.id == Enrollment.guest_customer_id)
+    )
+    if course_id is not None:
+        stmt = stmt.where(Enrollment.course_id == course_id)
+    if batch_id is not None:
+        stmt = stmt.where(Enrollment.batch_id == batch_id)
+    if status:
+        stmt = stmt.where(Enrollment.status == status.strip().lower())
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        stmt = stmt.where(
+            or_(
+                User.email.ilike(like),
+                User.full_name.ilike(like),
+                GuestCustomer.email.ilike(like),
+                GuestCustomer.full_name.ilike(like),
+            )
+        )
+
+    total = int(db.execute(select(func.count()).select_from(stmt.subquery())).scalar() or 0)
+    rows = (
+        db.execute(stmt.order_by(Enrollment.enrolled_at.desc()).offset(offset).limit(limit))
+        .scalars()
+        .all()
+    )
+
+    user_ids = {r.user_id for r in rows if r.user_id}
+    guest_ids = {r.guest_customer_id for r in rows if r.guest_customer_id}
+    batch_ids = {r.batch_id for r in rows if r.batch_id}
+    order_ids = {r.order_id for r in rows if r.order_id}
+
+    users = (
+        {u.id: u for u in db.execute(select(User).where(User.id.in_(user_ids))).scalars().all()}
+        if user_ids
+        else {}
+    )
+    guests = (
+        {
+            g.id: g
+            for g in db.execute(select(GuestCustomer).where(GuestCustomer.id.in_(guest_ids)))
+            .scalars()
+            .all()
+        }
+        if guest_ids
+        else {}
+    )
+    batches = (
+        {
+            b.id: b
+            for b in db.execute(select(CourseBatch).where(CourseBatch.id.in_(batch_ids)))
+            .scalars()
+            .all()
+        }
+        if batch_ids
+        else {}
+    )
+    orders = (
+        {o.id: o for o in db.execute(select(Order).where(Order.id.in_(order_ids))).scalars().all()}
+        if order_ids
+        else {}
+    )
+
     return {
         "items": [
             {
                 "id": row.id,
+                "course_id": row.course_id,
                 "course": row.course.title if row.course else None,
+                "batch_id": row.batch_id,
+                "batch_name": batches[row.batch_id].name if row.batch_id in batches else None,
                 "status": row.status,
                 "enrolled_at": row.enrolled_at.isoformat() + "Z",
+                "access_expires_at": (
+                    row.access_expires_at.isoformat() + "Z" if row.access_expires_at else None
+                ),
                 "whatsapp_granted": row.whatsapp_access_granted_at is not None,
                 "user_id": row.user_id,
+                "student_name": (
+                    users[row.user_id].full_name
+                    if row.user_id in users
+                    else (
+                        guests[row.guest_customer_id].full_name
+                        if row.guest_customer_id in guests
+                        else None
+                    )
+                ),
+                "student_email": (
+                    users[row.user_id].email
+                    if row.user_id in users
+                    else (
+                        guests[row.guest_customer_id].email
+                        if row.guest_customer_id in guests
+                        else None
+                    )
+                ),
                 "guest_customer_id": row.guest_customer_id,
+                "order_ref": orders[row.order_id].order_ref if row.order_id in orders else None,
             }
             for row in rows
-        ]
+        ],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
     }
 
 
@@ -482,6 +583,7 @@ class UserPatch(BaseModel):
     role: Optional[str] = Field(default=None, pattern="^(INSTRUCTOR|USER|ADMIN|STAFF)$")
     is_active: Optional[bool] = None
     phone: Optional[str] = Field(default=None, max_length=20)
+    admin_notes: Optional[str] = Field(default=None, max_length=2000)
 
 
 class UserResetPasswordIn(BaseModel):
@@ -506,30 +608,126 @@ class ProductToggleIn(BaseModel):
 @router.get("/users")
 def list_users(
     role: Optional[str] = Query(default=None, max_length=32),
+    q: Optional[str] = Query(default=None, max_length=120),
+    status: Optional[str] = Query(default=None, pattern="^(active|inactive)$"),
+    course_id: Optional[int] = Query(default=None, ge=1),
+    batch_id: Optional[int] = Query(default=None, ge=1),
+    trial_active: Optional[bool] = Query(default=None),
     limit: int = Query(default=100, ge=1, le=300),
+    offset: int = Query(default=0, ge=0),
     admin: User = Depends(require_permission("users.read")),
     db: Session = Depends(get_db),
 ) -> dict:
-    stmt = select(User).order_by(User.created_at.desc()).limit(limit)
+    now = utcnow()
+    stmt = select(User).where(User.deleted_at.is_(None))
     if role:
         stmt = stmt.join(Role, Role.id == User.role_id).where(Role.code == role)
-    rows = db.execute(stmt).scalars().all()
-    return {
-        "items": [
+    if status == "active":
+        stmt = stmt.where(User.is_active.is_(True))
+    elif status == "inactive":
+        stmt = stmt.where(User.is_active.is_(False))
+    if q and q.strip():
+        needle = q.strip()
+        like = f"%{needle}%"
+        filters = [User.email.ilike(like), User.full_name.ilike(like), User.phone.ilike(like)]
+        if needle.isdigit():
+            filters.append(User.id == int(needle))
+        stmt = stmt.where(or_(*filters))
+    if course_id is not None or batch_id is not None:
+        enr_sub = select(Enrollment.user_id).where(Enrollment.user_id.is_not(None))
+        if course_id is not None:
+            enr_sub = enr_sub.where(Enrollment.course_id == course_id)
+        if batch_id is not None:
+            enr_sub = enr_sub.where(Enrollment.batch_id == batch_id)
+        stmt = stmt.where(User.id.in_(enr_sub))
+    if trial_active is not None:
+        trial_sub = select(Trial.user_id).where(
+            Trial.status == "active", Trial.revoked_at.is_(None), Trial.ends_at > now
+        )
+        stmt = stmt.where(User.id.in_(trial_sub) if trial_active else ~User.id.in_(trial_sub))
+
+    total = int(db.execute(select(func.count()).select_from(stmt.subquery())).scalar() or 0)
+    rows = db.execute(stmt.order_by(User.created_at.desc()).offset(offset).limit(limit)).scalars().all()
+
+    user_ids = [u.id for u in rows]
+    paid_map: dict[int, float] = {}
+    enr_map: dict[int, list[dict]] = {}
+    trial_ids: set[int] = set()
+    if user_ids:
+        paid_rows = db.execute(
+            select(Order.user_id, func.coalesce(func.sum(Order.total_inr), 0))
+            .where(
+                Order.user_id.in_(user_ids),
+                Order.status.in_((ORDER_PAID, ORDER_PARTIALLY_REFUNDED)),
+            )
+            .group_by(Order.user_id)
+        ).all()
+        paid_map = {int(uid): float(total_amt or 0) for uid, total_amt in paid_rows if uid}
+
+        enr_rows = db.execute(
+            select(Enrollment, Course.title, CourseBatch.name)
+            .join(Course, Course.id == Enrollment.course_id)
+            .outerjoin(CourseBatch, CourseBatch.id == Enrollment.batch_id)
+            .where(Enrollment.user_id.in_(user_ids), Enrollment.status == "active")
+        ).all()
+        for e, course_title, batch_name in enr_rows:
+            if e.user_id:
+                enr_map.setdefault(e.user_id, []).append(
+                    {
+                        "id": e.id,
+                        "course_id": e.course_id,
+                        "course_title": course_title,
+                        "batch_id": e.batch_id,
+                        "batch_name": batch_name,
+                    }
+                )
+
+        trial_ids = set(
+            db.execute(
+                select(Trial.user_id).where(
+                    Trial.user_id.in_(user_ids),
+                    Trial.status == "active",
+                    Trial.revoked_at.is_(None),
+                    Trial.ends_at > now,
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    items = []
+    for user in rows:
+        resume_summary = get_usage_summary(db, user, PRODUCT_RESUME)
+        interview_summary = get_usage_summary(db, user, PRODUCT_INTERVIEW)
+        courses = enr_map.get(user.id, [])
+        items.append(
             {
                 "id": user.id,
                 "email": user.email,
                 "full_name": user.full_name,
+                "phone": user.phone,
                 "role": user.role_code,
                 "is_active": user.is_active,
+                "admin_notes": user.admin_notes,
+                "total_paid": round(paid_map.get(user.id, 0.0), 2),
+                "enrolled_courses_count": len(courses),
+                "enrolled_courses": courses,
+                "has_active_trial": user.id in trial_ids,
+                "resume_credits_remaining": resume_summary.get("resumes_remaining"),
+                "interview_minutes_remaining": interview_summary.get("minutes_remaining"),
                 "created_at": user.created_at.isoformat() + "Z",
                 "last_login_at": user.last_login_at.isoformat() + "Z"
                 if user.last_login_at
                 else None,
             }
-            for user in rows
-        ],
-        "count": len(rows),
+        )
+
+    return {
+        "items": items,
+        "count": len(items),
+        "total": total,
+        "limit": limit,
+        "offset": offset,
     }
 
 
@@ -604,20 +802,36 @@ def update_user(
         user.phone = payload.phone.strip() or None
     if payload.is_active is not None:
         user.is_active = payload.is_active
+    if payload.admin_notes is not None:
+        user.admin_notes = payload.admin_notes.strip() or None
     if payload.role is not None:
         role = db.execute(select(Role).where(Role.code == payload.role)).scalar_one_or_none()
         if role is None:
             raise ValidationError(f"Unknown role '{payload.role}'.")
         user.role_id = role.id
 
-    _audit(db, admin, request, "user.update", "user", user.id,
-           after={"role": user.role_code, "is_active": user.is_active})
+    _audit(
+        db,
+        admin,
+        request,
+        "user.update",
+        "user",
+        user.id,
+        after={
+            "role": user.role_code,
+            "is_active": user.is_active,
+            "notes_updated": payload.admin_notes is not None,
+        },
+    )
     db.commit()
     return {
         "id": user.id,
         "email": user.email,
+        "full_name": user.full_name,
+        "phone": user.phone,
         "role": user.role_code,
         "is_active": user.is_active,
+        "admin_notes": user.admin_notes,
     }
 
 
@@ -636,6 +850,18 @@ def get_user_detail(
         .where(Enrollment.user_id == user.id)
         .order_by(Enrollment.enrolled_at.desc())
     ).scalars().all()
+    batch_ids = {e.batch_id for e in enrollments if e.batch_id}
+    batch_map = (
+        {
+            b.id: b.name
+            for b in db.execute(select(CourseBatch).where(CourseBatch.id.in_(batch_ids)))
+            .scalars()
+            .all()
+        }
+        if batch_ids
+        else {}
+    )
+
     subs = db.execute(
         select(Subscription)
         .where(Subscription.user_id == user.id)
@@ -654,6 +880,86 @@ def get_user_detail(
         or 0
     )
 
+    orders = db.execute(
+        select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc()).limit(100)
+    ).scalars().all()
+    order_ids = [o.id for o in orders]
+    payment_map: dict[int, Payment] = {}
+    if order_ids:
+        for p in (
+            db.execute(select(Payment).where(Payment.order_id.in_(order_ids)).order_by(Payment.id.asc()))
+            .scalars()
+            .all()
+        ):
+            payment_map[p.order_id] = p
+
+    coupon_rows = db.execute(
+        select(CouponRedemption, Coupon.code, Order.order_ref, Order.discount_inr)
+        .join(Coupon, Coupon.id == CouponRedemption.coupon_id)
+        .join(Order, Order.id == CouponRedemption.order_id)
+        .where(CouponRedemption.user_id == user.id)
+        .order_by(CouponRedemption.redeemed_at.desc())
+    ).all()
+
+    trials = db.execute(
+        select(Trial).where(Trial.user_id == user.id).order_by(Trial.started_at.desc())
+    ).scalars().all()
+
+    grants = db.execute(
+        select(EntitlementGrant)
+        .where(EntitlementGrant.user_id == user.id)
+        .order_by(EntitlementGrant.created_at.desc())
+        .limit(100)
+    ).scalars().all()
+
+    usage_ledger = db.execute(
+        select(UsageRecord)
+        .where(UsageRecord.user_id == user.id)
+        .order_by(UsageRecord.created_at.desc())
+        .limit(100)
+    ).scalars().all()
+
+    enrolled_course_ids = {e.course_id for e in enrollments if e.status == "active"}
+    enrolled_batch_pairs = {(e.course_id, e.batch_id) for e in enrollments if e.status == "active"}
+    chat_rooms = []
+    if enrolled_course_ids:
+        rooms = db.execute(
+            select(ChatRoom)
+            .where(ChatRoom.course_id.in_(enrolled_course_ids))
+            .order_by(ChatRoom.created_at.desc())
+        ).scalars().all()
+        read_rows = {
+            r.room_id: r.last_read_message_id
+            for r in db.execute(select(ChatRoomRead).where(ChatRoomRead.user_id == user.id))
+            .scalars()
+            .all()
+        }
+        for room in rooms:
+            if (room.course_id, room.batch_id) in enrolled_batch_pairs or room.batch_id is None:
+                chat_rooms.append(
+                    {
+                        "id": room.id,
+                        "course_id": room.course_id,
+                        "batch_id": room.batch_id,
+                        "batch_name": batch_map.get(room.batch_id) if room.batch_id else None,
+                        "title": room.title,
+                        "slug": room.slug,
+                        "room_type": room.room_type,
+                        "is_locked": room.is_locked,
+                        "last_read_message_id": read_rows.get(room.id, 0),
+                    }
+                )
+
+    logs = db.execute(
+        select(AdminActivityLog)
+        .where(
+            AdminActivityLog.entity_type == "user",
+            AdminActivityLog.entity_id == str(user.id),
+        )
+        .order_by(AdminActivityLog.created_at.desc())
+        .limit(50)
+    ).scalars().all()
+
     return {
         "user": {
             "id": user.id,
@@ -663,6 +969,7 @@ def get_user_detail(
             "role": user.role_code,
             "is_active": user.is_active,
             "must_change_password": user.must_change_password,
+            "admin_notes": user.admin_notes,
             "created_at": user.created_at.isoformat() + "Z",
             "last_login_at": user.last_login_at.isoformat() + "Z" if user.last_login_at else None,
         },
@@ -672,6 +979,8 @@ def get_user_detail(
                 "course_id": e.course_id,
                 "course_title": e.course.title if e.course else None,
                 "course_slug": e.course.slug if e.course else None,
+                "batch_id": e.batch_id,
+                "batch_name": batch_map.get(e.batch_id) if e.batch_id else None,
                 "status": e.status,
                 "enrolled_at": e.enrolled_at.isoformat() + "Z",
                 "access_expires_at": e.access_expires_at.isoformat() + "Z" if e.access_expires_at else None,
@@ -689,11 +998,108 @@ def get_user_detail(
             }
             for s in subs
         ],
+        "payments": [
+            {
+                "id": o.id,
+                "order_ref": o.order_ref,
+                "status": o.status,
+                "subtotal_inr": float(o.subtotal_inr or 0),
+                "discount_inr": float(o.discount_inr or 0),
+                "total_inr": float(o.total_inr or 0),
+                "payment_method": payment_map[o.id].method if o.id in payment_map else None,
+                "razorpay_payment_id": payment_map[o.id].razorpay_payment_id if o.id in payment_map else None,
+                "items": [it.title_snapshot for it in o.items],
+                "created_at": o.created_at.isoformat() + "Z",
+                "paid_at": o.paid_at.isoformat() + "Z" if o.paid_at else None,
+            }
+            for o in orders
+        ],
+        "coupons": [
+            {
+                "id": red.id,
+                "code": code,
+                "order_ref": order_ref,
+                "discount_inr": float(disc or 0),
+                "redeemed_at": red.redeemed_at.isoformat() + "Z",
+            }
+            for red, code, order_ref, disc in coupon_rows
+        ],
+        "trials": [
+            {
+                "id": t.id,
+                "product_code": t.product_code,
+                "status": t.status,
+                "started_at": t.started_at.isoformat() + "Z",
+                "ends_at": t.ends_at.isoformat() + "Z",
+                "resumes_granted": t.resumes_granted,
+                "resumes_used": t.resumes_used,
+                "downloads_granted": t.downloads_granted,
+                "downloads_used": t.downloads_used,
+                "minutes_granted": t.minutes_granted,
+                "minutes_used": t.minutes_used,
+                "revoked_at": t.revoked_at.isoformat() + "Z" if t.revoked_at else None,
+                "revoke_reason": t.revoke_reason,
+            }
+            for t in trials
+        ],
+        "entitlement_grants": [
+            {
+                "id": g.id,
+                "product_code": g.product_code,
+                "metric": g.metric,
+                "quantity": g.quantity,
+                "remaining": g.remaining,
+                "grant_type": g.grant_type,
+                "reason": g.reason,
+                "starts_at": g.starts_at.isoformat() + "Z",
+                "expires_at": g.expires_at.isoformat() + "Z" if g.expires_at else None,
+                "revocable": g.revocable,
+                "revoked_at": g.revoked_at.isoformat() + "Z" if g.revoked_at else None,
+                "created_at": g.created_at.isoformat() + "Z",
+            }
+            for g in grants
+        ],
+        "usage_ledger": [
+            {
+                "id": u.id,
+                "product_code": u.product_code,
+                "metric": u.metric,
+                "quantity": u.quantity,
+                "event_type": u.event_type,
+                "source": u.source,
+                "reason": u.reason,
+                "created_at": u.created_at.isoformat() + "Z",
+            }
+            for u in usage_ledger
+        ],
+        "chat_memberships": chat_rooms,
+        "activity_history": [
+            {
+                "id": row.id,
+                "action": row.action,
+                "entity_type": row.entity_type,
+                "entity_id": row.entity_id,
+                "after": row.after_json,
+                "created_at": row.created_at.isoformat() + "Z",
+            }
+            for row in logs
+        ],
         "usage": {
             PRODUCT_RESUME: get_usage_summary(db, user, PRODUCT_RESUME),
             PRODUCT_INTERVIEW: get_usage_summary(db, user, PRODUCT_INTERVIEW),
         },
-        "counts": {"resumes": resume_count, "interviews": interview_count},
+        "counts": {
+            "resumes": resume_count,
+            "interviews": interview_count,
+            "total_paid": round(
+                sum(
+                    float(o.total_inr or 0)
+                    for o in orders
+                    if o.status in (ORDER_PAID, ORDER_PARTIALLY_REFUNDED)
+                ),
+                2,
+            ),
+        },
     }
 
 
@@ -825,6 +1231,59 @@ def admin_assign_course(
     )
     db.commit()
     return {"id": enrollment.id, "course_id": course.id, "status": enrollment.status}
+
+
+class EnrollmentPatchIn(BaseModel):
+    batch_id: Optional[int] = Field(default=None, ge=1)
+    status: Optional[str] = Field(default=None, pattern="^(active|suspended|revoked)$")
+    extend_days: Optional[int] = Field(default=None, ge=1, le=3650)
+
+
+@router.patch("/users/{user_id}/enrollments/{enrollment_id}")
+def admin_update_enrollment(
+    user_id: int,
+    enrollment_id: int,
+    payload: EnrollmentPatchIn,
+    request: Request,
+    admin: User = Depends(require_permission("enrollments.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = db.execute(
+        select(Enrollment).where(Enrollment.id == enrollment_id, Enrollment.user_id == user_id)
+    ).scalar_one_or_none()
+    if row is None:
+        raise NotFound("Enrollment not found.")
+
+    before = {
+        "batch_id": row.batch_id,
+        "status": row.status,
+        "access_expires_at": row.access_expires_at.isoformat() + "Z" if row.access_expires_at else None,
+    }
+    if payload.batch_id is not None:
+        batch = db.get(CourseBatch, payload.batch_id)
+        if batch is None or batch.course_id != row.course_id:
+            raise ValidationError("Batch does not belong to this course.")
+        row.batch_id = batch.id
+    if payload.status is not None:
+        row.status = payload.status
+    if payload.extend_days is not None:
+        base = max(utcnow(), row.access_expires_at) if row.access_expires_at else utcnow()
+        row.access_expires_at = base + timedelta(days=payload.extend_days)
+
+    after = {
+        "batch_id": row.batch_id,
+        "status": row.status,
+        "access_expires_at": row.access_expires_at.isoformat() + "Z" if row.access_expires_at else None,
+    }
+    _audit(db, admin, request, "enrollment.update", "enrollment", row.id, before=before, after=after)
+    db.commit()
+    return {
+        "id": row.id,
+        "course_id": row.course_id,
+        "batch_id": row.batch_id,
+        "status": row.status,
+        "access_expires_at": after["access_expires_at"],
+    }
 
 
 @router.delete("/users/{user_id}/enrollments/{enrollment_id}")

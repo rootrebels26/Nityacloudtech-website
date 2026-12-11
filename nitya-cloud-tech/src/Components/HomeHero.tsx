@@ -72,32 +72,33 @@ export default function HomeHero() {
       {/* Ambient inverted-triangle lavender glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[92%] max-w-[980px] -translate-x-1/2 bg-[#C9B3FF]/75 blur-[40px]"
+        className="pointer-events-none absolute left-1/2 top-0 h-[440px] w-full max-w-6xl -translate-x-1/2 bg-[#C9B3FF]/75 blur-[40px]"
         style={{ clipPath: "polygon(0% 0%, 100% 0%, 54% 100%, 46% 100%)" }}
       />
 
-      {/* Desktop floating draggable stickers (Aditya & Akash only) */}
-      <DraggableSticker
-        src="/team_members/aditya-chandak.webp"
-        alt="Aditya Chandak"
-        label="LEAD MENTOR"
-        initialRotate={-6}
-        className="absolute right-4 top-6 z-20 hidden md:block"
-      />
-      <DraggableSticker
-        src="/team_members/akash-chandak.webp"
-        alt="Akash Chandak"
-        label="TECH ARCHITECT"
-        initialRotate={7}
-        className="absolute bottom-8 left-4 z-20 hidden lg:block"
-      />
+      <div className="relative mx-auto max-w-7xl">
+        {/* Desktop floating draggable stickers (Aditya & Akash only) */}
+        <DraggableSticker
+          src="/team_members/aditya-chandak.webp"
+          alt="Aditya Chandak"
+          label="LEAD MENTOR"
+          initialRotate={-6}
+          className="absolute right-0 top-4 z-20 hidden md:block"
+        />
+        <DraggableSticker
+          src="/team_members/akash-chandak.webp"
+          alt="Akash Chandak"
+          label="TECH ARCHITECT"
+          initialRotate={7}
+          className="absolute bottom-6 left-0 z-20 hidden lg:block"
+        />
 
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55 }}
-        className="relative z-10 mx-auto max-w-[1060px]"
-      >
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55 }}
+          className="relative z-10 mx-auto max-w-7xl"
+        >
         <div className="mx-auto max-w-[820px] text-center">
           <div className="flex flex-wrap items-center justify-center gap-3">
             <TextSelectionHighlight>
@@ -260,6 +261,7 @@ export default function HomeHero() {
           </div>
         </div>
       </motion.div>
+      </div>
     </section>
   );
 }

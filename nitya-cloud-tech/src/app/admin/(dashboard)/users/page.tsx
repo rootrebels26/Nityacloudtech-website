@@ -1,7 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { KeyRound, Plus, ShieldAlert, UserCheck, UserX } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import {
+  ExternalLink,
+  KeyRound,
+  Plus,
+  RotateCcw,
+  ShieldAlert,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 
 import {
   Alert,
@@ -12,17 +21,42 @@ import {
   ErrorState,
   Input,
   SkeletonTable,
+  buttonClasses,
   useToast,
 } from "@/Components/ui";
-import { adminRequest, useAdminApi } from "@/lib/adminApi";
+import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
+
+type EnrolledCourseSummary = {
+  id: number;
+  course_id: number;
+  course_title: string | null;
+  batch_id: number | null;
+  batch_name: string | null;
+};
 
 type Person = {
   id: number;
   email: string;
   full_name: string;
+  phone: string | null;
   role: string;
   is_active: boolean;
+  total_paid: number;
+  enrolled_courses_count: number;
+  enrolled_courses: EnrolledCourseSummary[];
+  has_active_trial: boolean;
+  resume_credits_remaining: number | null;
+  interview_minutes_remaining: number | null;
   last_login_at: string | null;
+  created_at: string;
+};
+
+type UsersRes = {
+  items: Person[];
+  count: number;
+  total: number;
+  limit: number;
+  offset: number;
 };
 
 type UserDetail = {
@@ -31,6 +65,7 @@ type UserDetail = {
     id: number;
     course_id: number;
     course_title: string | null;
+    batch_name: string | null;
     status: string;
     enrolled_at: string;
   }[];
@@ -40,7 +75,7 @@ type UserDetail = {
     status: string;
     current_period_end: string;
   }[];
-  counts: { resumes: number; interviews: number };
+  counts: { resumes: number; interviews: number; total_paid?: number };
 };
 
 type CourseOpt = { id: number; title: string; type: string };
@@ -58,11 +93,30 @@ const BLANK = {
 export default function AdminUsersPage() {
   const { toast } = useToast();
   const [roleFilter, setRoleFilter] = useState("");
-  const { data, error, loading, reload } = useAdminApi<{ items: Person[] }>(
-    roleFilter ? `users?role=${roleFilter}` : "users",
-    [roleFilter],
-  );
+  const [statusFilter, setStatusFilter] = useState("");
+  const [courseFilter, setCourseFilter] = useState("");
+  const [batchFilter, setBatchFilter] = useState("");
+  const [trialFilter, setTrialFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
+
+  const query = useMemo(() => {
+    const p = new URLSearchParams();
+    p.set("limit", String(pageSize));
+    p.set("offset", String(page * pageSize));
+    if (roleFilter) p.set("role", roleFilter);
+    if (statusFilter) p.set("status", statusFilter);
+    if (courseFilter) p.set("course_id", courseFilter);
+    if (batchFilter) p.set("batch_id", batchFilter);
+    if (trialFilter) p.set("trial_active", trialFilter);
+    if (search.trim()) p.set("q", search.trim());
+    return p.toString();
+  }, [roleFilter, statusFilter, courseFilter, batchFilter, trialFilter, search, page]);
+
+  const { data, error, loading, reload } = useAdminApi<UsersRes>(`users?${query}`, [query]);
   const courses = useAdminApi<{ items: CourseOpt[] }>("courses");
+  const batches = useAdminApi<{ items: BatchOpt[] }>("courses/batches");
   const plans = useAdminApi<{ items: PlanOpt[] }>("plans");
 
   const [form, setForm] = useState({ ...BLANK });
@@ -73,8 +127,9 @@ export default function AdminUsersPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [assignCourseId, setAssignCourseId] = useState("");
   const [assignBatchId, setAssignBatchId] = useState("");
-  const [batchesList, setBatchesList] = useState<BatchOpt[]>([]);
   const [grantPlanId, setGrantPlanId] = useState("");
+
+  const batchesList = batches.data?.items ?? [];
 
   const create = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -91,63 +146,65 @@ export default function AdminUsersPage() {
   };
 
   const toggle = async (person: Person) => {
-    const res = await adminRequest(`users/${person.id}`, "PATCH", { is_active: !person.is_active });
+    const res = await adminRequest(`users/${person.id}`, "PATCH", {
+      is_active: !person.is_active,
+    });
     if (!res.ok) {
       toast({ tone: "error", title: "Could not update account" });
       return;
     }
     toast({
       tone: "success",
-      title: person.is_active ? "Account disabled" : "Account reactivated",
+      title: person.is_active ? "Account suspended" : "Account activated",
     });
     await reload();
-    if (selected?.user.id === person.id) await openDetail(person.id);
+    if (selected?.user.id === person.id) {
+      await inspect(person.id);
+    }
   };
 
-  const resetPassword = async (person: Person) => {
-    const res = await adminRequest(`users/${person.id}/reset-password`, "POST", {});
+  const inspect = async (userId: number) => {
+    setDetailLoading(true);
+    const res = await fetch(`/api/admin/proxy/users/${userId}`, { cache: "no-store" });
+    const data = await res.json().catch(() => ({}));
+    setDetailLoading(false);
+    if (!res.ok) {
+      toast({
+        tone: "error",
+        title: "Could not load profile",
+        description: (data as { error?: { message?: string } })?.error?.message || "Request failed.",
+      });
+      return;
+    }
+    setSelected(data as UserDetail);
+  };
+
+  const resetPassword = async (userId: number, email: string) => {
+    const res = await adminRequest(`users/${userId}/reset-password`, "POST", {});
     if (!res.ok) {
       toast({ tone: "error", title: "Password reset failed", description: res.message });
       return;
     }
-    const body = res.data as { email: string; temporary_password: string };
-    setResetBanner({ email: body.email, temp: body.temporary_password });
-    toast({ tone: "success", title: "Temporary password generated" });
-  };
-
-  const openDetail = async (userId: number) => {
-    setDetailLoading(true);
-    try {
-      const [response, bRes] = await Promise.all([
-        fetch(`/api/admin/proxy/users/${userId}`, { cache: "no-store" }),
-        fetch("/api/user/proxy/lms/batches", { cache: "no-store" }),
-      ]);
-      if (response.ok) {
-        setSelected((await response.json()) as UserDetail);
-      }
-      if (bRes.ok) {
-        const bJson = (await bRes.json()) as { items?: BatchOpt[] };
-        setBatchesList(bJson.items ?? []);
-      }
-    } finally {
-      setDetailLoading(false);
-    }
+    const temp = (res.data as { temporary_password?: string })?.temporary_password ?? "";
+    setResetBanner({ email, temp });
+    toast({ tone: "success", title: "Temporary password issued" });
   };
 
   const assignCourse = async () => {
     if (!selected || !assignCourseId) return;
     const res = await adminRequest(`users/${selected.user.id}/enrollments`, "POST", {
       course_id: Number(assignCourseId),
-      batch_id: assignBatchId ? Number(assignBatchId) : null,
+      batch_id: assignBatchId ? Number(assignBatchId) : undefined,
     });
     if (!res.ok) {
-      toast({ tone: "error", title: "Course assignment failed", description: res.message });
+      toast({ tone: "error", title: "Enrollment failed", description: res.message });
       return;
     }
-    toast({ tone: "success", title: "Course assigned" });
     setAssignCourseId("");
     setAssignBatchId("");
-    await openDetail(selected.user.id);
+    toast({ tone: "success", title: "Course enrolled" });
+    await inspect(selected.user.id);
+    await reload();
   };
 
   const revokeEnrollment = async (enrollmentId: number) => {
@@ -157,11 +214,12 @@ export default function AdminUsersPage() {
       "DELETE",
     );
     if (!res.ok) {
-      toast({ tone: "error", title: "Could not revoke enrollment" });
+      toast({ tone: "error", title: "Revoke failed", description: res.message });
       return;
     }
     toast({ tone: "success", title: "Enrollment revoked" });
-    await openDetail(selected.user.id);
+    await inspect(selected.user.id);
+    await reload();
   };
 
   const grantPlan = async () => {
@@ -171,239 +229,380 @@ export default function AdminUsersPage() {
       days: 30,
     });
     if (!res.ok) {
-      toast({ tone: "error", title: "Plan grant failed", description: res.message });
+      toast({ tone: "error", title: "Grant failed", description: res.message });
       return;
     }
-    toast({ tone: "success", title: "Subscription granted (30 days)" });
     setGrantPlanId("");
-    await openDetail(selected.user.id);
+    toast({ tone: "success", title: "30-day plan granted" });
+    await inspect(selected.user.id);
+    await reload();
+  };
+
+  const resetFilters = () => {
+    setRoleFilter("");
+    setStatusFilter("");
+    setCourseFilter("");
+    setBatchFilter("");
+    setTrialFilter("");
+    setSearch("");
+    setPage(0);
   };
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
-          Students &amp; instructors
+          Students, Instructors &amp; Directory ({data?.total ?? 0})
         </h1>
         <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-          Create instructor accounts with temporary passwords, reset credentials, toggle access, and
-          manage student courses &amp; AI plans.
+          Search students, inspect enrollments &amp; AI balances, open full 10-tab profiles, or create instructor accounts.
         </p>
       </header>
 
       {resetBanner ? (
-        <Alert tone="warning" title="One-time temporary password generated">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Account: <strong>{resetBanner.email}</strong> · Temporary password:{" "}
-              <code className="rounded bg-black/10 px-1.5 py-0.5 font-mono font-bold">
-                {resetBanner.temp}
-              </code>{" "}
-              (user will be prompted to change it).
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => setResetBanner(null)}>
-              Dismiss
-            </Button>
-          </div>
+        <Alert tone="warning" title={`Temporary password for ${resetBanner.email}`}>
+          <span className="font-mono font-semibold">{resetBanner.temp}</span> — Copy now; shown once.
         </Alert>
       ) : null}
 
+      {/* Create user / instructor */}
       <Card>
         <CardHeader
-          title="Create account (instructor / student / admin)"
-          description="Public signup creates students only. Instructors are issued here."
+          title="Create Student, Instructor or Staff Account"
+          description="Instructors must be created by an Administrator (no public instructor signup)."
         />
-        <form onSubmit={create} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Input
-              placeholder="Full name"
-              value={form.full_name}
-              required
-              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-            />
-            <Input
-              type="email"
-              placeholder="Email"
-              value={form.email}
-              required
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-            <Input
-              type="password"
-              placeholder="Temporary password (8+)"
-              value={form.password}
-              required
-              minLength={8}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="INSTRUCTOR">Instructor</option>
-              <option value="USER">Student</option>
-              <option value="ADMIN">Admin</option>
-            </select>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
-              <input
-                type="checkbox"
-                checked={form.must_change_password}
-                onChange={(e) => setForm({ ...form, must_change_password: e.target.checked })}
-              />
-              Require password change after first sign-in
-            </label>
-            <Button type="submit" size="sm" loading={busy}>
-              <Plus size={14} /> Create account
-            </Button>
-          </div>
+        <form onSubmit={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Input
+            placeholder="Full name"
+            value={form.full_name}
+            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            required
+          />
+          <Input
+            type="email"
+            placeholder="Email address"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="Temporary password (8+ chars)"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            minLength={8}
+            required
+          />
+          <select
+            value={form.role}
+            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+          >
+            <option value="INSTRUCTOR">Instructor</option>
+            <option value="USER">Student</option>
+            <option value="STAFF">Staff</option>
+          </select>
+          <Button type="submit" size="sm" loading={busy}>
+            <Plus size={14} /> Create account
+          </Button>
         </form>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-        <Card padded={false}>
-          <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
-            <CardHeader title="Directory" />
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
-            >
-              <option value="">All roles</option>
-              <option value="INSTRUCTOR">Instructors</option>
-              <option value="USER">Students</option>
-              <option value="ADMIN">Admins</option>
-            </select>
-          </div>
+      {/* Search & Filter Bar */}
+      <Card>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <Input
+            placeholder="Search ID, name, email, phone…"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+          />
+          <select
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(0);
+            }}
+            className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5 text-xs text-[var(--ui-text)]"
+          >
+            <option value="">All roles</option>
+            <option value="USER">Students</option>
+            <option value="INSTRUCTOR">Instructors</option>
+            <option value="ADMIN">Admins</option>
+            <option value="STAFF">Staff</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(0);
+            }}
+            className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5 text-xs text-[var(--ui-text)]"
+          >
+            <option value="">All statuses</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Suspended only</option>
+          </select>
+          <select
+            value={courseFilter}
+            onChange={(e) => {
+              setCourseFilter(e.target.value);
+              setBatchFilter("");
+              setPage(0);
+            }}
+            className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5 text-xs text-[var(--ui-text)]"
+          >
+            <option value="">All courses</option>
+            {(courses.data?.items ?? []).map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          <select
+            value={trialFilter}
+            onChange={(e) => {
+              setTrialFilter(e.target.value);
+              setPage(0);
+            }}
+            className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5 text-xs text-[var(--ui-text)]"
+          >
+            <option value="">All trial states</option>
+            <option value="true">Active trial</option>
+            <option value="false">No active trial</option>
+          </select>
+          <Button size="sm" variant="ghost" onClick={resetFilters}>
+            <RotateCcw size={13} /> Clear filters
+          </Button>
+        </div>
+      </Card>
 
+      <div className="grid gap-4 xl:grid-cols-3">
+        {/* Directory table */}
+        <Card padded={false} className="xl:col-span-2">
           {loading ? (
-            <div className="p-5 pt-0">
-              <SkeletonTable rows={5} />
+            <div className="p-5">
+              <SkeletonTable rows={6} />
             </div>
           ) : error ? (
-            <div className="p-5 pt-0">
+            <div className="p-5">
               <ErrorState description={error} onRetry={reload} />
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead className="border-y border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left text-xs uppercase text-[var(--ui-text-subtle)]">
-                  <tr>
-                    <th className="px-4 py-3">Person</th>
-                    <th className="px-4 py-3">Role</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--ui-border)]">
-                  {(data?.items ?? []).map((person) => (
-                    <tr key={person.id} className="hover:bg-[var(--ui-surface-muted)]">
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => void openDetail(person.id)}
-                          className="text-left hover:underline"
-                        >
-                          <p className="font-medium text-[var(--ui-text)]">{person.full_name}</p>
-                          <p className="text-xs text-[var(--ui-text-subtle)]">{person.email}</p>
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          tone={
-                            person.role === "INSTRUCTOR"
-                              ? "brand"
-                              : person.role === "USER"
-                                ? "neutral"
-                                : "info"
-                          }
-                        >
-                          {person.role}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge tone={person.is_active ? "success" : "danger"}>
-                          {person.is_active ? "Active" : "Disabled"}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => void openDetail(person.id)}
-                            className="text-xs font-medium text-[var(--ui-brand)] hover:underline"
-                          >
-                            Manage
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void resetPassword(person)}
-                            title="Reset password"
-                            className="inline-flex items-center gap-1 text-xs text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                          >
-                            <KeyRound size={12} /> Reset
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void toggle(person)}
-                            className="inline-flex items-center gap-1 text-xs text-[var(--ui-text-muted)] hover:text-[var(--ui-danger)]"
-                          >
-                            {person.is_active ? <UserX size={12} /> : <UserCheck size={12} />}
-                            {person.is_active ? "Disable" : "Activate"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {data?.items.length === 0 ? (
+            <>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-xs">
+                  <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left uppercase text-[var(--ui-text-subtle)]">
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-[var(--ui-text-subtle)]">
-                        No accounts found.
-                      </td>
+                      <th className="px-4 py-3">Student / User</th>
+                      <th className="px-4 py-3">Courses &amp; Batch</th>
+                      <th className="px-4 py-3">AI Balances</th>
+                      <th className="px-4 py-3">Paid</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
-                  ) : null}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ui-border)]">
+                    {(data?.items ?? []).map((person) => (
+                      <tr
+                        key={person.id}
+                        className="hover:bg-[var(--ui-surface-muted)]"
+                      >
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/admin/users/${person.id}`}
+                            className="font-semibold text-[var(--ui-brand)] hover:underline"
+                          >
+                            #{person.id} · {person.full_name}
+                          </Link>
+                          <p className="text-[11px] text-[var(--ui-text-muted)]">
+                            {person.email}
+                            {person.phone ? ` · ${person.phone}` : ""}
+                          </p>
+                          <div className="mt-1 flex gap-1">
+                            <Badge tone="neutral">{person.role}</Badge>
+                            {person.has_active_trial ? (
+                              <Badge tone="brand">Trial</Badge>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-[var(--ui-text)]">
+                          {person.enrolled_courses.length === 0 ? (
+                            <span className="text-[var(--ui-text-subtle)]">—</span>
+                          ) : (
+                            <div className="space-y-0.5 max-w-[180px]">
+                              {person.enrolled_courses.slice(0, 2).map((c) => (
+                                <p key={c.id} className="truncate">
+                                  {c.course_title}
+                                  {c.batch_name ? ` (${c.batch_name})` : ""}
+                                </p>
+                              ))}
+                              {person.enrolled_courses.length > 2 ? (
+                                <p className="text-[10px] text-[var(--ui-text-subtle)]">
+                                  +{person.enrolled_courses.length - 2} more
+                                </p>
+                              ) : null}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-[var(--ui-text-muted)] whitespace-nowrap">
+                          <div>
+                            Resumes:{" "}
+                            <strong className="text-[var(--ui-text)]">
+                              {person.resume_credits_remaining === null
+                                ? "∞"
+                                : person.resume_credits_remaining}
+                            </strong>
+                          </div>
+                          <div>
+                            Interview:{" "}
+                            <strong className="text-[var(--ui-text)]">
+                              {person.interview_minutes_remaining === null
+                                ? "∞"
+                                : `${person.interview_minutes_remaining}m`}
+                            </strong>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-[var(--ui-text)] whitespace-nowrap">
+                          {inr(person.total_paid)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge tone={person.is_active ? "success" : "danger"}>
+                            {person.is_active ? "Active" : "Suspended"}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => void inspect(person.id)}
+                            className="text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                          >
+                            Quick
+                          </button>
+                          <Link
+                            href={`/admin/users/${person.id}`}
+                            className="inline-flex items-center gap-0.5 font-medium text-[var(--ui-brand)] hover:underline"
+                          >
+                            Profile <ExternalLink size={11} />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                    {(data?.items ?? []).length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="px-4 py-8 text-center text-[var(--ui-text-subtle)]"
+                        >
+                          No matching students or staff found.
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--ui-border)] px-4 py-2.5 text-xs text-[var(--ui-text-muted)]">
+                <span>
+                  Showing {(data?.total ?? 0) === 0 ? 0 : page * pageSize + 1}–
+                  {Math.min((page + 1) * pageSize, data?.total ?? 0)} of {data?.total ?? 0}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={page === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={(page + 1) * pageSize >= (data?.total ?? 0)}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </>
           )}
         </Card>
 
-        {/* Right: Selected user drill-down */}
-        <Card className="h-fit space-y-4">
+        {/* Quick inspector panel */}
+        <Card>
           <CardHeader
-            title="Account drill-down"
-            description="Click any person in the directory to manage courses & AI plans."
+            title={selected ? selected.user.full_name : "Quick Inspector"}
+            description={selected ? selected.user.email : "Select Quick on any row, or open the full 10-tab Profile."}
           />
           {detailLoading ? (
-            <SkeletonTable rows={3} />
+            <SkeletonTable rows={4} />
           ) : !selected ? (
-            <p className="text-xs text-[var(--ui-text-muted)]">No person selected.</p>
+            <p className="text-xs text-[var(--ui-text-subtle)]">
+              Inspect a student for instant enrollment, subscription grants, and password resets — or open their full 10-tab profile for extra minutes, notes, coupons, and audit trails.
+            </p>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-3">
-                <p className="text-sm font-semibold text-[var(--ui-text)]">
-                  {selected.user.full_name}
-                </p>
-                <p className="text-xs text-[var(--ui-text-subtle)]">{selected.user.email}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Badge tone="brand">{selected.user.role}</Badge>
-                  <Badge tone="neutral">{selected.counts.resumes} resumes</Badge>
-                  <Badge tone="neutral">{selected.counts.interviews} interviews</Badge>
-                  {selected.user.must_change_password ? (
-                    <Badge tone="warning">
-                      <ShieldAlert size={11} /> Temp password pending
-                    </Badge>
-                  ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/admin/users/${selected.user.id}`}
+                  className={buttonClasses({ size: "sm" })}
+                >
+                  <ExternalLink size={13} /> Open 10-Tab Profile
+                </Link>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void toggle(selected.user)}
+                >
+                  {selected.user.is_active ? (
+                    <>
+                      <UserX size={13} /> Suspend
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck size={13} /> Activate
+                    </>
+                  )}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void resetPassword(selected.user.id, selected.user.email)}
+                >
+                  <KeyRound size={13} /> Reset Password
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
+                  <p className="text-[var(--ui-text-subtle)]">Resumes built</p>
+                  <p className="mt-0.5 text-base font-semibold text-[var(--ui-text)]">
+                    {selected.counts.resumes}
+                  </p>
+                </div>
+                <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
+                  <p className="text-[var(--ui-text-subtle)]">Interviews</p>
+                  <p className="mt-0.5 text-base font-semibold text-[var(--ui-text)]">
+                    {selected.counts.interviews}
+                  </p>
                 </div>
               </div>
+
+              {selected.user.must_change_password ? (
+                <div className="flex items-center gap-1.5 text-xs text-amber-500">
+                  <ShieldAlert size={13} /> Must change password on next login
+                </div>
+              ) : null}
 
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-[var(--ui-text)]">
                   Course enrollments ({selected.enrollments.length})
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex gap-2">
                   <select
                     value={assignCourseId}
                     onChange={(e) => {
@@ -412,10 +611,10 @@ export default function AdminUsersPage() {
                     }}
                     className="h-9 flex-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
                   >
-                    <option value="">Select course to assign…</option>
+                    <option value="">Assign course…</option>
                     {(courses.data?.items ?? []).map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.title} ({c.type})
+                        {c.title}
                       </option>
                     ))}
                   </select>
