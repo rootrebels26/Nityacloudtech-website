@@ -31,12 +31,11 @@ export default function TestimonialsSection() {
   const repeated = [...testimonials, ...testimonials];
 
   return (
-    <section className="overflow-hidden border-t-[1.5px] border-[#111111] py-14 lg:py-16">
-      <div className="mx-auto max-w-[1140px] px-5 sm:px-8">
+    <section className="overflow-hidden border-t border-[#E5E7EB] bg-[#F8FAFC] py-14 lg:py-20">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
         <CanvasSectionHeader
-          eyebrow="Learner Feedback"
-          title="what our learners say"
-          tag="(reviews)"
+          eyebrow="Trusted By Learners"
+          title="What Our Learners Say"
           subtitle="Direct feedback from cohort participants."
           align="center"
         />
@@ -47,33 +46,31 @@ export default function TestimonialsSection() {
           {repeated.map((item, idx) => (
             <article
               key={`${item.name}-${idx}`}
-              className="y2k-card flex w-[320px] shrink-0 flex-col justify-between p-6"
+              className="y2k-card flex w-[340px] shrink-0 flex-col justify-between p-6"
             >
               <div>
                 <div className="flex items-center gap-1">
                   {Array.from({ length: 5 }).map((_, starIdx) => (
                     <Star
                       key={starIdx}
-                      className="h-3.5 w-3.5 fill-[#7CFF00] text-[#111111]"
+                      className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
                     />
                   ))}
                 </div>
-                <p className="mt-4 text-sm leading-relaxed text-[#4A4A5A]">
+                <p className="mt-4 text-sm leading-relaxed text-[#4B5563]">
                   &ldquo;{item.quote}&rdquo;
                 </p>
               </div>
 
-              <div className="mt-6 flex items-center gap-3 border-t border-[#111111]/15 pt-4">
+              <div className="mt-6 flex items-center gap-3 border-t border-[#E5E7EB] pt-4">
                 <img
                   src={item.avatar}
                   alt={item.name}
-                  className="h-10 w-10 rounded-full border border-[#111111] object-cover"
+                  className="h-10 w-10 rounded-full border border-[#E5E7EB] object-cover"
                 />
                 <div>
-                  <p className="font-jakarta text-sm font-extrabold text-[#111111]">
-                    {item.name}
-                  </p>
-                  <p className="font-y2k-mono text-[10px] font-bold uppercase tracking-wider text-[#4A4A5A]">
+                  <p className="text-sm font-bold text-[#202658]">{item.name}</p>
+                  <p className="text-xs font-medium text-[#64748B]">
                     {item.track}
                   </p>
                 </div>

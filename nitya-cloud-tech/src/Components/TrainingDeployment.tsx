@@ -21,28 +21,28 @@ const positioningPoints = [
 
 const ecosystemGrid = [
   {
-    step: "STEP_01",
+    step: "01",
     title: "Track & Foundations",
     icon: Compass,
     description:
       "Align on the right engineering track—Fabric, Databricks, Snowflake, AWS, or Agentic AI.",
   },
   {
-    step: "STEP_02",
+    step: "02",
     title: "Guided Implementation",
     icon: Code2,
     description:
       "Write SQL, PySpark, and orchestration pipelines inside real cloud workspaces.",
   },
   {
-    step: "STEP_03",
+    step: "03",
     title: "Architecture & Cert Prep",
     icon: ClipboardCheck,
     description:
       "Review system designs with mentors and practice exam-grade scenarios.",
   },
   {
-    step: "STEP_04",
+    step: "04",
     title: "Career Deployment",
     icon: Rocket,
     description:
@@ -52,27 +52,26 @@ const ecosystemGrid = [
 
 export default function TrainingToDeployment() {
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
+    <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-[1200px]">
         <CanvasSectionHeader
-          eyebrow="Learning Journey"
-          title="from training to deployment"
-          tag="(4 stages)"
+          eyebrow="Learning Experience"
+          title="From Training To Deployment"
           subtitle="A clear, repeatable progression from fundamentals to production readiness."
           align="center"
         />
 
         <div className="mt-10 grid items-stretch gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-          {/* Left Positioning Card */}
-          <div className="y2k-card flex flex-col justify-between p-6 sm:p-8">
+          {/* Bosscoder Dark Navy Highlight Card */}
+          <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#1A2156] to-[#283583] p-6 text-white shadow-lg sm:p-8">
             <div>
-              <span className="font-y2k-mono inline-block rounded border border-[#111111] bg-[#7CFF00] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#111111]">
-                EXECUTION FRAMEWORK
+              <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-slate-100">
+                Execution Framework
               </span>
-              <h3 className="font-jakarta mt-4 text-2xl font-extrabold tracking-tight text-[#111111]">
+              <h3 className="mt-4 text-2xl font-bold tracking-tight text-white">
                 Built around real engineering workflows, not slide decks.
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#4A4A5A]">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 Every cohort pairs live concept walkthroughs with graded labs,
                 portfolio capstones, and structured interview preparation.
               </p>
@@ -81,9 +80,9 @@ export default function TrainingToDeployment() {
                 {positioningPoints.map((point) => (
                   <li
                     key={point}
-                    className="flex items-start gap-2.5 text-sm font-medium text-[#111111]"
+                    className="flex items-start gap-2.5 text-sm text-slate-100"
                   >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#111111]" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#8AB8FE]" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -93,7 +92,7 @@ export default function TrainingToDeployment() {
             <div className="mt-7">
               <Link
                 href="/programs/live"
-                className="y2k-btn-primary px-5 py-2.5 text-sm"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[#202658] transition hover:bg-[#EEF2FF]"
               >
                 View Live Cohorts
                 <ArrowRight className="h-4 w-4" />
@@ -101,31 +100,30 @@ export default function TrainingToDeployment() {
             </div>
           </div>
 
-          {/* Right 2x2 Ecosystem Grid */}
           <div className="grid gap-4 sm:grid-cols-2">
             {ecosystemGrid.map((item, idx) => {
               const Icon = item.icon;
               return (
                 <motion.div
                   key={item.step}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+                  transition={{ duration: 0.35, delay: idx * 0.05 }}
                   className="y2k-card p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#C9B3FF]">
-                      <Icon className="h-5 w-5 text-[#111111]" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <span className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
-                      {item.step}
+                    <span className="text-xs font-semibold text-[#94A3B8]">
+                      Step {item.step}
                     </span>
                   </div>
-                  <h4 className="font-jakarta mt-4 text-lg font-extrabold text-[#111111]">
+                  <h4 className="mt-4 text-lg font-bold text-[#202658]">
                     {item.title}
                   </h4>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4A4A5A]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
                     {item.description}
                   </p>
                 </motion.div>

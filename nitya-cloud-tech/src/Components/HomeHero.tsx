@@ -1,265 +1,210 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BookOpen,
-  Briefcase,
-  Building2,
-  CheckCircle2,
-  Code2,
-  Layers,
-  Rocket,
-} from "lucide-react";
-import {
-  DraggableSticker,
-  NeonSuperscriptTag,
-  TextSelectionHighlight,
-} from "@/Components/y2k/Y2KPrimitives";
+import { ArrowRight, Calendar, ChevronRight, Star } from "lucide-react";
 
-const steps = [
+const outcomeStories = [
   {
-    code: "STEP_01",
-    title: "Learn",
-    icon: BookOpen,
-    accent: "#7CFF00",
-    summary:
-      "Instructor-led training in Microsoft Fabric, Databricks, Snowflake, AWS, and Agentic AI.",
+    name: "Faiys",
+    role: "SYSTEM & DATA ANALYST",
+    current: "Currently, Fabric Data Engineer (Australia)",
+    avatar: "/images/placed_students/placed1.webp",
+    track: "Microsoft Fabric & Lakehouse",
   },
   {
-    code: "STEP_02",
-    title: "Build",
-    icon: Code2,
-    accent: "#8AB8FE",
-    summary:
-      "Architect lakehouses, ETL pipelines, and production-grade analytics portfolios with mentorship.",
+    name: "Akash Mali",
+    role: "DATA GRADUATE",
+    current: "Currently, Data Engineer at Key Dynamics Solutions",
+    avatar: "/images/placed_students/placed2.webp",
+    track: "PySpark & Cloud ETL",
   },
   {
-    code: "STEP_03",
-    title: "Deploy",
-    icon: Rocket,
-    accent: "#C9B3FF",
-    summary:
-      "Prepare for certifications, technical interviews, and cloud engineering roles with real support.",
-  },
-];
-
-const serviceLanes = [
-  {
-    label: "Live Cohort Programs",
-    href: "/programs/live",
-    icon: Layers,
-    badge: "TRAINING",
-  },
-  {
-    label: "Cloud & Data Consulting",
-    href: "/consulting",
-    icon: Building2,
-    badge: "ENTERPRISE",
-  },
-  {
-    label: "Hire Pre-Trained Talent",
-    href: "/hire-talent",
-    icon: Briefcase,
-    badge: "HIRING",
+    name: "Subhradyuti Jana",
+    role: "ANALYTICS TRAINEE",
+    current: "Currently, Data Analyst at Nitya CloudTech",
+    avatar: "/images/placed_students/placed3.webp",
+    track: "SQL & Power BI Modeling",
   },
 ];
 
 export default function HomeHero() {
+  const [storyIdx, setStoryIdx] = useState(0);
+  const story = outcomeStories[storyIdx];
+
   return (
-    <section className="relative overflow-hidden px-5 pb-14 pt-10 sm:px-8 lg:pb-16 lg:pt-14">
-      {/* Ambient inverted-triangle lavender glow */}
+    <section className="relative overflow-hidden bg-white px-4 pb-14 pt-10 sm:px-6 lg:pb-20 lg:pt-16">
+      {/* Subtle Bosscoder top-right ambient radial wash */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[92%] max-w-[980px] -translate-x-1/2 bg-[#C9B3FF]/75 blur-[40px]"
-        style={{ clipPath: "polygon(0% 0%, 100% 0%, 54% 100%, 46% 100%)" }}
+        className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#EEF2FF] blur-3xl"
       />
 
-      {/* Desktop floating draggable stickers (Aditya & Akash only) */}
-      <DraggableSticker
-        src="/team_members/aditya-chandak.webp"
-        alt="Aditya Chandak"
-        label="LEAD MENTOR"
-        initialRotate={-6}
-        className="absolute right-4 top-6 z-20 hidden md:block"
-      />
-      <DraggableSticker
-        src="/team_members/akash-chandak.webp"
-        alt="Akash Chandak"
-        label="TECH ARCHITECT"
-        initialRotate={7}
-        className="absolute bottom-8 left-4 z-20 hidden lg:block"
-      />
+      <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
+        {/* Left Column: Bosscoder Asymmetric Value Prop */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#C27838]">
+            LEARN WHAT INDUSTRY DEMANDS
+          </p>
 
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55 }}
-        className="relative z-10 mx-auto max-w-[1060px]"
-      >
-        <div className="mx-auto max-w-[820px] text-center">
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <TextSelectionHighlight>
-              TRAINING • CONSULTING • TALENT
-            </TextSelectionHighlight>
-          </div>
-
-          <h1 className="font-jakarta mt-6 text-4xl font-extrabold tracking-[-0.04em] text-[#111111] sm:text-6xl lg:leading-[1.03]">
-            build job-ready data &amp; AI capability{" "}
-            <NeonSuperscriptTag>(v2.0)</NeonSuperscriptTag>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight text-[#202658] sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
+            Upskill With Structure,
+            <span className="mt-1 block text-[#4F6DF5]">
+              Build Production Data &amp; AI.
+            </span>
           </h1>
 
-          <p className="font-editorial mt-3 text-3xl font-normal italic tracking-normal text-[#111111] sm:text-5xl">
-            From live mentorship to real production outcomes.
-          </p>
-
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#4A4A5A] sm:text-lg">
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4B5563] sm:text-lg">
             Master{" "}
-            <strong className="font-bold text-[#111111]">
+            <strong className="font-semibold text-[#111827]">
               Microsoft Fabric, Power BI, Databricks, Python &amp; AI/ML
             </strong>{" "}
-            through hands-on projects—or partner with us to hire vetted talent
-            and ship enterprise data solutions.
+            through live mentorship and hands-on projects—or partner with us to
+            hire vetted talent and ship enterprise data solutions.
           </p>
 
-          {/* 3 CTAs */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+          {/* CTA Row */}
+          <div className="mt-7 flex flex-wrap items-center gap-3.5">
             <Link
               href="/programs/live"
-              className="y2k-btn-primary px-6 py-3 text-xs uppercase tracking-wider"
+              className="y2k-btn-primary h-[52px] px-7 text-sm"
             >
-              EXPLORE LIVE PROGRAMS
+              Explore Live Programs
               <ArrowRight className="h-4 w-4" />
             </Link>
+
             <Link
               href="/contact?type=consulting"
-              className="y2k-btn-accent px-6 py-3 text-xs uppercase tracking-wider"
+              className="y2k-btn-accent h-[52px] px-6 text-sm"
             >
-              BOOK FREE CONSULTATION
+              <Calendar className="h-4 w-4" />
+              Book Free Consultation
             </Link>
+
             <Link
               href="/hire-talent"
-              className="y2k-btn-secondary px-6 py-3 text-xs uppercase tracking-wider"
+              className="inline-flex h-[52px] items-center gap-1.5 px-3 text-sm font-semibold text-[#202658] transition hover:text-[#4F6DF5]"
             >
-              HIRE TALENT
+              Hire Talent
+              <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
 
-          {/* Mobile draggable sticker strip (< md) */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 md:hidden">
-            <DraggableSticker
-              src="/team_members/aditya-chandak.webp"
-              alt="Aditya Chandak"
-              label="MENTOR"
-              initialRotate={-4}
-              compact
-            />
-            <DraggableSticker
-              src="/team_members/akash-chandak.webp"
-              alt="Akash Chandak"
-              label="ARCHITECT"
-              initialRotate={4}
-              compact
-            />
-          </div>
-
-          {/* Trust micro-strip */}
-          <div className="font-y2k-mono mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] font-bold uppercase tracking-wider text-[#111111]">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
-              500+ Learners Trained
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
-              Live Architecture Reviews
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-[#111111]" />
-              Cert &amp; Job Readiness
-            </span>
-          </div>
-        </div>
-
-        {/* 3-Column Learn / Build / Deploy Cards */}
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {steps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <div key={step.code} className="y2k-card p-5 text-left">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-y2k-mono rounded border border-[#111111] bg-[#FAF8FF] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#111111]">
-                    {step.code}
-                  </span>
-                  <div
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border-[1.5px] border-[#111111]"
-                    style={{ backgroundColor: step.accent }}
-                  >
-                    <Icon className="h-4 w-4 text-[#111111]" />
-                  </div>
+          {/* Bosscoder-style Rating & Trust Strip with Left Blue Accent Bar */}
+          <div className="mt-8 flex flex-wrap items-center gap-6 border-l-4 border-[#4361EE] pl-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold text-[#202658]">4.9 / 5</span>
+                <div className="flex items-center gap-0.5">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
+                    />
+                  ))}
                 </div>
-                <h2 className="font-jakarta mt-4 text-xl font-extrabold tracking-tight text-[#111111]">
-                  {step.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#4A4A5A]">
-                  {step.summary}
-                </p>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom row: 3 Quick Service Lanes + Micro-Collage */}
-        <div className="mt-6 grid items-center gap-4 lg:grid-cols-[1.45fr_0.55fr]">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {serviceLanes.map((lane) => {
-              const Icon = lane.icon;
-              return (
-                <Link
-                  key={lane.href}
-                  href={lane.href}
-                  className="y2k-card flex items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#111111] bg-[#FAF8FF]">
-                      <Icon className="h-4 w-4 text-[#111111]" />
-                    </div>
-                    <div>
-                      <span className="font-y2k-mono block text-[9px] font-bold uppercase tracking-wider text-[#4A4A5A]">
-                        {lane.badge}
-                      </span>
-                      <span className="text-xs font-bold text-[#111111]">
-                        {lane.label}
-                      </span>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#111111]" />
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Bottom-right micro-collage */}
-          <div className="y2k-card flex items-center gap-3 p-3">
-            <img
-              src="/images/IT_roles.webp"
-              alt="Cloud and data engineering roles"
-              className="h-14 w-16 shrink-0 rounded-lg border border-[#111111] object-cover"
-            />
-            <div className="min-w-0">
-              <span className="font-y2k-mono inline-block rounded border border-[#111111] bg-[#7CFF00] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#111111]">
-                LIVE BATCHES
-              </span>
-              <p className="font-y2k-mono mt-1.5 text-[11px] font-bold tracking-wider text-[#111111]">
-                #JOB_READY
-              </p>
-              <p className="text-[11px] text-[#4A4A5A]">
-                Fabric • Databricks • AI
+              <p className="mt-0.5 text-xs font-medium text-[#64748B]">
+                500+ Learners Trained • Live Architecture Reviews
               </p>
             </div>
+
+            <div className="hidden h-8 w-px bg-[#E5E7EB] sm:block" />
+
+            <div className="text-xs font-medium text-[#4B5563]">
+              <span className="block font-semibold text-[#202658]">
+                Certification &amp; Job Readiness
+              </span>
+              DP-700 • Databricks • SnowPro • AWS
+            </div>
           </div>
-        </div>
-      </motion.div>
+        </motion.div>
+
+        {/* Right Column: Bosscoder Rounded Outcome Story Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.08 }}
+          className="relative mx-auto w-full max-w-[440px]"
+        >
+          <div className="relative overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-[#14183B] shadow-[0_20px_50px_rgba(32,38,88,0.16)]">
+            {/* Story-style progress bars */}
+            <div className="absolute left-4 right-4 top-4 z-20 flex gap-1.5">
+              {outcomeStories.map((item, idx) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => setStoryIdx(idx)}
+                  aria-label={`View ${item.name} outcome`}
+                  className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"
+                >
+                  <span
+                    className={`block h-full rounded-full transition-all ${
+                      idx === storyIdx ? "w-full bg-white" : "w-0"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+
+            {/* Portrait */}
+            <div className="relative h-[380px] w-full sm:h-[420px]">
+              <img
+                src={story.avatar}
+                alt={story.name}
+                className="h-full w-full object-cover object-top"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B102E] via-[#0B102E]/25 to-transparent" />
+            </div>
+
+            {/* Bottom Overlay */}
+            <div className="absolute bottom-0 left-0 right-0 z-20 p-5 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="rounded-md bg-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-sm">
+                  {story.role}
+                </span>
+                <span className="text-xs font-medium text-slate-300">
+                  {story.track}
+                </span>
+              </div>
+
+              <p className="mt-2 text-lg font-bold text-white">{story.name}</p>
+
+              {/* Floating Blue Gradient Outcome Badge */}
+              <div className="mt-2.5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#4361EE] to-[#4F6DF5] px-3.5 py-2 text-xs font-semibold text-white shadow-lg">
+                <span>{story.current}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </div>
+          </div>
+
+          {/* Story selector pills below card */}
+          <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#64748B]">
+            <span>Verified Nitya CloudTech Alumni</span>
+            <div className="flex items-center gap-1.5">
+              {outcomeStories.map((item, idx) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => setStoryIdx(idx)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    idx === storyIdx
+                      ? "bg-[#202658] text-white"
+                      : "bg-[#F1F5F9] text-[#4B5563] hover:bg-[#E2E8F0]"
+                  }`}
+                >
+                  {item.name.split(" ")[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
 }

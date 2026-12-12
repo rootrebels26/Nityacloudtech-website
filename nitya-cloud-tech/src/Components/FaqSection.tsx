@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { CanvasSectionHeader, NeonSuperscriptTag } from "@/Components/y2k/Y2KPrimitives";
+import { ChevronDown } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const faqs = [
   {
@@ -37,35 +41,53 @@ const faqs = [
 ];
 
 export default function FaqSection() {
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
   return (
-    <section className="border-t-2 border-[#111111]/15 px-5 py-16 sm:px-8">
-      <div className="mx-auto grid max-w-[1140px] gap-10 lg:grid-cols-[0.75fr_1.25fr]">
+    <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-20">
+      <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[0.75fr_1.25fr]">
         <div>
           <CanvasSectionHeader
             eyebrow="FAQ"
-            title="questions before you enrol"
+            title="Questions Before You Enrol"
             subtitle="Clear answers on curriculum, live schedules, projects, certifications, and corporate training."
           />
-          <Link
-            href="/contact"
-            className="mt-6 inline-flex items-center justify-center rounded-xl border-2 border-[#111111] bg-[#7CFF00] px-5 py-2.5 text-sm font-bold text-[#111111] shadow-[3px_3px_0_#111111] transition hover:-translate-y-0.5"
-          >
-            Ask about upcoming batches →
+          <Link href="/contact" className="y2k-btn-primary mt-6 text-sm">
+            Ask About Upcoming Batches →
           </Link>
         </div>
 
         <div className="space-y-3">
-          {faqs.map((item, idx) => (
-            <div key={item.q} className="y2k-card-lavender rounded-xl p-4">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-sm font-bold text-[#111111]">{item.q}</h3>
-                <NeonSuperscriptTag>0{idx + 1}</NeonSuperscriptTag>
+          {faqs.map((item, idx) => {
+            const isOpen = openIndex === idx;
+            return (
+              <div
+                key={item.q}
+                className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm"
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenIndex(isOpen ? null : idx)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#F8FAFC]"
+                >
+                  <span className="text-sm font-semibold text-[#202658] sm:text-base">
+                    {item.q}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#4361EE] transition-transform duration-200 ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="border-t border-[#E5E7EB] bg-[#F8FAFC]/60 px-5 py-3.5 text-sm leading-relaxed text-[#4B5563]">
+                    {item.a}
+                  </div>
+                )}
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-[#334155]">
-                {item.a}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

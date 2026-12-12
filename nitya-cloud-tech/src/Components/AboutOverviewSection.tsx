@@ -33,37 +33,36 @@ const overviewCards = [
 
 export default function AboutOverviewSection() {
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
+    <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-[1200px]">
         <CanvasSectionHeader
           eyebrow="Organization"
-          title="who we are"
-          tag="(overview)"
+          title="Who We Are"
           subtitle="Built by practicing cloud & data engineers."
           align="center"
         />
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
           {overviewCards.map((card, index) => {
             const Icon = card.icon;
             return (
               <motion.div
                 key={card.title}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: index * 0.06 }}
+                transition={{ duration: 0.35, delay: index * 0.05 }}
                 className="y2k-card p-6"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#8AB8FE]">
-                    <Icon className="h-5 w-5 text-[#111111]" />
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
+                    <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="font-jakarta text-lg font-extrabold text-[#111111]">
+                  <h3 className="text-lg font-bold text-[#202658]">
                     {card.title}
                   </h3>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-[#4A4A5A]">
+                <p className="mt-3 text-sm leading-relaxed text-[#4B5563]">
                   {card.description}
                 </p>
               </motion.div>

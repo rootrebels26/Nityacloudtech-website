@@ -1,14 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { Award, CheckCircle2, Code2, Star, Users } from "lucide-react";
-import { CanvasSectionHeader, PurpleCollagePill } from "@/Components/y2k/Y2KPrimitives";
+import { CheckCircle2 } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
-const trustIndicators = [
-  { label: "Learners Trained", value: "500+", icon: Users },
-  { label: "Learner Rating", value: "4.9/5", icon: Star },
-  { label: "Project-Based", value: "100%", icon: Code2 },
-  { label: "Placement Proof", value: "Verified", icon: Award },
+const placementPillars = [
+  {
+    title: "Profile Building",
+    points: [
+      "ATS-calibrated data & cloud resumes",
+      "GitHub lakehouse & pipeline portfolios",
+      "LinkedIn & technical positioning",
+    ],
+  },
+  {
+    title: "Mock Interviews",
+    points: [
+      "SQL, PySpark & system design drills",
+      "Live mentor feedback on trade-offs",
+      "AI Interview Coach practice rounds",
+    ],
+  },
+  {
+    title: "Industry Referrals",
+    points: [
+      "Verified project evaluation reports",
+      "Direct hiring partner shortlisting",
+      "Ongoing career guidance until offer",
+    ],
+  },
 ];
 
 const placedStudents = [
@@ -51,42 +71,50 @@ export default function PlacedStudentsSection() {
   const activeStudent = placedStudents[selectedIndex];
 
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
+    <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-[1200px]">
         <CanvasSectionHeader
-          eyebrow="Verified Outcomes"
-          title="career outcomes & placements"
-          tag="(verified)"
-          subtitle="Engineers trained on real data architectures and placed across technical roles."
+          eyebrow="Placement Support & Outcomes"
+          title="Verified Career Outcomes"
+          subtitle="Structured preparation paired with real engineering portfolio proof."
           align="center"
         />
 
-        {/* 4-Card Verified Trust Indicators */}
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {trustIndicators.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.label} className="y2k-card p-4 text-center">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-[#111111] bg-[#7CFF00]">
-                  <Icon className="h-4 w-4 text-[#111111]" />
-                </div>
-                <p className="font-jakarta mt-2.5 text-2xl font-extrabold text-[#111111]">
-                  {item.value}
-                </p>
-                <p className="font-y2k-mono mt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4A4A5A]">
-                  {item.label}
-                </p>
+        {/* Bosscoder 3 Tall Dark-Navy Gradient Cards */}
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {placementPillars.map((pillar, idx) => (
+            <div
+              key={pillar.title}
+              className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#1A2156] to-[#283583] p-6 text-white shadow-md"
+            >
+              <div>
+                <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-slate-200">
+                  Step 0{idx + 1}
+                </span>
+                <h3 className="mt-4 text-xl font-bold text-white">
+                  {pillar.title}
+                </h3>
+                <ul className="mt-4 space-y-2.5">
+                  {pillar.points.map((pt) => (
+                    <li
+                      key={pt}
+                      className="flex items-start gap-2.5 text-sm text-slate-200"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#8AB8FE]" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
-        {/* 2-Column Split Frame */}
-        <div className="mt-8 grid overflow-hidden rounded-2xl border-2 border-[#111111] bg-white shadow-[6px_6px_0_#59FF00] lg:grid-cols-[0.85fr_1.15fr]">
-          {/* Left Selector */}
-          <div className="border-b-2 border-[#111111] bg-[#FAF8FF] p-4 lg:border-b-0 lg:border-r-2">
-            <p className="font-y2k-mono mb-3 px-2 text-[10px] font-bold uppercase tracking-wider text-[#4A4A5A]">
-              SELECT LEARNER // 0{selectedIndex + 1}
+        {/* Interactive Alumni Spotlight */}
+        <div className="mt-10 grid overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-sm lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="border-b border-[#E5E7EB] bg-[#F8FAFC] p-5 lg:border-b-0 lg:border-r">
+            <p className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+              Alumni Spotlight
             </p>
             <div className="space-y-2.5">
               {placedStudents.map((student, idx) => {
@@ -96,55 +124,60 @@ export default function PlacedStudentsSection() {
                     key={student.name}
                     type="button"
                     onClick={() => setSelectedIndex(idx)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#111111] px-4 py-3 text-left transition ${
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
                       isActive
-                        ? "bg-[#7CFF00] shadow-[3px_3px_0_#111111]"
-                        : "bg-white hover:bg-[#FAF8FF]"
+                        ? "border-[#4361EE] bg-[#EEF2FF] shadow-sm"
+                        : "border-[#E5E7EB] bg-white hover:bg-[#F8FAFC]"
                     }`}
                   >
                     <div>
-                      <p className="font-jakarta text-sm font-extrabold text-[#111111]">
+                      <p className="text-sm font-bold text-[#202658]">
                         {student.name}
                       </p>
-                      <p className="text-xs text-[#4A4A5A]">
+                      <p className="text-xs text-[#4B5563]">
                         {student.role} • {student.company}
                       </p>
                     </div>
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#111111]" />
+                    <CheckCircle2
+                      className={`h-4 w-4 shrink-0 ${
+                        isActive ? "text-[#4361EE]" : "text-[#94A3B8]"
+                      }`}
+                    />
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Right Detail */}
           <div className="flex flex-col justify-between p-6 sm:p-8">
             <div>
               <div className="flex flex-wrap items-center gap-4">
                 <img
                   src={activeStudent.avatar}
                   alt={activeStudent.name}
-                  className="h-16 w-16 rounded-2xl border-2 border-[#111111] object-cover shadow-[3px_3px_0_#C9B3FF]"
+                  className="h-16 w-16 rounded-2xl border border-[#E5E7EB] object-cover shadow-sm"
                 />
                 <div>
-                  <PurpleCollagePill>VERIFIED PLACEMENT</PurpleCollagePill>
-                  <h3 className="font-jakarta mt-2 text-2xl font-extrabold text-[#111111]">
+                  <span className="inline-block rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB]">
+                    Verified Placement
+                  </span>
+                  <h3 className="mt-2 text-2xl font-bold text-[#202658]">
                     {activeStudent.name}
                   </h3>
-                  <p className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
+                  <p className="text-xs font-medium text-[#64748B]">
                     {activeStudent.role} — {activeStudent.company}
                   </p>
                 </div>
               </div>
 
-              <blockquote className="font-editorial mt-6 border-l-4 border-[#59FF00] pl-4 text-2xl italic leading-snug text-[#111111] sm:text-3xl">
+              <blockquote className="font-editorial mt-6 border-l-4 border-[#4361EE] pl-4 text-2xl italic leading-snug text-[#111827] sm:text-3xl">
                 &ldquo;{activeStudent.quote}&rdquo;
               </blockquote>
             </div>
 
-            <div className="font-y2k-mono mt-6 flex items-center justify-between border-t border-[#111111]/15 pt-4 text-[11px] font-bold uppercase tracking-wider text-[#4A4A5A]">
-              <span>PORTFOLIO + MOCK INTERVIEWS</span>
-              <span>NITYA CLOUDTECH ALUMNI</span>
+            <div className="mt-6 flex items-center justify-between border-t border-[#E5E7EB] pt-4 text-xs font-medium text-[#64748B]">
+              <span>Portfolio + Mock Interviews</span>
+              <span>Nitya CloudTech Alumni</span>
             </div>
           </div>
         </div>

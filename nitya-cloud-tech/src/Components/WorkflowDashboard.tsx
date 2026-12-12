@@ -4,7 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Briefcase, Building2, Layers, Sparkles } from "lucide-react";
-import { CanvasSectionHeader, PurpleCollagePill } from "@/Components/y2k/Y2KPrimitives";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
+
+const metrics = [
+  { value: "500+", label: "Learners Trained" },
+  { value: "4.9 / 5", label: "Average Learner Rating" },
+  { value: "100%", label: "Project-Based Curriculum" },
+  { value: "Verified", label: "Placement & Alumni Proof" },
+];
 
 const modes = [
   {
@@ -15,19 +22,22 @@ const modes = [
     ctaHref: "/programs/live",
     stages: [
       {
-        step: "STAGE_01",
+        step: "01",
         title: "Core Stack Foundations",
-        detail: "Master SQL, Python, Spark, and cloud lakehouse fundamentals in live cohorts.",
+        detail:
+          "Master SQL, Python, Spark, and cloud lakehouse fundamentals in structured live cohorts.",
       },
       {
-        step: "STAGE_02",
+        step: "02",
         title: "Production Pipelines",
-        detail: "Build end-to-end Fabric, Databricks, and Snowflake ingestion & transformation workflows.",
+        detail:
+          "Build end-to-end Fabric, Databricks, and Snowflake ingestion & transformation workflows.",
       },
       {
-        step: "STAGE_03",
+        step: "03",
         title: "Certification & Placement",
-        detail: "Mock architecture interviews, ATS resume calibration, and direct role readiness.",
+        detail:
+          "Mock architecture interviews, ATS resume calibration, and direct role readiness.",
       },
     ],
   },
@@ -39,19 +49,22 @@ const modes = [
     ctaHref: "/workshops",
     stages: [
       {
-        step: "STAGE_01",
+        step: "01",
         title: "Focused Sprint Topic",
-        detail: "Weekend deep-dives on Microsoft Fabric, Agentic AI, Power BI, and Databricks.",
+        detail:
+          "Weekend deep-dives on Microsoft Fabric, Agentic AI, Power BI, and Databricks.",
       },
       {
-        step: "STAGE_02",
+        step: "02",
         title: "Guided Sandbox Lab",
-        detail: "Hands-on implementation alongside practicing architects with live debugging.",
+        detail:
+          "Hands-on implementation alongside practicing architects with live debugging.",
       },
       {
-        step: "STAGE_03",
+        step: "03",
         title: "Reusable Blueprint",
-        detail: "Take home architecture templates, reference repos, and lab recordings.",
+        detail:
+          "Take home architecture templates, reference repos, and lab recordings.",
       },
     ],
   },
@@ -63,19 +76,22 @@ const modes = [
     ctaHref: "/consulting",
     stages: [
       {
-        step: "STAGE_01",
+        step: "01",
         title: "Platform Discovery",
-        detail: "Audit existing data warehouses, ingestion bottlenecks, and governance gaps.",
+        detail:
+          "Audit existing data warehouses, ingestion bottlenecks, and governance gaps.",
       },
       {
-        step: "STAGE_02",
+        step: "02",
         title: "Lakehouse Delivery",
-        detail: "Implement scalable Fabric, Databricks, AWS, or Snowflake pipelines with CI/CD.",
+        detail:
+          "Implement scalable Fabric, Databricks, AWS, or Snowflake pipelines with CI/CD.",
       },
       {
-        step: "STAGE_03",
+        step: "03",
         title: "Team Handover",
-        detail: "Full documentation, runbooks, and engineering enablement for internal teams.",
+        detail:
+          "Full documentation, runbooks, and engineering enablement for internal teams.",
       },
     ],
   },
@@ -87,19 +103,22 @@ const modes = [
     ctaHref: "/hire-talent",
     stages: [
       {
-        step: "STAGE_01",
+        step: "01",
         title: "Role Calibration",
-        detail: "Align on stack requirements across Data Engineering, BI, Cloud, and GenAI.",
+        detail:
+          "Align on stack requirements across Data Engineering, BI, Cloud, and GenAI.",
       },
       {
-        step: "STAGE_02",
+        step: "02",
         title: "Project-Verified Shortlist",
-        detail: "Review candidates evaluated on real lakehouse and pipeline builds.",
+        detail:
+          "Review candidates evaluated on real lakehouse and pipeline builds.",
       },
       {
-        step: "STAGE_03",
+        step: "03",
         title: "Fast Onboarding",
-        detail: "Coordinate technical rounds and transition vetted engineers into your team.",
+        detail:
+          "Coordinate technical rounds and transition vetted engineers into your team.",
       },
     ],
   },
@@ -110,90 +129,101 @@ export default function WorkflowDashboard() {
   const activeMode = modes.find((m) => m.id === activeId) ?? modes[0];
 
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
-        <CanvasSectionHeader
-          eyebrow="Operating Model"
-          title="how Nitya CloudTech works"
-          tag="(4 modes)"
-          subtitle="Switch between tracks to inspect the 3-stage delivery loop."
-          align="center"
-        />
-
-        {/* 4-Mode Tab Switcher */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          {modes.map((mode) => {
-            const Icon = mode.icon;
-            const isActive = mode.id === activeId;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => setActiveId(mode.id)}
-                className={`font-y2k-mono inline-flex items-center gap-2 rounded-xl border-[1.5px] border-[#111111] px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition ${
-                  isActive
-                    ? "bg-[#7CFF00] text-[#111111] shadow-[3px_3px_0_#111111]"
-                    : "bg-white text-[#111111] hover:bg-[#FAF8FF]"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {mode.label}
-              </button>
-            );
-          })}
+    <section className="border-y border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-16">
+      <div className="mx-auto max-w-[1200px]">
+        {/* Bosscoder-Style 4-Column Outcomes Bar */}
+        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm sm:grid-cols-4">
+          {metrics.map((metric) => (
+            <div key={metric.label} className="text-center sm:px-3">
+              <p className="text-2xl font-bold text-[#202658] sm:text-3xl">
+                {metric.value}
+              </p>
+              <p className="mt-1 text-xs font-medium text-[#64748B] sm:text-sm">
+                {metric.label}
+              </p>
+            </div>
+          ))}
         </div>
 
-        {/* Active 3-Stage Panel */}
-        <div className="mt-8 rounded-2xl border-2 border-[#111111] bg-white p-6 shadow-[6px_6px_0_#9B6BFF] sm:p-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeMode.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111111]/15 pb-4">
-                <div className="flex items-center gap-3">
-                  <PurpleCollagePill>{activeMode.label}</PurpleCollagePill>
-                  <span className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
-                    3-STAGE EXECUTION LOOP
-                  </span>
-                </div>
-                <Link
-                  href={activeMode.ctaHref}
-                  className="y2k-btn-primary px-4 py-2 text-xs"
-                >
-                  {activeMode.ctaLabel}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+        {/* Operating Model Tabs */}
+        <div className="mt-14">
+          <CanvasSectionHeader
+            eyebrow="Operating Model"
+            title="How Nitya CloudTech Works"
+            subtitle="Switch between tracks to inspect our structured 3-stage delivery loop."
+            align="center"
+          />
 
-              <div className="mt-6 grid gap-4 md:grid-cols-3">
-                {activeMode.stages.map((stage, idx) => (
-                  <div
-                    key={stage.step}
-                    className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-5"
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
+            {modes.map((mode) => {
+              const Icon = mode.icon;
+              const isActive = mode.id === activeId;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setActiveId(mode.id)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+                    isActive
+                      ? "border-[#202658] bg-[#202658] text-white shadow-sm"
+                      : "border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#CBD5E1] hover:text-[#202658]"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-7 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm sm:p-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeMode.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] pb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
+                      {activeMode.label}
+                    </span>
+                    <span className="text-xs font-medium text-[#64748B]">
+                      3-Stage Execution Loop
+                    </span>
+                  </div>
+                  <Link
+                    href={activeMode.ctaHref}
+                    className="y2k-btn-primary px-4 py-2 text-xs"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-y2k-mono rounded border border-[#111111] bg-[#8AB8FE] px-2 py-0.5 text-[10px] font-bold text-[#111111]">
+                    {activeMode.ctaLabel}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                <div className="mt-6 grid gap-5 md:grid-cols-3">
+                  {activeMode.stages.map((stage) => (
+                    <div
+                      key={stage.step}
+                      className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-5"
+                    >
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF2FF] text-xs font-bold text-[#4361EE]">
                         {stage.step}
                       </span>
-                      <span className="font-y2k-mono text-xs font-bold text-[#4A4A5A]">
-                        0{idx + 1}
-                      </span>
+                      <h3 className="mt-3 text-lg font-bold text-[#202658]">
+                        {stage.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563]">
+                        {stage.detail}
+                      </p>
                     </div>
-                    <h3 className="font-jakarta mt-3 text-lg font-extrabold text-[#111111]">
-                      {stage.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#4A4A5A]">
-                      {stage.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </AnimatePresence>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

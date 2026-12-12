@@ -2,67 +2,76 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, BookOpen, Calendar, Layers, PlayCircle } from "lucide-react";
-import { CanvasSectionHeader, PurpleCollagePill } from "@/Components/y2k/Y2KPrimitives";
+import { ArrowUpRight, Calendar, Check, Layers, PlayCircle } from "lucide-react";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const tracks = [
   {
-    title: "Live Cohort Programs",
-    format: "LIVE COHORT",
+    title: "LIVE COHORT PROGRAMS",
+    badge1: "Online Program",
+    badge2: "Mentor-Led",
     duration: "8–16 Weeks",
-    audience: "Aspiring & Working Data Engineers",
+    audience: "Working & Aspiring Engineers",
     icon: Layers,
-    skills: ["Microsoft Fabric", "Databricks", "Snowflake", "Agentic AI"],
-    description:
-      "Instructor-led evening and weekend cohorts with live architecture reviews, graded labs, and capstone delivery.",
+    titleColor: "#D97706",
+    cornerGradient: "from-[#FFF7ED] via-white to-white",
+    skills: [
+      "Microsoft Fabric & OneLake",
+      "Databricks & PySpark",
+      "Snowflake & AWS Data Pipelines",
+      "Agentic AI Workflows",
+    ],
     href: "/programs/live",
   },
   {
-    title: "Hands-On Technical Workshops",
-    format: "WORKSHOP",
-    duration: "Weekend Sprints",
-    audience: "Analysts, Developers & Students",
+    title: "TECHNICAL WORKSHOPS",
+    badge1: "Weekend Sprint",
+    badge2: "Hands-On Labs",
+    duration: "2–4 Days",
+    audience: "Analysts & Developers",
     icon: Calendar,
-    skills: ["OneLake & Lakehouse", "PySpark Tuning", "Power BI Models", "RAG Pipelines"],
-    description:
-      "Focused implementation sprints designed to take you from concept to a working cloud lab in a single weekend.",
+    titleColor: "#3B5BDB",
+    cornerGradient: "from-[#EEF2FF] via-white to-white",
+    skills: [
+      "Lakehouse Architecture Lab",
+      "Power BI Semantic Modeling",
+      "PySpark Performance Tuning",
+      "Applied RAG Pipelines",
+    ],
     href: "/workshops",
   },
   {
-    title: "Self-Paced Learning Tracks",
-    format: "SELF-PACED",
-    duration: "Flexible Schedule",
+    title: "SELF-PACED TRACKS",
+    badge1: "Flexible Access",
+    badge2: "Project Guides",
+    duration: "Self-Paced",
     audience: "Independent Learners",
     icon: PlayCircle,
-    skills: ["SQL Mastery", "Python for Data", "Azure Fundamentals", "Git & CI/CD"],
-    description:
-      "Structured video modules, downloadable lab guides, and foundational exercises you can complete on your own schedule.",
+    titleColor: "#166534",
+    cornerGradient: "from-[#ECFDF5] via-white to-white",
+    skills: [
+      "SQL & Query Optimization",
+      "Python for Data Engineering",
+      "Azure Cloud Foundations",
+      "Git & CI/CD Workflows",
+    ],
     href: "/recorded",
   },
 ];
 
 export default function FeaturedPrograms() {
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto max-w-[1140px]">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <CanvasSectionHeader
-            eyebrow="Program Formats"
-            title="choose how you learn"
-            tag="(3 tracks)"
-            subtitle="Live cohorts, weekend workshops, and flexible self-paced tracks."
-            align="left"
-          />
-          <Link
-            href="/programs"
-            className="y2k-btn-secondary px-4 py-2 text-xs"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            Full Catalog
-          </Link>
-        </div>
+    <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
+      <div className="mx-auto max-w-[1200px]">
+        <CanvasSectionHeader
+          eyebrow="Our Courses"
+          title="Programs Designed For Real Engineering Roles"
+          subtitle="Structured pathways combining live instruction, hands-on architecture labs, and career readiness."
+          align="center"
+        />
 
-        <div className="mt-10 space-y-5">
+        {/* Bosscoder 3-Column Program Cards */}
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
           {tracks.map((track, index) => {
             const Icon = track.icon;
             return (
@@ -72,57 +81,90 @@ export default function FeaturedPrograms() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.35, delay: index * 0.06 }}
-                className="y2k-card p-6 sm:p-7"
+                className={`flex flex-col justify-between rounded-[16px] border border-[#E5E7EB] bg-gradient-to-bl ${track.cornerGradient} p-6 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(32,38,88,0.08)]`}
               >
-                <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00]">
-                      <Icon className="h-6 w-6 text-[#111111]" />
+                <div>
+                  {/* Top Badges */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB]">
+                        {track.badge1}
+                      </span>
+                      <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-[11px] font-semibold text-[#475569]">
+                        {track.badge2}
+                      </span>
                     </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <PurpleCollagePill>{track.format}</PurpleCollagePill>
-                        <span className="font-y2k-mono text-xs font-bold text-[#111111]">
-                          {track.duration}
-                        </span>
-                        <span className="text-xs text-[#4A4A5A]">
-                          • {track.audience}
-                        </span>
-                      </div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-[#E5E7EB]">
+                      <Icon className="h-4 w-4 text-[#202658]" />
+                    </div>
+                  </div>
 
-                      <h3 className="font-jakarta mt-3 text-xl font-extrabold text-[#111111] sm:text-2xl">
-                        {track.title}
-                      </h3>
-                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#4A4A5A]">
-                        {track.description}
+                  {/* Colored Uppercase Title */}
+                  <h3
+                    className="mt-5 text-xl font-bold tracking-tight"
+                    style={{ color: track.titleColor }}
+                  >
+                    {track.title}
+                  </h3>
+
+                  {/* 2-Box Metadata Grid */}
+                  <div className="mt-4 grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[#F3F4F6] p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        Duration
                       </p>
-
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {track.skills.map((skill) => (
-                          <span
-                            key={skill}
-                            className="font-y2k-mono rounded-lg border border-[#111111] bg-[#FAF8FF] px-2.5 py-1 text-[11px] font-bold text-[#111111]"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
+                      <p className="mt-0.5 text-sm font-bold text-[#111827]">
+                        {track.duration}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-[#F3F4F6] p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        Audience
+                      </p>
+                      <p className="mt-0.5 text-xs font-semibold text-[#111827]">
+                        {track.audience}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="shrink-0">
-                    <Link
-                      href={track.href}
-                      className="y2k-btn-primary px-5 py-2.5 text-xs"
-                    >
-                      View Curriculum
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
+                  {/* Blue-Tick Highlights */}
+                  <ul className="mt-5 space-y-2.5">
+                    {track.skills.map((skill) => (
+                      <li
+                        key={skill}
+                        className="flex items-center gap-2.5 text-sm text-[#374151]"
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[#4361EE]">
+                          <Check className="h-3 w-3" />
+                        </span>
+                        <span>{skill}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
+
+                {/* Full-Width Pill Outline CTA */}
+                <Link
+                  href={track.href}
+                  className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#4361EE] bg-white px-5 py-2.5 text-sm font-semibold text-[#4361EE] transition hover:bg-[#4361EE] hover:text-white"
+                >
+                  Explore Course
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
               </motion.div>
             );
           })}
+        </div>
+
+        {/* Bosscoder Micro-CTA below cards */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm text-[#4B5563]">
+          <span>Not sure which program fits your background?</span>
+          <Link
+            href="/contact?type=consulting"
+            className="font-semibold text-[#4361EE] underline underline-offset-4 hover:text-[#202658]"
+          >
+            Get Instant Callback →
+          </Link>
         </div>
       </div>
     </section>

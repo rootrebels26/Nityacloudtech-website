@@ -1,23 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { Mail, Phone, MapPin } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="border-t-[1.5px] border-[#111111] bg-[#FAF8FF] text-[#111111]">
+    <footer className="bg-[#14183B] text-slate-200">
       <div className="mx-auto max-w-[1200px] px-6 py-14 sm:py-16">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+          {/* Brand Column */}
           <div className="space-y-4">
-            <div className="leading-none">
-              <span className="font-jakarta text-xl font-extrabold tracking-tight text-[#111111]">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/nityacloudtech.webp"
+                alt="Nitya CloudTech"
+                className="h-9 w-9 rounded-lg bg-white p-1 object-contain"
+              />
+              <span className="text-xl font-bold tracking-tight text-white">
                 Nitya CloudTech
               </span>
             </div>
 
-            <p className="max-w-xs text-xs leading-relaxed text-[#4A4A5A]">
-              Technology training in Data Engineering, Cloud, BI, and AI alongside data platform consulting and technical talent evaluation.
+            <p className="max-w-xs text-sm leading-relaxed text-slate-300">
+              Structured engineering training in Data Engineering, Cloud, BI,
+              and AI alongside enterprise data consulting and technical hiring
+              support.
             </p>
 
             <div className="flex gap-3 pt-1">
@@ -25,84 +32,149 @@ export default function Footer() {
                 href="https://www.instagram.com/nityacloudtech/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#111111] bg-white shadow-[2px_2px_0_#C9B3FF] transition hover:-translate-y-0.5 hover:bg-[#7CFF00]"
+                aria-label="Instagram"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-white transition hover:bg-[#4361EE]"
               >
-                <Image src="/icons/instagram.svg" alt="Instagram" width={18} height={18} className="object-contain" />
+                IG
               </a>
-
               <a
                 href="https://www.youtube.com/@nityacloudtech"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#111111] bg-white shadow-[2px_2px_0_#C9B3FF] transition hover:-translate-y-0.5 hover:bg-[#7CFF00]"
+                aria-label="YouTube"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-white transition hover:bg-[#4361EE]"
               >
-                <Image src="/icons/youtube.svg" alt="YouTube" width={18} height={18} className="object-contain" />
+                YT
               </a>
-
               <a
                 href="https://www.linkedin.com/company/nityacloudtech/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#111111] bg-white shadow-[2px_2px_0_#C9B3FF] transition hover:-translate-y-0.5 hover:bg-[#7CFF00]"
+                aria-label="LinkedIn"
+                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-white transition hover:bg-[#4361EE]"
               >
-                <Image src="/icons/linkedin.svg" alt="LinkedIn" width={18} height={18} className="object-contain" />
+                IN
               </a>
             </div>
           </div>
 
+          {/* Programs Column */}
           <div>
-            <span className="font-y2k-mono mb-4 inline-block rounded border border-[#111111] bg-[#8AB8FE] px-2 py-0.5 text-[11px] font-bold uppercase text-white shadow-[2px_2px_0_#111111]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               Programs
-            </span>
-            <ul className="space-y-2.5 text-sm font-medium text-[#4A4A5A]">
-              <li><Link href="/programs/live/microsoft-fabric-data-engineer" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Microsoft Fabric Data Engineer</Link></li>
-              <li><Link href="/programs/live/databricks-architect" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Databricks Solution Architect</Link></li>
-              <li><Link href="/programs/live/snowflake-data-engineer" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Snowflake Cloud Data Engineer</Link></li>
-              <li><Link href="/programs/live/aws-data-engineer" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">AWS Cloud Data Engineer</Link></li>
-              <li><Link href="/programs/live/agentic-ai" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Agentic AI</Link></li>
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
+              <li>
+                <Link
+                  href="/programs/live/microsoft-fabric-data-engineer"
+                  className="transition hover:text-white"
+                >
+                  Microsoft Fabric Data Engineer
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/programs/live/databricks-architect"
+                  className="transition hover:text-white"
+                >
+                  Databricks Solutions Architect
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/programs/live/snowflake-data-engineer"
+                  className="transition hover:text-white"
+                >
+                  Snowflake Cloud Data Engineer
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/programs/live/aws-data-engineer"
+                  className="transition hover:text-white"
+                >
+                  AWS Data Engineer
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/programs/live/agentic-ai"
+                  className="transition hover:text-white"
+                >
+                  Agentic AI Engineering
+                </Link>
+              </li>
             </ul>
           </div>
 
+          {/* Company Column */}
           <div>
-            <span className="font-y2k-mono mb-4 inline-block rounded border border-[#111111] bg-[#C9B3FF] px-2 py-0.5 text-[11px] font-bold uppercase text-[#111111] shadow-[2px_2px_0_#111111]">
-              Company
-            </span>
-            <ul className="space-y-2.5 text-sm font-medium text-[#4A4A5A]">
-              <li><Link href="/about" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">About</Link></li>
-              <li><Link href="/programs" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Training Programs</Link></li>
-              <li><Link href="/hire-talent" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Hire Talent</Link></li>
-              <li><Link href="/consulting" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Consulting</Link></li>
-              <li><Link href="/contact" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Contact</Link></li>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Who We Are
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
+              <li>
+                <Link href="/about" className="transition hover:text-white">
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/consulting" className="transition hover:text-white">
+                  Cloud &amp; Data Consulting
+                </Link>
+              </li>
+              <li>
+                <Link href="/hire-talent" className="transition hover:text-white">
+                  Hire Pre-Trained Talent
+                </Link>
+              </li>
+              <li>
+                <Link href="/proof" className="transition hover:text-white">
+                  Career Outcomes
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="transition hover:text-white">
+                  Contact Us
+                </Link>
+              </li>
             </ul>
           </div>
 
+          {/* Contact Column */}
           <div>
-            <span className="font-y2k-mono mb-4 inline-block rounded border border-[#111111] bg-[#7CFF00] px-2 py-0.5 text-[11px] font-bold uppercase text-[#111111] shadow-[2px_2px_0_#111111]">
-              Contact
-            </span>
-            <div className="space-y-3 text-sm font-medium text-[#4A4A5A]">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Contact Us
+            </h3>
+            <div className="mt-4 space-y-3 text-sm text-slate-300">
               <div className="flex items-start gap-2.5">
-                <MapPin size={17} className="mt-0.5 shrink-0 text-[#9B6BFF]" />
-                <p>Sector-46, Gurgaon <br /> Haryana, India</p>
+                <MapPin size={17} className="mt-0.5 shrink-0 text-[#8AB8FE]" />
+                <p>Pune, Maharashtra, India</p>
               </div>
               <div className="flex items-center gap-2.5">
-                <Phone size={17} className="shrink-0 text-[#9B6BFF]" />
+                <Phone size={17} className="shrink-0 text-[#8AB8FE]" />
                 <p>+91 8879994576</p>
               </div>
               <div className="flex items-center gap-2.5">
-                <Mail size={17} className="shrink-0 text-[#9B6BFF]" />
+                <Mail size={17} className="shrink-0 text-[#8AB8FE]" />
                 <p>info@nityacloudtech.com</p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-[#111111]/15 pt-6 text-xs font-medium text-[#4A4A5A] md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-slate-400 md:flex-row">
           <p>© {new Date().getFullYear()} Nitya CloudTech. All rights reserved.</p>
           <div className="flex gap-6">
-            <Link href="/privacy-policy" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Privacy Policy</Link>
-            <Link href="/terms" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Terms</Link>
-            <Link href="/rules" className="decoration-[#59FF00] decoration-2 underline-offset-4 hover:text-[#111111] hover:underline">Rules</Link>
+            <Link href="/privacy-policy" className="transition hover:text-white">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="transition hover:text-white">
+              Terms
+            </Link>
+            <Link href="/rules" className="transition hover:text-white">
+              Rules
+            </Link>
           </div>
         </div>
       </div>

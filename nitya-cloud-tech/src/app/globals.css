@@ -884,11 +884,11 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* ============================================================================
- * Y2K Editorial Collage System (Public Marketing Surface Only)
+ * Bosscoder-Inspired Clean EdTech Design System (Public Marketing Surface Only)
  * ============================================================================ */
 
 .font-jakarta {
-  font-family: "Plus Jakarta Sans", var(--font-jakarta), system-ui, sans-serif;
+  font-family: "Inter", "Plus Jakarta Sans", var(--font-jakarta), system-ui, sans-serif;
 }
 
 .font-editorial {
@@ -896,44 +896,34 @@ h1, h2, h3, h4, .font-display {
 }
 
 .font-y2k-mono {
-  font-family: "Space Mono", var(--font-space-mono), ui-monospace, monospace;
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 .y2k-sky-meadow-bg {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.45) 0%, transparent 28%),
-    radial-gradient(circle at 82% 16%, rgba(255, 255, 255, 0.38) 0%, transparent 30%),
-    linear-gradient(180deg, #3b6cb7 0%, #9bc5ff 28%, #cfe4ff 48%, #8ce058 76%, #256a1b 100%);
+  background: #ffffff;
 }
 
 .y2k-artboard-grid {
-  background-color: #faf8ff;
-  background-image:
-    linear-gradient(to right, rgba(155, 107, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(138, 184, 254, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #ffffff;
 }
 
 .y2k-sticker-shadow {
-  filter:
-    drop-shadow(2px 0 0 #ffffff)
-    drop-shadow(-2px 0 0 #ffffff)
-    drop-shadow(0 2px 0 #ffffff)
-    drop-shadow(0 -2px 0 #ffffff)
-    drop-shadow(4px 6px 0 rgba(17, 17, 17, 0.22));
+  filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.12));
 }
 
 .y2k-card {
-  border: 1.5px solid #111111;
-  background-color: rgba(255, 255, 255, 0.94);
-  color: #111111;
-  box-shadow: 4px 4px 0 #c9b3ff;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background-color: #ffffff;
+  color: #111827;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .y2k-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 #59ff00;
+  transform: translateY(-2px);
+  border-color: #cbd5e1;
+  box-shadow: 0 14px 32px rgba(32, 38, 88, 0.08);
 }
 
 .y2k-btn-primary {
@@ -941,26 +931,26 @@ h1, h2, h3, h4, .font-display {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.625rem 1.25rem;
-  border: 1.5px solid #111111;
-  border-radius: 0.75rem;
-  background-color: #111111;
-  color: #faf8ff;
-  font-weight: 700;
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border: 1px solid #202658;
+  border-radius: 8px;
+  background-color: #202658;
+  color: #ffffff;
+  font-weight: 600;
   font-size: 0.875rem;
-  box-shadow: 4px 4px 0 #59ff00;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 4px 14px rgba(32, 38, 88, 0.18);
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
 .y2k-btn-primary:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0 #59ff00;
+  background-color: #161b42;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(32, 38, 88, 0.24);
 }
 
 .y2k-btn-primary:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #59ff00;
+  transform: translateY(0);
 }
 
 .y2k-btn-secondary {
@@ -968,21 +958,21 @@ h1, h2, h3, h4, .font-display {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.625rem 1.25rem;
-  border: 1.5px solid #111111;
-  border-radius: 0.75rem;
-  background-color: #faf8ff;
-  color: #111111;
-  font-weight: 700;
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #202658;
+  font-weight: 600;
   font-size: 0.875rem;
-  box-shadow: 4px 4px 0 #9b6bff;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 
 .y2k-btn-secondary:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0 #8ab8fe;
+  background-color: #f8fafc;
+  border-color: #202658;
+  transform: translateY(-1px);
 }
 
 .y2k-btn-accent {
@@ -990,21 +980,21 @@ h1, h2, h3, h4, .font-display {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.625rem 1.25rem;
-  border: 1.5px solid #111111;
-  border-radius: 0.75rem;
-  background-color: #7cff00;
-  color: #111111;
-  font-weight: 700;
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background-color: #eef2ff;
+  color: #3b5bdb;
+  font-weight: 600;
   font-size: 0.875rem;
-  box-shadow: 4px 4px 0 #111111;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
 }
 
 .y2k-btn-accent:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0 #111111;
+  background-color: #e0e7ff;
+  border-color: #4361ee;
+  transform: translateY(-1px);
 }
 
 @keyframes marquee-scroll {

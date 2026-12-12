@@ -2,52 +2,75 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, MessageSquare } from "lucide-react";
-import { NeonSuperscriptTag, TextSelectionHighlight } from "@/Components/y2k/Y2KPrimitives";
+import { ArrowRight, CheckCircle2, MessageSquare } from "lucide-react";
+
+const perks = [
+  "Live instructor-led cohorts & labs",
+  "1:1 architecture & portfolio reviews",
+  "AI Resume Builder & Mock Interviews",
+  "Corporate training & consulting options",
+];
 
 export default function FinalCTA() {
   return (
-    <section className="border-t-[1.5px] border-[#111111] px-5 py-14 sm:px-8 lg:py-16">
+    <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.4 }}
-        className="relative mx-auto max-w-[1060px] rounded-2xl border-2 border-[#111111] bg-[#C9B3FF]/35 p-8 text-center shadow-[6px_6px_0_#59FF00] sm:p-12"
+        className="mx-auto grid max-w-[1140px] items-center gap-8 rounded-[20px] bg-gradient-to-br from-[#0B102E] via-[#172259] to-[#243B94] p-8 text-white shadow-xl sm:p-12 lg:grid-cols-[1.15fr_0.85fr]"
       >
-        {/* 4 Neon Corner Nodes */}
-        <span className="pointer-events-none absolute -left-1.5 -top-1.5 h-3 w-3 border border-[#111111] bg-[#59FF00]" />
-        <span className="pointer-events-none absolute -right-1.5 -top-1.5 h-3 w-3 border border-[#111111] bg-[#59FF00]" />
-        <span className="pointer-events-none absolute -bottom-1.5 -left-1.5 h-3 w-3 border border-[#111111] bg-[#59FF00]" />
-        <span className="pointer-events-none absolute -bottom-1.5 -right-1.5 h-3 w-3 border border-[#111111] bg-[#59FF00]" />
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#F59E0B]">
+            Ready To Take The Next Step
+          </p>
 
-        <div className="flex justify-center">
-          <TextSelectionHighlight>Start With Nitya CloudTech</TextSelectionHighlight>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            The time to think is over:{" "}
+            <span className="font-editorial font-normal italic text-[#93C5FD]">
+              It&apos;s time to act.
+            </span>
+          </h2>
+
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+            Explore upcoming live batches, schedule corporate upskilling, or
+            discuss cloud data consulting and pre-trained hiring for your team.
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3.5">
+            <Link
+              href="/contact?type=consulting"
+              className="inline-flex h-[48px] items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#202658] shadow-md transition hover:bg-[#EEF2FF]"
+            >
+              <MessageSquare className="h-4 w-4" />
+              Get Instant Callback
+            </Link>
+            <Link
+              href="/programs/live"
+              className="inline-flex h-[48px] items-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              Explore Live Programs
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
-        <h2 className="font-jakarta mt-6 text-3xl font-extrabold tracking-[-0.04em] text-[#111111] sm:text-5xl">
-          ready to build or upskill{" "}
-          <NeonSuperscriptTag>(now)</NeonSuperscriptTag>
-        </h2>
-
-        <p className="font-editorial mt-2 text-3xl italic text-[#111111] sm:text-4xl">
-          Talk with our engineering &amp; admissions team.
-        </p>
-
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#4A4A5A] sm:text-base">
-          Explore upcoming live batches, schedule corporate training, or discuss
-          cloud data consulting and pre-trained hiring for your team.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-          <Link href="/programs/live" className="y2k-btn-primary px-6 py-3 text-sm">
-            Explore Training Programs
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link href="/contact" className="y2k-btn-accent px-6 py-3 text-sm">
-            <MessageSquare className="h-4 w-4" />
-            Contact Our Team
-          </Link>
+        <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+            What You Get With Nitya CloudTech
+          </p>
+          <ul className="mt-4 space-y-3">
+            {perks.map((perk) => (
+              <li
+                key={perk}
+                className="flex items-center gap-2.5 text-sm text-slate-100"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F59E0B]" />
+                <span>{perk}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </motion.div>
     </section>

@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 
 export function TextSelectionHighlight({
   children,
@@ -12,25 +11,9 @@ export function TextSelectionHighlight({
 }) {
   return (
     <span
-      className={`relative inline-flex items-center bg-[#8AB8FE] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white ${className}`}
+      className={`inline-flex items-center rounded-full bg-[#EEF2FF] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#4361EE] ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="absolute -left-[2px] -top-1 bottom-0 w-[2px] bg-[#2563EB]"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -left-[7px] -top-[7px] h-[14px] w-[14px] rounded-full border-2 border-white bg-[#2563EB]"
-      />
       {children}
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-1 -right-[2px] top-0 w-[2px] bg-[#2563EB]"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-[7px] -right-[7px] h-[14px] w-[14px] rounded-full border-2 border-white bg-[#2563EB]"
-      />
     </span>
   );
 }
@@ -44,7 +27,7 @@ export function NeonSuperscriptTag({
 }) {
   return (
     <span
-      className={`font-y2k-mono inline-flex items-center align-super rounded-sm border border-[#111111] bg-[#7CFF00] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[#111111] shadow-[2px_2px_0_#111111] ${className}`}
+      className={`ml-2 inline-flex items-center rounded-full bg-[#EEF2FF] px-2.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB] ${className}`}
     >
       {children}
     </span>
@@ -60,7 +43,7 @@ export function PurpleCollagePill({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border border-[#111111] bg-[#9B6BFF] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-[2px_2px_0_#111111] ${className}`}
+      className={`inline-flex items-center rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB] ${className}`}
     >
       {children}
     </span>
@@ -72,7 +55,6 @@ export function DraggableSticker({
   alt,
   label,
   className = "",
-  initialRotate = -3,
   compact = false,
 }: {
   src: string;
@@ -83,38 +65,24 @@ export function DraggableSticker({
   compact?: boolean;
 }) {
   return (
-    <motion.div
-      drag
-      dragElastic={0.18}
-      dragMomentum={false}
-      initial={{ rotate: initialRotate }}
-      whileHover={{ scale: 1.06, rotate: 0, zIndex: 40 }}
-      whileDrag={{ scale: 1.1, cursor: "grabbing", zIndex: 50 }}
-      className={`cursor-grab select-none ${className}`}
+    <div
+      className={`inline-flex items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-2.5 shadow-sm ${className}`}
     >
-      <div className="y2k-sticker-shadow inline-flex flex-col items-center">
-        <img
-          src={src}
-          alt={alt}
-          draggable={false}
-          className={
-            compact
-              ? "h-14 w-14 rounded-xl object-cover"
-              : "h-20 w-20 rounded-xl object-cover sm:h-24 sm:w-24"
-          }
-        />
-        <span className="font-y2k-mono -mt-2 rounded border border-[#111111] bg-[#7CFF00] px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#111111] shadow-[2px_2px_0_#111111]">
-          {label}
-        </span>
-      </div>
-    </motion.div>
+      <img
+        src={src}
+        alt={alt}
+        className={`${compact ? "h-12 w-12" : "h-14 w-14"} rounded-xl object-cover object-top`}
+      />
+      <span className="rounded-md bg-[#EEF2FF] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#202658]">
+        {label}
+      </span>
+    </div>
   );
 }
 
 export function CanvasSectionHeader({
   eyebrow,
   title,
-  tag,
   subtitle,
   description,
   align = "left",
@@ -128,31 +96,32 @@ export function CanvasSectionHeader({
 }) {
   const isCenter = align === "center";
   return (
-    <div className={`space-y-3 ${isCenter ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}`}>
-      <div className={isCenter ? "flex justify-center" : ""}>
-        <TextSelectionHighlight>{eyebrow}</TextSelectionHighlight>
-      </div>
-      <h2
-        className="font-jakarta flex flex-wrap items-baseline justify-start gap-2 text-3xl font-extrabold lowercase tracking-[-0.04em] text-[#111111] data-[center=true]:justify-center sm:text-4xl lg:text-[42px] lg:leading-[1.05]"
-        data-center={isCenter}
-      >
-        <span>{title}</span>
-        {tag ? <NeonSuperscriptTag>{tag}</NeonSuperscriptTag> : null}
+    <div className={isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4F6DF5]">
+        {eyebrow}
+      </p>
+
+      <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-[#202658] sm:text-4xl">
+        {title}
       </h2>
-      {subtitle ? (
-        <p className="font-editorial text-xl italic leading-snug text-[#4A4A5A] sm:text-2xl">
+
+      {subtitle && (
+        <p className="mt-2.5 text-base font-medium text-[#4B5563] sm:text-lg">
           {subtitle}
         </p>
-      ) : null}
-      {description ? (
-        <p className="text-sm leading-relaxed text-[#4A4A5A]">{description}</p>
-      ) : null}
+      )}
+
+      {description && (
+        <p className="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
 
 export function WaveRibbon({
-  color = "#9BC5FF",
+  color = "#4F6DF5",
   className = "",
 }: {
   color?: string;
@@ -160,12 +129,17 @@ export function WaveRibbon({
 }) {
   return (
     <svg
-      aria-hidden="true"
       viewBox="0 0 400 120"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
       preserveAspectRatio="none"
-      className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-45 ${className}`}
     >
-      <path d="M0,70 C110,115 240,15 400,60 L400,120 L0,120 Z" fill={color} />
+      <path
+        d="M0 78C85 32 185 110 280 54C335 22 375 34 400 44V120H0V78Z"
+        fill={color}
+        fillOpacity="0.08"
+      />
     </svg>
   );
 }
