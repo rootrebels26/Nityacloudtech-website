@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, ExternalLink, Menu, X } from "lucide-react";
-
-const AI_INTERVIEW_URL = "https://ai-interview-feature.vercel.app/";
+import { ChevronDown, ChevronUp, Menu, X } from "lucide-react";
 
 const consultingLinks = [
   { label: "Consulting Overview", href: "/consulting" },
@@ -161,24 +159,14 @@ export default function Navbar() {
           >
             Contact
           </Link>
-
-          <a
-            href={AI_INTERVIEW_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-[#1F2937] transition hover:bg-[#EEF2FF] hover:text-[#4361EE]"
-          >
-            AI Interview
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
         </div>
 
         {/* Right Controls */}
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <Link
             href="/contact?type=consulting"
             onClick={() => setOpen(false)}
-            className="hidden whitespace-nowrap rounded-[6px] bg-[#EEF2FF] px-4 py-2 text-sm font-semibold text-[#4361EE] transition hover:bg-[#E0E7FF] sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-[6px] bg-[#EEF2FF] px-3.5 py-2 text-sm font-semibold text-[#4361EE] transition hover:bg-[#E0E7FF] sm:inline-flex"
           >
             Book Consultation
           </Link>
@@ -186,9 +174,17 @@ export default function Navbar() {
           <Link
             href="/login"
             onClick={() => setOpen(false)}
-            className="hidden whitespace-nowrap rounded-[6px] border border-[#202658] px-4 py-2 text-sm font-semibold text-[#202658] transition hover:bg-[#202658] hover:text-white sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-[6px] border border-[#202658] px-3.5 py-2 text-sm font-semibold text-[#202658] transition hover:bg-[#202658] hover:text-white sm:inline-flex"
           >
-            Log-in
+            Sign In
+          </Link>
+
+          <Link
+            href="/signup"
+            onClick={() => setOpen(false)}
+            className="hidden whitespace-nowrap rounded-[6px] bg-[#202658] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#161B42] sm:inline-flex"
+          >
+            Register
           </Link>
 
           <button
@@ -216,18 +212,18 @@ export default function Navbar() {
             </Link>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
-                href="/contact?type=consulting"
-                onClick={() => setOpen(false)}
-                className="y2k-btn-accent justify-center text-xs"
-              >
-                Book Consultation
-              </Link>
-              <Link
                 href="/login"
                 onClick={() => setOpen(false)}
                 className="y2k-btn-secondary justify-center text-xs"
               >
-                Log-in
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                onClick={() => setOpen(false)}
+                className="y2k-btn-primary justify-center text-xs"
+              >
+                Register
               </Link>
             </div>
           </div>
@@ -248,18 +244,6 @@ export default function Navbar() {
                 </Link>
               </li>
             ))}
-            <li>
-              <a
-                href={AI_INTERVIEW_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-                className="flex min-h-[44px] items-center justify-between rounded-lg px-3 text-sm font-medium text-[#1F2937] hover:bg-[#EEF2FF]"
-              >
-                <span>AI Interview Coach</span>
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            </li>
           </ul>
         </div>
       )}

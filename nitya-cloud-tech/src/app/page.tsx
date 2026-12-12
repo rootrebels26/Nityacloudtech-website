@@ -1,5 +1,4 @@
 import AboutOverviewSection from "@/Components/AboutOverviewSection";
-import AiToolsSection from "@/Components/AiToolsSection";
 import AnnouncementBanner, {
   DEFAULT_HOMEPAGE_BANNER,
   type HomepageBannerConfig,
@@ -51,7 +50,6 @@ export default async function Home() {
       <MentorsAndOutcomesSection />
       <TrainingToDeployment />
       <ServicesSection />
-      <AiToolsSection />
       <PlacedStudentsSection />
       <TestimonialsSection />
       <AboutOverviewSection />
