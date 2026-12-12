@@ -462,10 +462,10 @@ useEffect(() => {
   setIsOpen(true);
   setShowHelper(false);
 }}
-        className="fixed bottom-6 right-6 z-[9999] flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#111111] bg-[#7CFF00] text-[#111111] shadow-[4px_4px_0_#111111] transition hover:-translate-y-1 hover:bg-[#6BE800]"
+        className="fixed bottom-4 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-[#202658] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#161B42] sm:bottom-6 sm:right-6 sm:h-14 sm:w-14"
         aria-label="Open chatbot"
       >
-        <Bot size={30} />
+        <Bot size={24} />
       </button>
 
       <AnimatePresence>
@@ -475,7 +475,7 @@ useEffect(() => {
       initial={{ opacity: 0, y: 10, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.9 }}
-      className="fixed bottom-24 right-6 z-[9999] max-w-[220px] rounded-2xl border-2 border-[#111111] bg-white px-4 py-3 text-sm font-bold text-[#111111] shadow-[4px_4px_0_#C9B3FF]"
+      className="fixed bottom-24 right-6 z-30 hidden max-w-[220px] rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-semibold text-[#202658] shadow-lg sm:block"
     >
       {helperText}
     </motion.div>

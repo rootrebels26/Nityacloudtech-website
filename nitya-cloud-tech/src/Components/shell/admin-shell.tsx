@@ -127,6 +127,8 @@ export default function AdminShell({
       homeHref="/admin"
       nav={isAdmin ? ADMIN_NAV : INSTRUCTOR_NAV}
       user={{ email, role }}
+      defaultCollapsed
+      hoverExpand
       onSignOut={signOut}
     >
       {children}

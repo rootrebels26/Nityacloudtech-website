@@ -18,13 +18,8 @@ import {
   Mic,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
 } from "lucide-react";
-import {
-  CanvasSectionHeader,
-  NeonSuperscriptTag,
-  PurpleCollagePill,
-} from "@/Components/y2k/Y2KPrimitives";
+import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 type ResumeTab = "ats" | "rewrite" | "export";
 type InterviewRole = "fabric" | "analytics" | "cloud";
@@ -112,10 +107,6 @@ const INTERVIEW_ROLES: Record<
   },
 };
 
-/**
- * GPU-composited 3D perspective stage using Framer Motion values directly
- * so pointer movement tilts depth layers at 60fps with zero React re-renders.
- */
 function Interactive3DStage({
   children,
   accentColor,
@@ -134,8 +125,8 @@ function Interactive3DStage({
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width - 0.5;
     const py = (event.clientY - rect.top) / rect.height - 0.5;
-    rawX.set(-py * 10);
-    rawY.set(px * 12);
+    rawX.set(-py * 8);
+    rawY.set(px * 10);
   };
 
   const handleMouseLeave = () => {
@@ -147,13 +138,12 @@ function Interactive3DStage({
     <div
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden rounded-2xl border-2 border-[#111111] bg-[#FAF8FF] p-4 sm:p-6"
+      className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 sm:p-5"
       style={{ perspective: "1300px" }}
     >
-      {/* Subtle 3D Grid Floor Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full blur-3xl opacity-55"
+        className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-20 blur-3xl"
         style={{ backgroundColor: accentColor }}
       />
 
@@ -185,67 +175,70 @@ export default function ProductShowcase3D() {
   return (
     <section
       id="career-engine-3d"
-      className="relative border-t-[1.5px] border-[#111111] bg-white px-5 py-16 sm:px-8 lg:py-20"
+      className="border-t border-[#E5E7EB] bg-white px-4 py-14 sm:px-6 lg:py-20"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1200px]">
         {/* Section Intro */}
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <CanvasSectionHeader
             eyebrow="Flagship AI Career Suite"
-            title="two AI engines built to get you shortlisted"
-            tag="(3D studio)"
+            title="Two AI Engines Built To Get You Shortlisted"
             subtitle="From ATS-optimized resumes to adaptive mock technical interviews — inside one secure workspace."
             description="Interact with both live product previews below. Built with server-authoritative quota protection, deterministic parsing, and zero wasted token calls."
           />
 
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/pricing" className="y2k-btn-secondary px-5 py-3 text-xs uppercase tracking-wider">
+          <div className="grid w-full grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:shrink-0 sm:flex-wrap sm:gap-3">
+            <Link
+              href="/pricing"
+              className="y2k-btn-secondary w-full justify-center px-5 py-2.5 text-sm sm:w-auto"
+            >
               Compare Access Plans
             </Link>
-            <Link href="/signup" className="y2k-btn-accent px-5 py-3 text-xs uppercase tracking-wider">
+            <Link
+              href="/signup"
+              className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:w-auto"
+            >
               Create Free Account
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>
 
-        {/* Two Side-by-Side Interactive 3D Product Advertisements */}
-        <div className="mt-12 grid gap-8 lg:grid-cols-2">
+        {/* Two Side-by-Side Interactive Product Previews */}
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {/* PRODUCT 01: AI RESUME BUILDER */}
-          <article className="y2k-card flex flex-col justify-between overflow-hidden p-5 sm:p-7">
+          <article className="y2k-card flex flex-col justify-between overflow-hidden p-5 sm:p-6">
             <div>
-              {/* Card Top Meta */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="font-y2k-mono block text-[10px] font-bold uppercase tracking-widest text-[#6D28D9]">
-                      PRODUCT 01 • RESUME STUDIO
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
+                      Product 01 • Resume Studio
                     </span>
-                    <h3 className="font-jakarta text-xl font-extrabold text-[#111111] sm:text-2xl">
+                    <h3 className="text-xl font-bold text-[#202658]">
                       AI Resume Builder
                     </h3>
                   </div>
                 </div>
-                <NeonSuperscriptTag>ATS + DOCX</NeonSuperscriptTag>
+                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
+                  ATS + DOCX
+                </span>
               </div>
 
-              {/* 3D Interactive Stage */}
-              <Interactive3DStage accentColor="#7CFF00">
-                {/* Floating Top-Right 3D Layer */}
+              <Interactive3DStage accentColor="#4361EE">
                 <div
                   className="mb-3 flex flex-wrap items-center justify-between gap-2"
-                  style={{ transform: "translateZ(36px)" }}
+                  style={{ transform: "translateZ(30px)" }}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#111111] shadow-[2px_2px_0_#111111]">
-                    <Sparkles className="h-3 w-3" />
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB]">
+                    <Sparkles className="h-3.5 w-3.5" />
                     {activeResume.scoreLabel}: {activeResume.scoreValue}
                   </div>
 
-                  {/* Interactive Tab Switcher inside 3D stage */}
-                  <div className="inline-flex rounded-lg border border-[#111111] bg-white p-0.5">
+                  <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E7EB] bg-white p-0.5">
                     {(["ats", "rewrite", "export"] as ResumeTab[]).map((key) => {
                       const active = resumeTab === key;
                       return (
@@ -254,10 +247,10 @@ export default function ProductShowcase3D() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setResumeTab(key)}
-                          className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition ${
+                          className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                             active
-                              ? "bg-[#111111] text-[#7CFF00]"
-                              : "text-[#4A4A5A] hover:text-[#111111]"
+                              ? "bg-[#202658] text-white"
+                              : "text-[#4B5563] hover:text-[#202658]"
                           }`}
                         >
                           {RESUME_TABS[key].label}
@@ -267,43 +260,38 @@ export default function ProductShowcase3D() {
                   </div>
                 </div>
 
-                {/* Mid 3D Document Card */}
                 <div
-                  className="rounded-xl border-2 border-[#111111] bg-white p-4 shadow-[6px_6px_0_#111111]"
-                  style={{ transform: "translateZ(20px)" }}
+                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm"
+                  style={{ transform: "translateZ(18px)" }}
                 >
-                  <p className="font-jakarta text-sm font-extrabold text-[#111111]">
+                  <p className="text-sm font-bold text-[#202658]">
                     {activeResume.headline}
                   </p>
 
-                  {/* Before / After Diff Preview */}
                   <div className="mt-3 grid gap-2.5">
-                    <div className="rounded-lg border border-dashed border-[#111111]/30 bg-[#FAF8FF] p-2.5">
-                      <span className="font-y2k-mono block text-[9px] font-bold uppercase tracking-wider text-[#6B6B7A]">
-                        ORIGINAL DRAFT
+                    <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-700">
+                        Before
                       </span>
-                      <p className="mt-1 text-xs text-[#4A4A5A] line-through">
+                      <p className="mt-0.5 text-xs text-rose-900/80 line-through">
                         {activeResume.before}
                       </p>
                     </div>
-
-                    <div className="rounded-lg border-[1.5px] border-[#111111] bg-[#F3ECFF] p-3 shadow-[3px_3px_0_#7CFF00]">
-                      <span className="font-y2k-mono inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                        <TrendingUp className="h-3 w-3" />
-                        OPTIMIZED OUTPUT
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                        AI Upgraded
                       </span>
-                      <p className="mt-1 text-xs font-semibold leading-relaxed text-[#111111]">
+                      <p className="mt-0.5 text-xs font-medium leading-relaxed text-[#111827]">
                         {activeResume.after}
                       </p>
                     </div>
                   </div>
 
-                  {/* Skill Match Chips */}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {activeResume.chips.map((chip) => (
                       <span
                         key={chip}
-                        className="rounded-md border border-[#111111] bg-[#FAF8FF] px-2 py-0.5 font-y2k-mono text-[10px] font-bold text-[#111111]"
+                        className="rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#202658]"
                       >
                         + {chip}
                       </span>
@@ -311,49 +299,46 @@ export default function ProductShowcase3D() {
                   </div>
                 </div>
 
-                {/* Elevated Front Status Pill */}
                 <div
-                  className="mt-3 flex items-center justify-between rounded-xl border border-[#111111] bg-[#111111] px-3.5 py-2 text-[11px] font-semibold text-white"
-                  style={{ transform: "translateZ(42px)" }}
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#202658] px-3.5 py-2.5 text-xs font-medium text-white"
+                  style={{ transform: "translateZ(36px)" }}
                 >
                   <span className="flex items-center gap-1.5">
-                    <FileCheck2 className="h-3.5 w-3.5 text-[#7CFF00]" />
+                    <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                     Local PDF / DOCX extraction ready
                   </span>
-                  <span className="font-y2k-mono text-[10px] text-[#7CFF00]">
-                    HASH CACHED
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#93C5FD]">
+                    Hash Cached
                   </span>
                 </div>
               </Interactive3DStage>
 
-              {/* Key Capabilities */}
-              <ul className="mt-6 grid gap-2 text-xs text-[#4A4A5A] sm:grid-cols-2">
+              <ul className="mt-5 grid gap-2 text-xs text-[#374151] sm:grid-cols-2">
                 {[
                   "PDF & DOCX local parsing first",
                   "ATS gap & missing-skill breakdown",
                   "Bullet improvement aligned to JD",
                   "Preview-accurate PDF & DOCX export",
                 ].map((point) => (
-                  <li key={point} className="flex items-center gap-2 font-medium text-[#111111]">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6D28D9]" />
+                  <li key={point} className="flex items-center gap-2 font-medium">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4361EE]" />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* CTAs */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#111111]/15 pt-5">
+            <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center sm:gap-3">
               <Link
                 href="/dashboard/ai-resume-builder"
-                className="y2k-btn-accent flex-1 justify-center px-5 py-3 text-xs uppercase tracking-wider"
+                className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:flex-1"
               >
                 Open Resume Builder
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/login?next=%2Fdashboard%2Fai-resume-builder"
-                className="y2k-btn-secondary px-4 py-3 text-xs uppercase tracking-wider"
+                className="y2k-btn-secondary w-full justify-center px-4 py-2.5 text-sm sm:w-auto"
               >
                 Student Sign In
               </Link>
@@ -361,39 +346,38 @@ export default function ProductShowcase3D() {
           </article>
 
           {/* PRODUCT 02: AI INTERVIEW COACH */}
-          <article className="y2k-card-lavender flex flex-col justify-between overflow-hidden p-5 sm:p-7">
+          <article className="y2k-card flex flex-col justify-between overflow-hidden p-5 sm:p-6">
             <div>
-              {/* Card Top Meta */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#111111] text-[#7CFF00]">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
                     <Mic className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="font-y2k-mono block text-[10px] font-bold uppercase tracking-widest text-[#6D28D9]">
-                      PRODUCT 02 • VOICE &amp; TEXT COACH
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
+                      Product 02 • Interview Studio
                     </span>
-                    <h3 className="font-jakarta text-xl font-extrabold text-[#111111] sm:text-2xl">
+                    <h3 className="text-xl font-bold text-[#202658]">
                       AI Interview Coach
                     </h3>
                   </div>
                 </div>
-                <PurpleCollagePill>MINUTE METERED</PurpleCollagePill>
+                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
+                  Minute Metered
+                </span>
               </div>
 
-              {/* 3D Interactive Stage */}
-              <Interactive3DStage accentColor="#9B6BFF">
-                {/* Role Switcher Layer */}
+              <Interactive3DStage accentColor="#4F6DF5">
                 <div
                   className="mb-3 flex flex-wrap items-center justify-between gap-2"
-                  style={{ transform: "translateZ(36px)" }}
+                  style={{ transform: "translateZ(30px)" }}
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#111111] bg-[#111111] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#7CFF00]">
-                    <Clock className="h-3 w-3" />
-                    ACTIVE TIME ONLY
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB]">
+                    <Clock className="h-3.5 w-3.5" />
+                    Active Time Only
                   </div>
 
-                  <div className="inline-flex rounded-lg border border-[#111111] bg-white p-0.5">
+                  <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E7EB] bg-white p-0.5">
                     {(["fabric", "analytics", "cloud"] as InterviewRole[]).map((key) => {
                       const active = interviewRole === key;
                       return (
@@ -402,10 +386,10 @@ export default function ProductShowcase3D() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setInterviewRole(key)}
-                          className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider transition ${
+                          className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                             active
-                              ? "border border-[#111111] bg-[#7CFF00] text-[#111111]"
-                              : "text-[#4A4A5A] hover:text-[#111111]"
+                              ? "bg-[#202658] text-white"
+                              : "text-[#4B5563] hover:text-[#202658]"
                           }`}
                         >
                           {INTERVIEW_ROLES[key].label}
@@ -415,63 +399,62 @@ export default function ProductShowcase3D() {
                   </div>
                 </div>
 
-                {/* Mid 3D Interview Session Card */}
                 <div
-                  className="rounded-xl border-2 border-[#111111] bg-white p-4 shadow-[6px_6px_0_#9B6BFF]"
-                  style={{ transform: "translateZ(20px)" }}
+                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm"
+                  style={{ transform: "translateZ(18px)" }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-y2k-mono rounded border border-[#111111] bg-[#F3ECFF] px-2 py-0.5 text-[10px] font-bold text-[#6D28D9]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-md bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B5BDB]">
                       {activeInterview.badge}
                     </span>
-                    <span className="font-y2k-mono text-[10px] font-bold text-[#4A4A5A]">
-                      BANK + ADAPTIVE FOLLOW-UP
+                    <span className="text-[11px] font-medium text-[#64748B]">
+                      Bank + Adaptive Follow-up
                     </span>
                   </div>
 
-                  <div className="mt-3 rounded-lg border-[1.5px] border-[#111111] bg-[#FAF8FF] p-3">
-                    <span className="font-y2k-mono block text-[9px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                      INTERVIEWER PROMPT
+                  <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-3">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
+                      Interviewer Prompt
                     </span>
-                    <p className="font-jakarta mt-1 text-xs font-bold leading-relaxed text-[#111111] sm:text-sm">
+                    <p className="mt-1 text-xs font-semibold leading-relaxed text-[#202658] sm:text-sm">
                       “{activeInterview.question}”
                     </p>
                   </div>
 
-                  {/* Rubric Focus Pills */}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {activeInterview.focus.map((item) => (
                       <span
                         key={item}
-                        className="rounded-md border border-[#111111] bg-[#7CFF00]/35 px-2 py-0.5 font-y2k-mono text-[10px] font-bold text-[#111111]"
+                        className="rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#202658]"
                       >
                         ✓ {item}
                       </span>
                     ))}
                   </div>
 
-                  {/* Floating Rubric Insight Box */}
-                  <div className="mt-3 rounded-lg border border-[#111111]/25 bg-[#F3ECFF]/70 p-2.5 text-[11px] leading-relaxed text-[#111111]">
-                    <span className="font-bold text-[#6D28D9]">Coach Evaluation: </span>
+                  <div className="mt-3 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF]/60 p-2.5 text-xs leading-relaxed text-[#374151]">
+                    <span className="font-semibold text-[#202658]">
+                      Coach Evaluation:{" "}
+                    </span>
                     {activeInterview.rubricNote}
                   </div>
                 </div>
 
-                {/* Elevated Bottom Status Bar */}
                 <div
-                  className="mt-3 flex items-center justify-between rounded-xl border border-[#111111] bg-[#7CFF00] px-3.5 py-2 text-[11px] font-bold text-[#111111]"
-                  style={{ transform: "translateZ(42px)" }}
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#202658] px-3.5 py-2.5 text-xs font-medium text-white"
+                  style={{ transform: "translateZ(36px)" }}
                 >
                   <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
                     No idle billing • Compact rolling context
                   </span>
-                  <span className="font-y2k-mono text-[10px]">FINAL REPORT</span>
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#93C5FD]">
+                    Final Report
+                  </span>
                 </div>
               </Interactive3DStage>
 
-              {/* Key Capabilities */}
-              <ul className="mt-6 grid gap-2 text-xs text-[#111111] sm:grid-cols-2">
+              <ul className="mt-5 grid gap-2 text-xs text-[#374151] sm:grid-cols-2">
                 {[
                   "Role & seniority question bank",
                   "Adaptive per-turn evaluation",
@@ -479,25 +462,24 @@ export default function ProductShowcase3D() {
                   "Structured end-of-session report",
                 ].map((point) => (
                   <li key={point} className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#6D28D9]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4361EE]" />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* CTAs */}
-            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#111111]/15 pt-5">
+            <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center sm:gap-3">
               <Link
                 href="/dashboard/interview"
-                className="y2k-btn-primary flex-1 justify-center px-5 py-3 text-xs uppercase tracking-wider"
+                className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:flex-1"
               >
                 Launch Interview Coach
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/login?next=%2Fdashboard%2Finterview"
-                className="y2k-btn-secondary px-4 py-3 text-xs uppercase tracking-wider"
+                className="y2k-btn-secondary w-full justify-center px-4 py-2.5 text-sm sm:w-auto"
               >
                 Student Sign In
               </Link>
@@ -505,32 +487,33 @@ export default function ProductShowcase3D() {
           </article>
         </div>
 
-        {/* Full-Width Career Loop Strip */}
-        <div className="mt-8 grid items-center gap-4 rounded-2xl border-2 border-[#111111] bg-[#111111] p-5 text-white shadow-[6px_6px_0_#C9B3FF] md:grid-cols-[1.2fr_auto] md:p-6">
+        {/* Bottom Account Strip */}
+        <div className="mt-8 grid items-center gap-5 rounded-2xl bg-gradient-to-br from-[#0B102E] via-[#172259] to-[#243B94] p-6 text-white shadow-lg md:grid-cols-[1.2fr_auto] md:p-7">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#111111] bg-[#7CFF00] text-[#111111]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#93C5FD]">
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-y2k-mono text-[11px] font-bold uppercase tracking-widest text-[#7CFF00]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                 Integrated Into Your Nitya CloudTech Account
               </p>
-              <p className="font-jakarta mt-1 text-base font-bold text-white sm:text-lg">
-                Students unlock both AI tools inside their dashboard via cohort access, trials, or plans.
+              <p className="mt-1 text-base font-bold text-white sm:text-lg">
+                Students unlock both AI tools inside their dashboard via cohort
+                access, trials, or plans.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <Link
               href="/pricing"
-              className="y2k-btn-accent px-5 py-2.5 text-xs uppercase tracking-wider"
+              className="inline-flex h-[44px] w-full items-center justify-center rounded-full bg-white px-5 text-xs font-semibold uppercase tracking-wider text-[#202658] shadow-sm transition hover:bg-[#EEF2FF] sm:w-auto"
             >
               View Plans &amp; Trials
             </Link>
             <Link
               href="/programs"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/30 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
+              className="inline-flex h-[44px] w-full items-center justify-center rounded-full border border-white/30 px-5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-white/10 sm:w-auto"
             >
               Explore Programs
             </Link>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
+import SkeletonImage from "@/Components/SkeletonImage";
 import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const services = [
@@ -130,14 +131,15 @@ export default function ServicesSection() {
             </div>
 
             <div className="mt-4 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFC]">
-              <img
+              <SkeletonImage
                 src={activeService.image}
                 alt={activeService.title}
+                wrapperClassName="relative h-64 w-full sm:h-72"
                 className="h-64 w-full object-cover sm:h-72"
               />
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h4 className="text-lg font-bold text-[#202658]">
                   {activeService.title}
@@ -148,7 +150,7 @@ export default function ServicesSection() {
               </div>
               <Link
                 href={activeService.href}
-                className="y2k-btn-primary shrink-0 px-4 py-2 text-xs"
+                className="y2k-btn-primary w-full shrink-0 justify-center px-4 py-2 text-xs sm:w-auto"
               >
                 Explore
                 <ArrowRight className="h-3.5 w-3.5" />

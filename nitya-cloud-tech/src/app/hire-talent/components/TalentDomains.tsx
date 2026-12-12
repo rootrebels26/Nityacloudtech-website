@@ -1,77 +1,67 @@
 "use client";
 
 import Container from "./common/Container";
-import {
-  CanvasSectionHeader,
-  NeonSuperscriptTag,
-  WaveRibbon,
-} from "@/Components/y2k/Y2KPrimitives";
+import { TechLogo } from "@/Components/TechLogos";
+import { CanvasSectionHeader, WaveRibbon } from "@/Components/y2k/Y2KPrimitives";
 
 const domains = [
   {
-    title: "Microsoft Fabric and Data Engineering",
+    title: "Microsoft Fabric & Data Engineering",
     description:
       "Lakehouses, pipelines, orchestration, and engineering workflows aligned with enterprise delivery.",
-    tag: "Core lane",
-    wave: "#99F6E4",
-    badgeText: "FABRIC",
-    badgeColor: "#0d9488",
+    tag: "Core Lane",
+    wave: "#0D9488",
+    logoKey: "fabric",
   },
   {
-    title: "Power BI and Business Analytics",
+    title: "Power BI & Business Analytics",
     description:
-      "Dashboards, reporting layers, and insight delivery for business-facing analytics environments.",
+      "Dashboards, semantic models, and insight delivery for business-facing analytics environments.",
     tag: "Reporting",
-    wave: "#FDE68A",
-    badgeText: "POWER BI",
-    badgeColor: "#d97706",
+    wave: "#D97706",
+    logoKey: "power-bi",
   },
   {
-    title: "AI, ML, and Python Workflows",
+    title: "AI, ML & Python Workflows",
     description:
       "Applied AI capability with Python-first implementation foundations and modern experimentation habits.",
-    tag: "AI stack",
-    wave: "#DDD6FE",
-    badgeText: "AI / ML",
-    badgeColor: "#7c3aed",
+    tag: "AI Stack",
+    wave: "#4F6DF5",
+    logoKey: "python-ai",
   },
   {
-    title: "SQL and Warehousing",
+    title: "SQL & Cloud Warehousing",
     description:
-      "Structured querying, modeling, and warehouse-oriented data preparation across modern stacks.",
-    tag: "Data base",
-    wave: "#BAE6FD",
-    badgeText: "SQL",
-    badgeColor: "#0284c7",
+      "Structured querying, dimensional modeling, and warehouse-oriented data preparation across modern stacks.",
+    tag: "Database",
+    wave: "#0284C7",
+    logoKey: "sql",
   },
   {
-    title: "PySpark and Distributed Processing",
+    title: "PySpark & Distributed Processing",
     description:
       "Big data transformations and scalable compute workflows for larger analytics environments.",
     tag: "Scale",
-    wave: "#FECACA",
-    badgeText: "SPARK",
-    badgeColor: "#dc2626",
+    wave: "#EA580C",
+    logoKey: "spark",
   },
   {
     title: "Cloud Data & Automation",
     description:
       "Azure and AWS data platforms, CI/CD pipelines, and automated reporting systems.",
     tag: "Cloud",
-    wave: "#BAE6FD",
-    badgeText: "CLOUD",
-    badgeColor: "#2563eb",
+    wave: "#2563EB",
+    logoKey: "azure",
   },
 ];
 
 export default function TalentDomains() {
   return (
-    <section className="border-t-2 border-[#111111]/15 py-16 lg:py-20">
+    <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] py-16 lg:py-20">
       <Container>
         <CanvasSectionHeader
           eyebrow="Talent Domains"
-          title="evaluated across modern data & cloud stacks"
-          tag="(ready)"
+          title="Evaluated Across Modern Data & Cloud Stacks"
           subtitle="Candidates trained on production-aligned architectures and real datasets."
         />
 
@@ -79,28 +69,28 @@ export default function TalentDomains() {
           {domains.map((dom) => (
             <div
               key={dom.title}
-              className="y2k-card-lavender group relative overflow-hidden rounded-2xl p-5"
+              className="y2k-card group relative overflow-hidden p-6"
             >
-              <WaveRibbon color={dom.wave} />
+              <WaveRibbon color={dom.wave} className="absolute inset-x-0 bottom-0 h-20 w-full" />
               <div className="relative z-10 pr-14 sm:pr-16">
                 <div className="flex items-center gap-2">
-                  <NeonSuperscriptTag>READY</NeonSuperscriptTag>
-                  <span className="font-y2k-mono text-[11px] font-semibold uppercase text-[#475569]">
+                  <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB]">
+                    Ready
+                  </span>
+                  <span className="text-xs font-medium text-[#64748B]">
                     {dom.tag}
                   </span>
                 </div>
-                <h3 className="mt-3 text-base font-bold text-[#111111]">
+                <h3 className="mt-3 text-base font-bold text-[#202658]">
                   {dom.title}
                 </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#334155]">
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
                   {dom.description}
                 </p>
               </div>
-              <div
-                style={{ backgroundColor: dom.badgeColor }}
-                className="font-y2k-mono pointer-events-none absolute bottom-2.5 right-2.5 z-10 flex h-9 w-12 items-center justify-center rounded-xl border border-[#111111] text-[9px] font-bold text-white opacity-40 shadow-[2px_2px_0_#111111] transition-transform group-hover:scale-110 sm:h-12 sm:w-14 sm:text-[10px] sm:opacity-95"
-              >
-                {dom.badgeText}
+
+              <div className="pointer-events-none absolute bottom-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 p-1.5 opacity-45 shadow-sm ring-1 ring-[#E5E7EB] transition-transform group-hover:scale-110 sm:h-14 sm:w-14 sm:p-2 sm:opacity-95">
+                <TechLogo nameOrSlug={dom.logoKey} className="h-full w-full" />
               </div>
             </div>
           ))}

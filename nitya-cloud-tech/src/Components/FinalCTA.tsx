@@ -38,17 +38,17 @@ export default function FinalCTA() {
             discuss cloud data consulting and pre-trained hiring for your team.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3.5">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
             <Link
               href="/contact?type=consulting"
-              className="inline-flex h-[48px] items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#202658] shadow-md transition hover:bg-[#EEF2FF]"
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#202658] shadow-md transition hover:bg-[#EEF2FF] sm:w-auto"
             >
               <MessageSquare className="h-4 w-4" />
               Get Instant Callback
             </Link>
             <Link
               href="/programs/live"
-              className="inline-flex h-[48px] items-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:bg-white/10"
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:bg-white/10 sm:w-auto"
             >
               Explore Live Programs
               <ArrowRight className="h-4 w-4" />

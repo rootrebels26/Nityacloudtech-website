@@ -88,6 +88,8 @@ export default function LearnerShell({
       homeHref="/dashboard"
       nav={isStaff ? INSTRUCTOR_NAV : NAV}
       user={{ email, role }}
+      defaultCollapsed
+      hoverExpand
       onSignOut={signOut}
       signOutLabel="Sign out"
     >

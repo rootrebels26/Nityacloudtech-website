@@ -1,20 +1,10 @@
 "use client";
 
-import {
-  ArrowRight,
-  BookOpen,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  ShieldCheck,
-  Sparkles,
-  UserCheck,
-} from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ShieldCheck, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-
-import { Alert, Field, Input } from "@/Components/ui";
+import SkeletonImage from "@/Components/SkeletonImage";
 
 function UnifiedLoginForm() {
   const router = useRouter();
@@ -76,168 +66,157 @@ function UnifiedLoginForm() {
   };
 
   return (
-    <main className="relative min-h-screen bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
-      <div className="mx-auto grid min-h-screen max-w-6xl items-stretch gap-6 px-4 py-10 lg:grid-cols-[0.95fr_1.05fr] lg:px-8">
-        {/* Left brand & portal overview panel */}
-        <aside className="hidden flex-col justify-between rounded-2xl border-2 border-[#111111] bg-[#F3ECFF] p-10 text-[#111111] shadow-[6px_6px_0_#111111] lg:flex">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border-[1.5px] border-[#111111] bg-[#7CFF00] text-xs font-extrabold tracking-wider text-[#111111]">
-              NC
-            </span>
-            <span className="font-jakarta text-sm font-bold text-[#111111]">Nitya CloudTech</span>
-          </Link>
-
-          <div>
-            <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#111111]">
-              Unified Portal Access
-            </p>
-            <h1 className="font-jakarta mt-4 text-3xl font-extrabold leading-tight tracking-tight text-[#111111]">
-              One sign-in for students, teachers &amp; admins.
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#4A4A5A]">
-              Enter your registered credentials once. Your workspace is automatically verified and
-              routed by the server.
-            </p>
-
-            <div className="mt-8 space-y-3">
-              <div className="rounded-xl border-[1.5px] border-[#111111] bg-white p-3.5 shadow-[3px_3px_0_#111111]">
-                <p className="flex items-center gap-2 text-xs font-bold text-[#111111]">
-                  <GraduationCap size={15} className="text-[#6D28D9]" /> Student Portal
-                </p>
-                <p className="mt-1 text-xs text-[#4A4A5A]">
-                  Enrolled courses, Drive resources, batch chat &amp; dedicated career workspace.
-                </p>
-              </div>
-              <div className="rounded-xl border-[1.5px] border-[#111111] bg-white p-3.5 shadow-[3px_3px_0_#111111]">
-                <p className="flex items-center gap-2 text-xs font-bold text-[#111111]">
-                  <BookOpen size={15} className="text-[#166534]" /> Teacher / Instructor Console
-                </p>
-                <p className="mt-1 text-xs text-[#4A4A5A]">
-                  Assigned batches, live class links, attendance, assignments &amp; student chat.
-                </p>
-              </div>
-              <div className="rounded-xl border-[1.5px] border-[#111111] bg-white p-3.5 shadow-[3px_3px_0_#111111]">
-                <p className="flex items-center gap-2 text-xs font-bold text-[#111111]">
-                  <Sparkles size={15} className="text-[#6D28D9]" /> Admin ERP Control Center
-                </p>
-                <p className="mt-1 text-xs text-[#4A4A5A]">
-                  Revenue analytics, courses, pricing, coupons, entitlements &amp; batch oversight.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <p className="flex items-start gap-2 rounded-xl border border-[#111111]/20 bg-white/80 p-3 text-[11px] leading-5 text-[#4A4A5A]">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#6D28D9]" />
-            Role routing and permissions are enforced server-side on every API request — never
-            from browser state.
-          </p>
-        </aside>
-
-        {/* Right clean high-contrast sign in form */}
-        <section className="flex items-center justify-center">
-          <div className="w-full max-w-md rounded-2xl border-2 border-[#111111] bg-white p-6 shadow-[6px_6px_0_#C9B3FF] sm:p-8">
-            <div className="mb-6 flex items-center justify-between lg:hidden">
-              <Link href="/" className="flex items-center gap-2 font-jakarta text-sm font-bold text-[#111111]">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border-[1.5px] border-[#111111] bg-[#7CFF00] text-xs font-extrabold text-[#111111]">
-                  NC
-                </span>
+    <main
+      className="relative min-h-screen overflow-hidden px-4 py-8 sm:px-8 lg:px-14"
+      style={{
+        background:
+          "radial-gradient(circle at 12% 15%, #f4f8e8 0%, transparent 40%), radial-gradient(circle at 52% 20%, #d9d8f8 0%, transparent 45%), radial-gradient(circle at 88% 85%, #7bd19b 0%, transparent 45%), linear-gradient(135deg, #dff1eb 0%, #8ac1c7 48%, #5da88a 100%)",
+      }}
+    >
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1160px] flex-col justify-between">
+        {/* Top-left brand lockup */}
+        <header className="flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-3">
+            <img
+              src="/images/nityacloudtech.webp"
+              alt="Nitya CloudTech"
+              className="h-10 w-10 rounded-xl bg-white/80 p-1 object-contain shadow-sm"
+            />
+            <div>
+              <span className="block text-xl font-bold tracking-tight text-[#111827]">
                 Nitya CloudTech
-              </Link>
+              </span>
+              <span className="block text-xs font-medium text-[#374151]">
+                Unified Student, Teacher &amp; Admin Portal
+              </span>
             </div>
+          </Link>
+        </header>
 
-            <h2 className="font-jakarta text-2xl font-extrabold tracking-tight text-[#111111]">
-              Sign in to Nitya CloudTech
-            </h2>
-            <p className="mt-1 text-sm text-[#4A4A5A]">
-              Sign in with your account credentials — your portal is selected automatically.
-            </p>
-
-            {error ? (
-              <div className="mt-5">
-                <Alert tone="danger" title="Sign in failed">
-                  {error}
-                </Alert>
-              </div>
-            ) : null}
-
-            <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
-              <Field id="login-email" label="Email address" required>
-                <Input
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
-              </Field>
-
-              <Field id="login-password" label="Password" required>
-                <div className="relative">
-                  <Input
-                    id="login-password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="pr-10"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ui-text-subtle)] hover:text-[var(--ui-text)]"
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-              </Field>
-
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1 text-[#4A4A5A]">
-                  <UserCheck size={13} /> Role auto-detected
-                </span>
-                <Link
-                  href="/forgot-password"
-                  className="font-semibold text-[#6D28D9] hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="y2k-btn-accent flex w-full items-center justify-center gap-2 py-3 text-sm disabled:opacity-60"
-              >
-                {loading ? "Verifying credentials…" : "Sign in"}
-                {!loading ? <ArrowRight size={15} /> : null}
-              </button>
-            </form>
-
-            <div className="mt-5 rounded-xl border border-[#111111]/20 bg-[#FAF8FF] px-3 py-2.5 text-xs text-[#4A4A5A]">
-              Automatically opens Student Dashboard, Teacher Console, or Admin ERP based on your verified role.
-            </div>
-
-            <div className="mt-6 border-t border-[#111111]/15 pt-4 text-center text-xs text-[#4A4A5A]">
-              New student?{" "}
-              <Link href="/signup" className="font-bold text-[#6D28D9] hover:underline">
-                Create a free student account
-              </Link>{" "}
-              or{" "}
-              <Link href="/pricing" className="font-bold text-[#6D28D9] hover:underline">
-                view plans
-              </Link>
-              .
-            </div>
+        {/* Main 2-column split matching reference */}
+        <div className="my-auto grid items-center gap-10 py-8 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Left: 3D Desk Character Illustration */}
+          <div className="hidden items-center justify-center lg:flex">
+            <SkeletonImage
+              src="/images/login-desk-character.jpg"
+              alt="Developer working at desk"
+              wrapperClassName="relative flex max-h-[500px] min-h-[380px] w-full items-center justify-center overflow-hidden rounded-2xl"
+              className="max-h-[500px] w-auto max-w-full select-none object-contain mix-blend-multiply"
+            />
           </div>
-        </section>
+
+          {/* Right: Frosted Glass Sign-In Card */}
+          <section className="mx-auto w-full max-w-[460px]">
+            <div className="rounded-3xl border border-white/35 bg-[#2d6e5e]/55 p-7 text-white shadow-[0_24px_60px_rgba(15,40,35,0.22)] backdrop-blur-xl sm:p-10">
+              <h1 className="text-3xl font-bold tracking-tight text-white">
+                Sign in to Account
+              </h1>
+              <p className="mt-1.5 text-sm text-white/85">
+                Access your Student, Teacher, or Admin workspace automatically.
+              </p>
+
+              {error ? (
+                <div
+                  role="alert"
+                  className="mt-5 rounded-xl border border-red-200/50 bg-red-950/60 px-4 py-3 text-xs text-red-100"
+                >
+                  <p className="font-semibold">Sign in failed</p>
+                  <p className="mt-0.5 text-red-200">{error}</p>
+                </div>
+              ) : null}
+
+              <form onSubmit={submit} className="mt-7 space-y-6" noValidate>
+                <div>
+                  <label
+                    htmlFor="login-email"
+                    className="block text-xs font-semibold text-white/90"
+                  >
+                    Email Address
+                  </label>
+                  <input
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    className="frosted-input mt-1 w-full border-b border-white/55 bg-transparent py-2.5 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-semibold text-white/90"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      required
+                      className="frosted-input mt-1 w-full border-b border-white/55 bg-transparent py-2.5 pr-9 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-white/80 transition hover:text-white"
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-white/85">
+                  <span className="inline-flex items-center gap-1.5">
+                    <UserCheck size={14} /> Role auto-detected
+                  </span>
+                  <Link
+                    href="/forgot-password"
+                    className="font-semibold text-white underline-offset-4 hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#76D275] py-3 text-sm font-bold text-[#0f291e] shadow-md transition hover:bg-[#67c466] disabled:opacity-60"
+                >
+                  {loading ? "Verifying credentials…" : "Sign In"}
+                  {!loading ? <ArrowRight size={16} /> : null}
+                </button>
+              </form>
+
+              <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-white/80">
+                <ShieldCheck size={13} className="shrink-0" />
+                Server-verified role routing for Student, Teacher &amp; Admin
+              </p>
+
+              <div className="mt-5 border-t border-white/20 pt-4 text-center text-xs text-white/90">
+                New student?{" "}
+                <Link href="/signup" className="font-bold text-white underline underline-offset-4">
+                  Create a free account
+                </Link>{" "}
+                or{" "}
+                <Link href="/pricing" className="font-bold text-white underline underline-offset-4">
+                  view plans
+                </Link>
+                .
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );
@@ -245,7 +224,7 @@ function UnifiedLoginForm() {
 
 export default function UnifiedLoginPage() {
   return (
-    <Suspense fallback={<main className="product-scope min-h-screen bg-[var(--ui-bg)]" aria-busy="true" />}>
+    <Suspense fallback={<main className="min-h-screen bg-[#dff1eb]" aria-busy="true" />}>
       <UnifiedLoginForm />
     </Suspense>
   );

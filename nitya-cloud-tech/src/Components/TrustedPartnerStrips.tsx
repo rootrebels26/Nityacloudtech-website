@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, GraduationCap } from "lucide-react";
+import SkeletonImage from "@/Components/SkeletonImage";
 import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const academicLogos = [
@@ -49,9 +50,10 @@ export default function TrustedPartnersStrip() {
                   key={logo.src}
                   className="flex h-20 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 transition hover:border-[#CBD5E1] hover:bg-white"
                 >
-                  <img
+                  <SkeletonImage
                     src={logo.src}
                     alt={logo.name}
+                    wrapperClassName="relative flex h-12 w-full items-center justify-center overflow-hidden"
                     className="max-h-12 w-auto object-contain"
                   />
                 </div>
@@ -80,9 +82,10 @@ export default function TrustedPartnersStrip() {
                   key={logo.src}
                   className="flex h-20 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-3 transition hover:border-[#CBD5E1] hover:bg-white"
                 >
-                  <img
+                  <SkeletonImage
                     src={logo.src}
                     alt={logo.name}
+                    wrapperClassName="relative flex h-12 w-full items-center justify-center overflow-hidden"
                     className="max-h-12 w-auto object-contain"
                   />
                 </div>

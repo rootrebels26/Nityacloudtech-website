@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 
 export function TextSelectionHighlight({
   children,
@@ -95,26 +96,57 @@ export function CanvasSectionHeader({
   align?: "left" | "center";
 }) {
   const isCenter = align === "center";
+  const words = title.split(" ");
+
   return (
     <div className={isCenter ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4F6DF5]">
+      <motion.p
+        initial={{ opacity: 0, y: 8 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.35 }}
+        className="text-xs font-semibold uppercase tracking-[0.12em] text-[#4F6DF5]"
+      >
         {eyebrow}
-      </p>
+      </motion.p>
 
       <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-[#202658] sm:text-4xl">
-        {title}
+        {words.map((word, idx) => (
+          <motion.span
+            key={`${word}-${idx}`}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.35, delay: idx * 0.04 }}
+            className="mr-[0.26em] inline-block"
+          >
+            {word}
+          </motion.span>
+        ))}
       </h2>
 
       {subtitle && (
-        <p className="mt-2.5 text-base font-medium text-[#4B5563] sm:text-lg">
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.14 }}
+          className="mt-2.5 text-base font-medium text-[#4B5563] sm:text-lg"
+        >
           {subtitle}
-        </p>
+        </motion.p>
       )}
 
       {description && (
-        <p className="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
+        <motion.p
+          initial={{ opacity: 0, y: 8 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base"
+        >
           {description}
-        </p>
+        </motion.p>
       )}
     </div>
   );

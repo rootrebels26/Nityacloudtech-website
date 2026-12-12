@@ -19,6 +19,8 @@ export default function AppShell({
   notifications = [],
   onSignOut,
   signOutLabel,
+  defaultCollapsed = false,
+  hoverExpand = false,
   children,
 }: {
   productName: string;
@@ -29,30 +31,40 @@ export default function AppShell({
   notifications?: ShellNotification[];
   onSignOut: () => void;
   signOutLabel?: string;
+  defaultCollapsed?: boolean;
+  hoverExpand?: boolean;
   children: React.ReactNode;
 }) {
-  const [collapsed, setCollapsed] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(defaultCollapsed);
+  const [hovered, setHovered] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   React.useEffect(() => {
-    if (window.localStorage.getItem("nct:sidebar-collapsed") === "1") setCollapsed(true);
-  }, []);
+    const saved = window.localStorage.getItem("nct:sidebar-collapsed");
+    if (saved === "1") setCollapsed(true);
+    else if (saved === "0" && !hoverExpand) setCollapsed(false);
+  }, [hoverExpand]);
 
   const toggle = () => {
+    setHovered(false);
     setCollapsed((current) => {
       window.localStorage.setItem("nct:sidebar-collapsed", current ? "0" : "1");
       return !current;
     });
   };
 
+  const effectiveCollapsed = collapsed && !(hoverExpand && hovered);
+
   return (
     <ToastProvider>
       <div className="product-scope">
         <div className="flex min-h-screen">
           <aside
+            onMouseEnter={() => hoverExpand && setHovered(true)}
+            onMouseLeave={() => hoverExpand && setHovered(false)}
             className={cn(
-              "sticky top-0 hidden h-screen shrink-0 border-r border-[var(--ui-border)] bg-[var(--ui-surface)] transition-[width] duration-200 lg:block",
-              collapsed ? "w-[68px]" : "w-[248px]",
+              "sticky top-0 hidden h-screen shrink-0 overflow-hidden border-r border-[var(--ui-border)] bg-[var(--ui-surface)] transition-[width] duration-300 ease-out lg:block",
+              effectiveCollapsed ? "w-[68px]" : "w-[248px]",
             )}
           >
             <Sidebar
@@ -60,7 +72,7 @@ export default function AppShell({
               productTagline={productTagline}
               homeHref={homeHref}
               nav={nav}
-              collapsed={collapsed}
+              collapsed={effectiveCollapsed}
               onToggleCollapse={toggle}
               onSignOut={onSignOut}
               signOutLabel={signOutLabel}

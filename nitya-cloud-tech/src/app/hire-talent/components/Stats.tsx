@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-
 import {
   BarChart3,
   BrainCircuit,
@@ -44,81 +43,68 @@ const stats = [
 ];
 
 const highlights = [
-  "Presented as proof points, not decorative counters",
-  "Clear enough for consultancy buyers to scan quickly",
+  "Evaluated on real lakehouse & analytics deliverables",
+  "Clear enough for engineering & hiring leads to scan quickly",
 ];
 
 export default function Stats() {
   return (
-    <section className="bg-white py-20 lg:py-24">
+    <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] py-16 lg:py-20">
       <Container>
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ amount: 0.18 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="overflow-hidden rounded-2xl border-2 border-[#111111] shadow-[6px_6px_0_#C9B3FF]"
+          viewport={{ once: true }}
+          transition={{ duration: 0.45 }}
+          className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-sm"
         >
           <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-            <div className="border-b-2 border-[#111111] bg-[#F3ECFF] p-8 text-[#111111] lg:border-b-0 lg:border-r-2 md:p-10 lg:p-12">
-              <span className="font-y2k-mono inline-flex rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#111111]">
+            <div className="bg-gradient-to-br from-[#1A2156] to-[#283583] p-8 text-white md:p-10 lg:p-12">
+              <span className="inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                 Proof Points
               </span>
 
-              <h2 className="font-jakarta mt-6 max-w-md text-3xl font-extrabold tracking-tight text-[#111111] md:text-4xl">
-                The numbers and signals that support hiring confidence.
+              <h2 className="mt-5 max-w-md text-3xl font-bold tracking-tight text-white md:text-4xl">
+                Signals That Support Hiring Confidence
               </h2>
 
-              <p className="mt-5 max-w-md text-base leading-8 text-[#4A4A5A]">
-                Instead of generic statistics, this section frames the strongest
-                signals hiring teams want to see before they move deeper into a
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200 sm:text-base">
+                Instead of generic statistics, this frames the strongest
+                capability signals hiring teams want to verify before starting a
                 shortlist conversation.
               </p>
 
-              <div className="mt-8 space-y-3">
+              <div className="mt-7 space-y-3">
                 {highlights.map((item) => (
-                  <div key={item} className="flex items-start gap-3">
-                    <CheckCircle2 size={18} className="mt-0.5 text-[#6D28D9]" />
-                    <p className="text-sm font-medium leading-7 text-[#111111]">{item}</p>
+                  <div key={item} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#8AB8FE]" />
+                    <p className="text-sm text-slate-100">{item}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="grid gap-px bg-slate-200 md:grid-cols-2">
-              {stats.map((stat, index) => {
+            <div className="grid gap-4 p-6 sm:grid-cols-2 md:p-8 lg:p-10">
+              {stats.map((stat) => {
                 const Icon = stat.icon;
-
                 return (
-                  <motion.div
+                  <div
                     key={stat.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ amount: 0.2 }}
-                    transition={{
-                      duration: 0.55,
-                      delay: index * 0.05,
-                    }}
-                    whileHover={{
-                      y: -3,
-                      transition: { duration: 0.2, ease: "easeOut" },
-                    }}
-                    className="bg-white p-6 md:p-7"
+                    className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-5"
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
-                      <Icon size={20} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
+                      <Icon size={18} />
                     </div>
-
-                    <p className="mt-6 text-2xl font-semibold tracking-tight text-slate-950">
+                    <p className="mt-4 text-2xl font-bold text-[#202658]">
                       {stat.value}
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4361EE]">
                       {stat.label}
                     </p>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
+                    <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">
                       {stat.description}
                     </p>
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>

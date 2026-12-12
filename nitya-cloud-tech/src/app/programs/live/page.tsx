@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { programs } from "../live/data/programData";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles, BookOpen, Clock } from "lucide-react";
+import { ArrowRight, Sparkles, Clock } from "lucide-react";
 import Footer from "@/Components/Footer";
+import { TechLogo } from "@/Components/TechLogos";
 
 type Program = {
   title: string;
@@ -59,30 +60,26 @@ export default function ProgramsLiveClient() {
                 whileHover={{ y: -8 }}
                 className="y2k-card group flex h-full flex-col p-8 transition-all duration-300"
               >
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-colors duration-300 group-hover:bg-[#7CFF00]">
-                  <BookOpen
-                    className="text-[#111111]"
-                    size={24}
-                    strokeWidth={2.5}
-                  />
+                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-2 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                  <TechLogo nameOrSlug={slug} className="h-full w-full" />
                 </div>
 
-                <h2 className="font-jakarta mb-4 text-2xl font-extrabold tracking-tight text-[#111111]">
+                <h2 className="mb-4 text-2xl font-bold tracking-tight text-[#202658]">
                   {program.title}
                 </h2>
 
-                <p className="mb-6 flex-grow text-sm font-medium leading-relaxed text-[#4A4A5A]">
+                <p className="mb-6 flex-grow text-sm leading-relaxed text-[#4B5563]">
                   {program.description}
                 </p>
 
-                <div className="mb-8 flex items-center gap-2 border-t border-[#111111]/15 pt-6 font-y2k-mono text-xs font-bold uppercase tracking-wider text-[#4A4A5A]">
-                  <Clock size={16} className="text-[#6D28D9]" />
+                <div className="mb-6 flex items-center gap-2 border-t border-[#E5E7EB] pt-5 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                  <Clock size={16} className="text-[#4361EE]" />
                   {program.duration}
                 </div>
 
                 <Link
                   href={`/programs/live/${slug}`}
-                  className="y2k-btn-accent inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs uppercase tracking-wider"
+                  className="y2k-btn-primary inline-flex items-center justify-center gap-2 px-6 py-3 text-xs uppercase tracking-wider"
                 >
                   View Program Details
                   <ArrowRight

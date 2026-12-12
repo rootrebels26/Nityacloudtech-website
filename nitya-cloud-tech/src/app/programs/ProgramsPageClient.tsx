@@ -13,6 +13,7 @@ import {
   Video,
 } from "lucide-react";
 import Footer from "@/Components/Footer";
+import { TechLogo } from "@/Components/TechLogos";
 
 const categories = [
   {
@@ -47,10 +48,12 @@ const categories = [
 const learningSignals = [
   "Microsoft Fabric",
   "Power BI",
-  "Data Analytics",
+  "Databricks",
+  "Snowflake",
+  "AWS",
   "Python",
   "Data Science",
-  "AI / ML",
+  "Agentic AI",
 ];
 
 export default function ProgramsPageClient() {
@@ -110,8 +113,9 @@ export default function ProgramsPageClient() {
               {learningSignals.map((item) => (
                 <span
                   key={item}
-                  className="rounded-full border-[1.5px] border-[#111111] bg-white px-4 py-2 text-xs font-bold text-[#111111]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#202658] shadow-sm"
                 >
+                  <TechLogo nameOrSlug={item} className="h-4 w-4 shrink-0" />
                   {item}
                 </span>
               ))}

@@ -1,9 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Calendar, ChevronRight, Star } from "lucide-react";
+import SkeletonImage from "@/Components/SkeletonImage";
+
+const HERO_PHRASES = [
+  "that turns into real outcomes.",
+  "that ships production pipelines.",
+  "that launches data & AI careers.",
+  "that powers enterprise delivery.",
+];
+
+const HERO_LEAD_WORDS = ["Build", "Practical", "Tech", "Capability"];
 
 const outcomeStories = [
   {
@@ -31,7 +41,52 @@ const outcomeStories = [
 
 export default function HomeHero() {
   const [storyIdx, setStoryIdx] = useState(0);
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [rating, setRating] = useState(0);
+  const [learners, setLearners] = useState(0);
   const story = outcomeStories[storyIdx];
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setStoryIdx((prev) => (prev + 1) % outcomeStories.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPhraseIdx((prev) => (prev + 1) % HERO_PHRASES.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setRating(4.9);
+      setLearners(500);
+      return;
+    }
+
+    const duration = 1800;
+    const start = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setRating(Number((4.9 * eased).toFixed(1)));
+      setLearners(Math.round(500 * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
   return (
     <section className="relative overflow-hidden bg-white px-4 pb-14 pt-10 sm:px-6 lg:pb-20 lg:pt-16">
@@ -53,26 +108,44 @@ export default function HomeHero() {
           </p>
 
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-[#202658] sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
-            Upskill With Structure,
-            <span className="mt-1 block text-[#4F6DF5]">
-              Build Production Data &amp; AI.
+            {HERO_LEAD_WORDS.map((word, idx) => (
+              <motion.span
+                key={`${word}-${idx}`}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.05 }}
+                className="mr-[0.26em] inline-block"
+              >
+                {word}
+              </motion.span>
+            ))}
+            <span className="mt-1 block min-h-[1.2em] overflow-hidden text-[#4F6DF5]">
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={HERO_PHRASES[phraseIdx]}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.35 }}
+                  className="inline-block"
+                >
+                  {HERO_PHRASES[phraseIdx]}
+                </motion.span>
+              </AnimatePresence>
             </span>
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4B5563] sm:text-lg">
-            Master{" "}
-            <strong className="font-semibold text-[#111827]">
-              Microsoft Fabric, Power BI, Databricks, Python &amp; AI/ML
-            </strong>{" "}
-            through live mentorship and hands-on projects—or partner with us to
-            hire vetted talent and ship enterprise data solutions.
+            Nitya CloudTech helps learners become project-ready and helps
+            businesses move faster with training, consulting, implementation,
+            and hiring support under one connected ecosystem.
           </p>
 
           {/* CTA Row */}
-          <div className="mt-7 flex flex-wrap items-center gap-3.5">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
             <Link
               href="/programs/live"
-              className="y2k-btn-primary h-[52px] px-7 text-sm"
+              className="y2k-btn-primary h-[50px] w-full justify-center px-7 text-sm sm:h-[52px] sm:w-auto"
             >
               Explore Live Programs
               <ArrowRight className="h-4 w-4" />
@@ -80,7 +153,7 @@ export default function HomeHero() {
 
             <Link
               href="/contact?type=consulting"
-              className="y2k-btn-accent h-[52px] px-6 text-sm"
+              className="y2k-btn-accent h-[50px] w-full justify-center px-6 text-sm sm:h-[52px] sm:w-auto"
             >
               <Calendar className="h-4 w-4" />
               Book Free Consultation
@@ -88,7 +161,7 @@ export default function HomeHero() {
 
             <Link
               href="/hire-talent"
-              className="inline-flex h-[52px] items-center gap-1.5 px-3 text-sm font-semibold text-[#202658] transition hover:text-[#4F6DF5]"
+              className="inline-flex h-[44px] w-full items-center justify-center gap-1.5 px-3 text-sm font-semibold text-[#202658] transition hover:text-[#4F6DF5] sm:h-[52px] sm:w-auto"
             >
               Hire Talent
               <ChevronRight className="h-4 w-4" />
@@ -98,19 +171,32 @@ export default function HomeHero() {
           {/* Bosscoder-style Rating & Trust Strip with Left Blue Accent Bar */}
           <div className="mt-8 flex flex-wrap items-center gap-6 border-l-4 border-[#4361EE] pl-4">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-[#202658]">4.9 / 5</span>
-                <div className="flex items-center gap-0.5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]"
-                    />
-                  ))}
+              <div className="inline-flex flex-wrap items-center gap-2.5 rounded-lg bg-gradient-to-r from-[#EEF2FF] via-[#EEF2FF]/70 to-transparent px-3 py-1.5">
+                <span className="text-base font-bold tabular-nums text-[#202658] sm:text-lg">
+                  <span className={rating < 4.9 ? "text-[#94A3B8]" : "text-[#202658]"}>
+                    {rating.toFixed(1)}
+                  </span>{" "}
+                  / 5 Rating
+                </span>
+                <div className="flex items-center gap-0.5" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+                  {Array.from({ length: 5 }).map((_, i) => {
+                    const fillPct = Math.max(0, Math.min(1, rating - i)) * 100;
+                    return (
+                      <span key={i} className="relative inline-flex h-4 w-4">
+                        <Star className="h-4 w-4 text-[#F59E0B]" />
+                        <span
+                          className="absolute inset-y-0 left-0 overflow-hidden"
+                          style={{ width: `${fillPct}%` }}
+                        >
+                          <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
+                        </span>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
-              <p className="mt-0.5 text-xs font-medium text-[#64748B]">
-                500+ Learners Trained • Live Architecture Reviews
+              <p className="mt-1 text-xs font-medium tabular-nums text-[#64748B]">
+                {learners}+ Learners Trained • Live Architecture Reviews
               </p>
             </div>
 
@@ -153,14 +239,13 @@ export default function HomeHero() {
             </div>
 
             {/* Portrait */}
-            <div className="relative h-[380px] w-full sm:h-[420px]">
-              <img
-                src={story.avatar}
-                alt={story.name}
-                className="h-full w-full object-cover object-top"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B102E] via-[#0B102E]/25 to-transparent" />
-            </div>
+            <SkeletonImage
+              src={story.avatar}
+              alt={story.name}
+              wrapperClassName="relative h-[300px] w-full sm:h-[420px]"
+              className="h-full w-full object-cover object-top"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B102E] via-[#0B102E]/25 to-transparent" />
 
             {/* Bottom Overlay */}
             <div className="absolute bottom-0 left-0 right-0 z-20 p-5 text-white">
@@ -180,27 +265,6 @@ export default function HomeHero() {
                 <span>{story.current}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </div>
-            </div>
-          </div>
-
-          {/* Story selector pills below card */}
-          <div className="mt-3 flex items-center justify-between px-1 text-xs text-[#64748B]">
-            <span>Verified Nitya CloudTech Alumni</span>
-            <div className="flex items-center gap-1.5">
-              {outcomeStories.map((item, idx) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => setStoryIdx(idx)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    idx === storyIdx
-                      ? "bg-[#202658] text-white"
-                      : "bg-[#F1F5F9] text-[#4B5563] hover:bg-[#E2E8F0]"
-                  }`}
-                >
-                  {item.name.split(" ")[0]}
-                </button>
-              ))}
             </div>
           </div>
         </motion.div>

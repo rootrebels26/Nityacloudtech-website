@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 
 import { cn } from "./cn";
 
@@ -13,12 +13,12 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-[var(--ui-brand)] text-white shadow-[var(--ui-shadow-sm)] hover:bg-[var(--ui-brand-hover)]",
+    "bg-[var(--ui-brand)] text-[#ffffff] shadow-[var(--ui-shadow-sm)] hover:bg-[var(--ui-brand-hover)]",
   secondary:
     "border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] text-[var(--ui-text)] " +
     "hover:bg-[var(--ui-surface-muted)]",
   ghost: "text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)]",
-  danger: "bg-[var(--ui-danger)] text-white hover:brightness-110",
+  danger: "bg-[var(--ui-danger)] text-[#ffffff] hover:brightness-110",
   subtle:
     "bg-[var(--ui-brand-soft)] text-[var(--ui-brand)] hover:bg-[#e3e6fd]",
 };

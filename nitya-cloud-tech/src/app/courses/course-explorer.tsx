@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Clock, GraduationCap, Search, Video } from "lucide-react";
+import { TechLogo } from "@/Components/TechLogos";
 
 export type PublicCourse = {
   slug: string;
@@ -167,9 +168,14 @@ function CourseCard({ course }: { course: PublicCourse }) {
         ) : null}
       </div>
 
-      <h2 className="font-jakarta mt-3 text-base font-bold text-[#111111]">
-        {course.title}
-      </h2>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-1.5">
+          <TechLogo nameOrSlug={course.slug || course.title} className="h-full w-full" />
+        </div>
+        <h2 className="text-base font-bold text-[#202658]">
+          {course.title}
+        </h2>
+      </div>
       {course.short_description ? (
         <p className="mt-1.5 line-clamp-3 text-sm leading-6 text-[#4A4A5A]">
           {course.short_description}

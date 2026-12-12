@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowDown,
   ArrowRight,
   BadgeCheck,
   BriefcaseBusiness,
@@ -17,6 +17,15 @@ import {
   UsersRound,
 } from "lucide-react";
 import Footer from "@/Components/Footer";
+
+const HERO_PHRASES = [
+  "real technology work.",
+  "production data engineering.",
+  "cloud & AI delivery.",
+  "project-ready careers.",
+];
+
+const HERO_LEAD_WORDS = ["We", "build", "the", "bridge", "between", "learning", "and"];
 
 const timeline = [
   {
@@ -76,15 +85,15 @@ const principles = [
 const team = [
   {
     name: "Aditya Chandak",
-    role: "CEO & Lead Mentor",
+    role: "Founder & Lead Mentor",
     image: "/team_members/aditya-chandak.webp",
     desc: "Leads the learning and consulting direction across Microsoft Fabric, Power BI, data engineering, cloud, and practical project delivery.",
     tags: ["Microsoft Fabric", "Power BI", "Data Engineering"],
-    linkedin:"https://www.linkedin.com/in/aditya-chandak-24692825/",
+    linkedin: "https://www.linkedin.com/in/aditya-chandak-24692825/",
   },
   {
     name: "Akash Chandak",
-    role: "Tech Lead",
+    role: "Tech Lead & Solution Architect",
     image: "/team_members/akash-chandak.webp",
     desc: "Drives technical execution, solution architecture, development workflows, and implementation across modern cloud and software projects.",
     tags: ["Tech Leadership", "Architecture", "Development"],
@@ -92,7 +101,7 @@ const team = [
   },
 ];
 
-const proof = [
+const proofPoints = [
   "500+ learners trained",
   "Real project-based learning",
   "LinkedIn and WhatsApp proof",
@@ -127,520 +136,438 @@ function SectionIntro({
   title: string;
   description: string;
 }) {
+  const words = title.split(" ");
   return (
     <div className="mx-auto max-w-3xl text-center">
-      <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#111111]">
+      <motion.p
+        initial={{ opacity: 0, y: 8 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.35 }}
+        className="text-xs font-semibold uppercase tracking-[0.14em] text-[#4F6DF5]"
+      >
         {eyebrow}
-      </p>
-      <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-[#111111] md:text-5xl">
-        {title}
+      </motion.p>
+      <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#202658] sm:text-4xl">
+        {words.map((word, idx) => (
+          <motion.span
+            key={`${word}-${idx}`}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.35, delay: idx * 0.04 }}
+            className="mr-[0.26em] inline-block"
+          >
+            {word}
+          </motion.span>
+        ))}
       </h2>
-      <p className="mt-5 text-base leading-8 text-[#4A4A5A]">
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.4, delay: 0.14 }}
+        className="mt-4 text-sm leading-relaxed text-[#4B5563] sm:text-base"
+      >
         {description}
-      </p>
+      </motion.p>
     </div>
   );
 }
 
 export default function AboutPage() {
+  const [phraseIdx, setPhraseIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setPhraseIdx((prev) => (prev + 1) % HERO_PHRASES.length);
+    }, 2800);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
-    <main className="overflow-hidden bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
-      <section className="relative px-6 pt-16 pb-16 lg:pt-20">
+    <main className="overflow-hidden bg-white text-[#111827]">
+      {/* Hero with Typography Animation */}
+      <section className="relative bg-white px-4 pb-14 pt-12 sm:px-6 lg:pb-20 lg:pt-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#EEF2FF] blur-3xl"
+        />
+
         <div className="relative z-10 mx-auto max-w-7xl">
-          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
+          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="inline-flex items-center gap-2 rounded-full bg-[#EEF2FF] px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#4361EE]"
+              >
                 <BadgeCheck size={14} />
                 About Nitya CloudTech
-              </div>
+              </motion.div>
 
-              <h1 className="font-jakarta mt-6 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
-                We build the bridge between learning and real technology work.
+              <h1 className="mt-5 text-3xl font-bold leading-[1.15] tracking-tight text-[#202658] sm:text-5xl">
+                {HERO_LEAD_WORDS.map((word, idx) => (
+                  <motion.span
+                    key={`${word}-${idx}`}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: idx * 0.04 }}
+                    className="mr-[0.26em] inline-block"
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+                <span className="mt-1 block min-h-[1.25em] overflow-hidden text-[#4F6DF5]">
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={HERO_PHRASES[phraseIdx]}
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -14 }}
+                      transition={{ duration: 0.35 }}
+                      className="inline-block"
+                    >
+                      {HERO_PHRASES[phraseIdx]}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
               </h1>
 
-              <p className="mt-6 max-w-2xl text-base leading-8 text-[#4A4A5A] md:text-lg">
+              <motion.p
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.2 }}
+                className="mt-5 max-w-2xl text-base leading-relaxed text-[#4B5563] sm:text-lg"
+              >
                 Nitya CloudTech exists to help learners gain practical
                 confidence and help businesses access clearer technology
                 capability through training, consulting, project execution, and
                 talent support.
-              </p>
+              </motion.p>
 
-              <div className="mt-9 flex flex-col gap-4 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/programs"
-                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm"
+                  className="y2k-btn-primary h-[48px] w-full justify-center px-7 text-sm sm:w-auto"
                 >
                   Explore Programs
-                  <ArrowRight
-                    size={16}
-                    className="transition-transform group-hover:translate-x-1"
-                  />
+                  <ArrowRight size={16} />
                 </Link>
 
                 <Link
                   href="/contact?type=general"
-                  className="y2k-btn-secondary inline-flex items-center justify-center px-7 py-3.5 text-sm"
+                  className="y2k-btn-secondary h-[48px] w-full justify-center px-6 text-sm sm:w-auto"
                 >
                   Start a Conversation
                 </Link>
               </div>
-            </motion.div>
+            </div>
 
+            {/* Right: 3-Pillar Ecosystem Card */}
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12, duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl border-2 border-[#111111] bg-white p-4 shadow-[6px_6px_0_#C9B3FF]"
+              transition={{ delay: 0.12, duration: 0.5 }}
+              className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-5 shadow-sm sm:p-6"
             >
-              <div className="relative overflow-hidden rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] p-6 text-[#111111] md:p-8">
-                <div className="grid gap-4 md:grid-cols-3">
-                  {[
-                    { label: "Training", icon: GraduationCap },
-                    { label: "Consulting", icon: Lightbulb },
-                    { label: "Talent", icon: UsersRound },
-                  ].map((item, index) => {
-                    const Icon = item.icon;
-
-                    return (
-                      <motion.div
-                        key={item.label}
-                        initial={{ opacity: 0, y: 14 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.24 + index * 0.08 }}
-                        className="relative rounded-xl border-[1.5px] border-[#111111] bg-white p-5 shadow-[3px_3px_0_#111111]"
-                      >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#111111] bg-[#7CFF00] text-[#111111]">
-                          <Icon size={20} />
-                        </div>
-                        <p className="font-jakarta mt-6 text-lg font-extrabold text-[#111111]">
-                          {item.label}
-                        </p>
-                        <p className="mt-2 text-xs leading-5 text-[#4A4A5A]">
-                          A connected lane in one practical capability system.
-                        </p>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-5 rounded-xl border-[1.5px] border-[#111111] bg-white p-5 text-[#111111]">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#111111] bg-[#7CFF00] text-[#111111]">
-                      <Network size={20} />
-                    </div>
-                    <div>
-                      <p className="font-jakarta text-sm font-bold text-[#111111]">
-                        The Nitya CloudTech bridge
+              <div className="grid gap-4 sm:grid-cols-3">
+                {[
+                  { label: "Training", icon: GraduationCap },
+                  { label: "Consulting", icon: Lightbulb },
+                  { label: "Talent", icon: UsersRound },
+                ].map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <motion.div
+                      key={item.label}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 + index * 0.08 }}
+                      className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-sm"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
+                        <Icon size={20} />
+                      </div>
+                      <p className="mt-4 text-base font-bold text-[#202658]">
+                        {item.label}
                       </p>
-                      <p className="mt-1 text-xs text-[#4A4A5A]">
-                        Learn practical skills, build real projects, apply them
-                        in career and business settings.
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
+                        A connected lane in one practical capability system.
                       </p>
-                    </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 rounded-xl bg-gradient-to-br from-[#1A2156] to-[#283583] p-5 text-white shadow-md">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#93C5FD]">
+                    <Network size={20} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-white">
+                      The Nitya CloudTech Bridge
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-200">
+                      Learn practical skills, build real projects, and apply
+                      them directly in enterprise delivery.
+                    </p>
                   </div>
                 </div>
               </div>
             </motion.div>
           </div>
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-          className="font-y2k-mono absolute bottom-4 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#4A4A5A] lg:flex"
-        >
-          Scroll
-          <motion.span
-            animate={{ y: [0, 5, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <ArrowDown size={14} />
-          </motion.span>
-        </motion.div>
       </section>
 
-      <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
+      {/* Evolution Timeline */}
+      <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-20">
         <div className="mx-auto max-w-7xl">
           <SectionIntro
-            eyebrow="Company Journey"
-            title="A story shaped by practical learning and business outcomes"
-            description="The company has grown around one belief: technology education becomes more valuable when it connects to projects, business problems, and career readiness."
+            eyebrow="Our Evolution"
+            title="Built step by step around practical outcomes"
+            description="Every stage of Nitya CloudTech grew from a simple observation: learners need real implementation experience, and teams need talent that can contribute."
           />
 
-          <div className="mt-12 grid gap-4 lg:grid-cols-4">
-            {timeline.map((item, index) => (
-              <motion.article
-                key={item.title}
-                initial={{ opacity: 0, y: 20 }}
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {timeline.map((item, idx) => (
+              <motion.div
+                key={item.year}
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ delay: index * 0.06 }}
-                className="y2k-card relative p-6"
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.06 }}
+                className="y2k-card p-6"
               >
-                <span className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#F3ECFF] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#111111]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-xs font-bold text-[#4361EE]">
                   {item.year}
                 </span>
-                <h3 className="font-jakarta mt-6 text-xl font-bold tracking-tight text-[#111111]">
+                <h3 className="mt-4 text-lg font-bold text-[#202658]">
                   {item.title}
                 </h3>
-                <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
+                <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
                   {item.desc}
                 </p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Dual Ecosystem Architecture */}
+      <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl">
+          <SectionIntro
+            eyebrow="Connected Ecosystem"
+            title="Serving both learners and engineering teams"
+            description="Training informs consulting execution, and real enterprise projects keep our curriculum grounded in current industry standards."
+          />
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+            {architecture.map((block) => {
+              const Icon = block.icon;
+              return (
+                <div
+                  key={block.lane}
+                  className="rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-6 sm:p-8"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#202658] text-white">
+                      <Icon size={20} />
+                    </div>
+                    <h3 className="text-xl font-bold text-[#202658]">
+                      For {block.lane}
+                    </h3>
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-2 gap-3">
+                    {block.steps.map((step, sIdx) => (
+                      <div
+                        key={step}
+                        className="rounded-xl border border-[#E5E7EB] bg-white p-4"
+                      >
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
+                          0{sIdx + 1}
+                        </span>
+                        <p className="mt-1 text-sm font-bold text-[#202658]">
+                          {step}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Core Principles & Leadership */}
+      <section className="border-t border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl">
+          <SectionIntro
+            eyebrow="Leadership & Principles"
+            title="Guided by practicing cloud & data builders"
+            description="Our mentors combine live cohort teaching with real consulting delivery across data engineering, BI, and cloud architectures."
+          />
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {team.map((member, idx) => (
+              <motion.article
+                key={member.name}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.08 }}
+                className="y2k-card flex flex-col gap-5 p-6 sm:flex-row sm:items-start"
+              >
+                <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] shadow-sm">
+                  <Image
+                    src={member.image}
+                    alt={`${member.name} — ${member.role}`}
+                    fill
+                    sizes="112px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xl font-bold text-[#202658]">
+                        {member.name}
+                      </h3>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#4361EE]">
+                        {member.role}
+                      </p>
+                    </div>
+                    <a
+                      href={member.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${member.name} LinkedIn`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] text-[#202658] transition hover:border-[#4361EE] hover:bg-[#EEF2FF] hover:text-[#4361EE]"
+                    >
+                      <Linkedin className="h-4 w-4" />
+                    </a>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-[#4B5563]">
+                    {member.desc}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {member.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </motion.article>
             ))}
           </div>
-        </div>
-      </section>
 
-      <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl">
-          <SectionIntro
-            eyebrow="Operating Architecture"
-            title="How our ecosystem connects learners and businesses"
-            description="This is the operating map behind Nitya CloudTech: one side develops capability, the other side applies capability through consulting, hiring, and implementation."
-          />
-
-          <div className="mt-12 rounded-2xl border-2 border-[#111111] bg-white p-5 shadow-[6px_6px_0_#C9B3FF] md:p-7">
-            <div className="grid gap-6 lg:grid-cols-2">
-              {architecture.map((lane, laneIndex) => {
-                const Icon = lane.icon;
-
-                return (
-                  <motion.div
-                    key={lane.lane}
-                    initial={{ opacity: 0, y: 24 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ delay: laneIndex * 0.1 }}
-                    className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
-                        <Icon size={22} />
-                      </div>
-                      <div>
-                        <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
-                          Lane
-                        </p>
-                        <h3 className="font-jakarta text-2xl font-extrabold text-[#111111]">
-                          {lane.lane}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="relative mt-8 grid gap-4">
-                      <div className="absolute bottom-6 left-5 top-6 w-px bg-[#111111]/25" />
-                      {lane.steps.map((step, index) => (
-                        <div key={step} className="relative flex gap-4">
-                          <div className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] text-sm font-extrabold text-[#111111]">
-                            {index + 1}
-                          </div>
-                          <div className="rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-3 text-sm font-bold text-[#111111]">
-                            {step}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:items-stretch">
-            <motion.div
-              initial={{ opacity: 0, x: -26 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.22 }}
-              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
-              className="relative overflow-hidden rounded-2xl border-2 border-[#111111] bg-[#F3ECFF] p-4 shadow-[6px_6px_0_#111111]"
-            >
-              <div className="relative min-h-[520px] overflow-hidden rounded-xl border-[1.5px] border-[#111111] bg-white">
-                <Image
-                  src="/team_members/aditya-chandak.webp"
-                  alt="Aditya Chandak"
-                  fill
-                  sizes="(min-width: 1024px) 42vw, 100vw"
-                  className="object-cover"
-                />
-                <div className="absolute inset-x-0 bottom-0 p-4">
-                  <div className="rounded-xl border-2 border-[#111111] bg-white/95 p-5 text-[#111111] shadow-[4px_4px_0_#7CFF00]">
-                    <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#111111]">
-                      Founder &amp; Lead Mentor
-                    </p>
-                    <h3 className="font-jakarta mt-2 text-2xl font-extrabold text-[#111111]">
-                      Aditya Chandak
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-6 text-[#4A4A5A]">
-                      Building practical learning systems around data, cloud,
-                      analytics, and real project confidence.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 26 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.22 }}
-              transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl border-2 border-[#111111] bg-[#FAF8FF] p-4 shadow-[6px_6px_0_#C9B3FF] md:p-5"
-            >
-              <div className="rounded-xl border-[1.5px] border-[#111111] bg-white p-5 md:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-y2k-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
-                    Founder Story
-                  </p>
-
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold text-[#111111]">
-                    <ShieldCheck size={13} />
-                    Practical-first
-                  </span>
-                </div>
-
-                <h2 className="font-jakarta mt-4 text-2xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-3xl">
-                  Practical learning should create real confidence.
-                </h2>
-
-                <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
-                  Nitya CloudTech focuses on practical implementation, guided learning,
-                  and helping learners confidently explain and build real solutions.
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {principles.map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm"
+              >
+                <h4 className="text-base font-bold text-[#202658]">
+                  {item.title}
+                </h4>
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
+                  {item.desc}
                 </p>
-
-                <div className="mt-5 rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] px-4 py-4">
-                  <p className="text-sm font-medium leading-7 text-[#111111]">
-                    “Technology learning becomes valuable when people can apply it
-                    confidently in real work.”
-                  </p>
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {[
-                    "Microsoft Fabric",
-                    "Power BI",
-                    "Data Engineering",
-                    "Cloud & AI",
-                  ].map((tag) => (
-                    <div
-                      key={tag}
-                      className="flex items-center gap-2 rounded-lg border border-[#111111] bg-white px-3 py-1.5 text-xs font-bold text-[#111111]"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#6D28D9]" />
-                      {tag}
-                    </div>
-                  ))}
-                </div>
               </div>
-
-              <div className="mt-4">
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <p className="font-y2k-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A4A5A]">
-                    Leadership Focus
-                  </p>
-                  <p className="hidden text-[11px] font-medium text-[#4A4A5A] sm:block">
-                    Scroll →
-                  </p>
-                </div>
-
-                <div className="flex snap-x gap-3 overflow-x-auto overflow-y-hidden pb-1 scrollbar-hide">
-                  {founderFocus.map((item, index) => (
-                    <motion.div
-                      key={item.title}
-                      initial={{ opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: index * 0.05 }}
-                      whileHover={{ y: -3 }}
-                      className="y2k-card min-w-[220px] snap-start p-4"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#111111] bg-[#7CFF00] text-xs font-extrabold text-[#111111]">
-                        {index + 1}
-                      </div>
-
-                      <h3 className="font-jakarta mt-4 text-base font-bold text-[#111111]">
-                        {item.title}
-                      </h3>
-
-                      <p className="mt-2 text-sm leading-6 text-[#4A4A5A]">
-                        {item.desc}
-                      </p>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-20">
-        <div className="mx-auto max-w-7xl text-center">
-          <SectionIntro
-            eyebrow="People Behind The Work"
-            title="A focused team driving innovation, learning, and execution."
-            description="Meet the professionals behind our training programs, consulting solutions, and technology initiatives."
-          />
-
-          <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {team.map((member, index) => (
-              <motion.div
-                key={member.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.08 }}
-                className="y2k-card group relative px-6 pb-7 pt-16"
-              >
-                <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
-                  <div className="relative h-24 w-24 overflow-hidden rounded-full border-2 border-[#111111] bg-white">
-                    <Image
-                      src={member.image}
-                      alt={member.name}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-
-                <div className="text-center">
-                  <h3 className="font-jakarta text-xl font-extrabold text-[#111111]">
-                    {member.name}
-                  </h3>
-
-                  <p className="mt-1 text-sm font-semibold text-[#6D28D9]">
-                    {member.role}
-                  </p>
-
-                  <Link
-                    href={member.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${member.name} on LinkedIn`}
-                    className="mt-5 inline-flex h-10 w-10 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition hover:bg-[#7CFF00]"
-                  >
-                    <Linkedin size={18} />
-                  </Link>
-                </div>
-              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl">
-          <SectionIntro
-            eyebrow="Decision Principles"
-            title="The standards that shape how we teach and collaborate"
-            description="These principles keep the company grounded: practical, honest, outcome-focused, and useful to both learners and businesses."
-          />
-
-          <div className="mt-12 grid gap-4 md:grid-cols-2">
-            {principles.map((principle, index) => (
-              <motion.div
-                key={principle.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ delay: index * 0.05 }}
-                className="y2k-card flex gap-4 p-5"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
-                  <ShieldCheck size={20} />
-                </div>
-                <div>
-                  <h3 className="font-jakarta text-lg font-bold text-[#111111]">
-                    {principle.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-7 text-[#4A4A5A]">
-                    {principle.desc}
-                  </p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <div className="mt-12 flex flex-wrap justify-center gap-3">
-            {proof.map((item) => (
-              <span
-                key={item}
-                className="rounded-full border-[1.5px] border-[#111111] bg-[#F3ECFF] px-4 py-2 text-sm font-bold text-[#111111]"
-              >
-                <CheckCircle2 className="mr-2 inline h-4 w-4 text-[#6D28D9]" />
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
-        <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[8px_8px_0_#C9B3FF] md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
-          <div className="flex flex-col justify-center">
-            <p className="font-y2k-mono inline-block w-fit rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
-              Work With Us
-            </p>
-            <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-white md:text-5xl">
-              Choose the path that matches your next step.
+      {/* Teaching Focus & Proof */}
+      <section className="bg-white px-4 py-14 sm:px-6 lg:py-20">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="rounded-2xl bg-gradient-to-br from-[#1A2156] to-[#283583] p-7 text-white shadow-lg sm:p-9">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+              <ShieldCheck size={15} />
+              Verified Signals
+            </div>
+            <h2 className="mt-4 text-2xl font-bold text-white sm:text-3xl">
+              Grounded in real delivery and learner proof.
             </h2>
-            <p className="mt-4 text-base leading-8 text-white/80">
-              Whether you are learning, hiring, or exploring a consulting
-              project, Nitya CloudTech is built to help you move from idea to
-              practical progress.
-            </p>
+            <ul className="mt-6 space-y-3">
+              {proofPoints.map((pt) => (
+                <li
+                  key={pt}
+                  className="flex items-center gap-2.5 text-sm text-slate-100"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#8AB8FE]" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/proof"
+              className="mt-7 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[#202658] transition hover:bg-[#EEF2FF]"
+            >
+              View Learner Proof
+              <ArrowRight size={15} />
+            </Link>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Link
-              href="/programs"
-              className="group rounded-2xl border-2 border-white/20 bg-white p-6 text-[#111111] transition hover:-translate-y-0.5 hover:border-[#7CFF00]"
-            >
-              <GraduationCap size={24} className="text-[#6D28D9]" />
-              <h3 className="font-jakarta mt-6 text-xl font-extrabold">I want to learn</h3>
-              <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
-                Explore practical training programs and project-focused
-                learning paths.
-              </p>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#111111]">
-                View Programs
-                <ArrowRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </span>
-            </Link>
+            {founderFocus.map((item) => (
+              <div key={item.title} className="y2k-card p-6">
+                <h3 className="text-lg font-bold text-[#202658]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
+      {/* Bottom Conversion Banner */}
+      <section className="bg-white px-4 pb-16 pt-4 sm:px-6 lg:pb-20">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-to-br from-[#0B102E] via-[#172259] to-[#243B94] p-7 text-white shadow-xl sm:p-10 lg:flex-row lg:items-center">
+          <div className="max-w-xl">
+            <span className="inline-block rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+              Connect With Us
+            </span>
+            <h2 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
+              Ready to learn, build, or hire with Nitya CloudTech?
+            </h2>
+            <p className="mt-2 text-sm text-slate-200 sm:text-base">
+              Explore upcoming cohorts or talk directly with our team about
+              training, consulting, and hiring.
+            </p>
+          </div>
+
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link
-              href="/contact?type=consulting"
-              className="group rounded-2xl border-2 border-[#7CFF00] bg-[#7CFF00] p-6 text-[#111111] transition hover:-translate-y-0.5"
+              href="/programs/live"
+              className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#202658] shadow-md transition hover:bg-[#EEF2FF] sm:w-auto"
             >
-              <BriefcaseBusiness size={24} className="text-[#111111]" />
-              <h3 className="font-jakarta mt-6 text-xl font-extrabold">I want to collaborate</h3>
-              <p className="mt-3 text-sm leading-7 text-[#111111]/85">
-                Talk to us about consulting, technology delivery, or hiring
-                trained talent.
-              </p>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#111111]">
-                Start Conversation
-                <ArrowRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-              </span>
+              Explore Live Programs
+              <ArrowRight size={15} />
+            </Link>
+            <Link
+              href="/contact"
+              className="inline-flex h-[48px] w-full items-center justify-center rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:bg-white/10 sm:w-auto"
+            >
+              Contact Team
             </Link>
           </div>
         </div>
       </section>
+
       <Footer />
     </main>
   );

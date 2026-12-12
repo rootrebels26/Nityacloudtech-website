@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
+import SkeletonImage from "@/Components/SkeletonImage";
 import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 const placementPillars = [
@@ -152,10 +153,11 @@ export default function PlacedStudentsSection() {
           <div className="flex flex-col justify-between p-6 sm:p-8">
             <div>
               <div className="flex flex-wrap items-center gap-4">
-                <img
+                <SkeletonImage
                   src={activeStudent.avatar}
                   alt={activeStudent.name}
-                  className="h-16 w-16 rounded-2xl border border-[#E5E7EB] object-cover shadow-sm"
+                  wrapperClassName="relative h-16 w-16 overflow-hidden rounded-2xl border border-[#E5E7EB] shadow-sm"
+                  className="h-16 w-16 object-cover"
                 />
                 <div>
                   <span className="inline-block rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#3B5BDB]">

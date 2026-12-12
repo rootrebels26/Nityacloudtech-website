@@ -3,6 +3,7 @@ import AnnouncementBanner, {
   DEFAULT_HOMEPAGE_BANNER,
   type HomepageBannerConfig,
 } from "@/Components/AnnouncementBanner";
+import CertificateShowcaseSection from "@/Components/CertificateShowcaseSection";
 import FaqSection from "@/Components/FaqSection";
 import FeaturedPrograms from "@/Components/FeaturedSection";
 import FinalCTA from "@/Components/FinalCTA";
@@ -54,6 +55,7 @@ export default async function Home() {
       <TestimonialsSection />
       <AboutOverviewSection />
       <FaqSection />
+      <CertificateShowcaseSection />
       <FinalCTA />
       <Footer />
     </div>
