@@ -79,14 +79,14 @@ export default function ConsultingHero() {
             Technology Consulting
           </div>
 
-          <h1 className="mt-7 text-4xl font-semibold leading-tight tracking-tight text-slate-700 md:text-4xl">
+          <h1 className="font-jakarta mt-7 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
             Consulting Support For Businesses Building
-            <span className="block text-blue-900">
+            <span className="mt-1 block text-[#6D28D9]">
               stronger Data, Cloud, and AI operations
             </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-slate-600 lg:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#4A4A5A] lg:text-lg">
             We help organizations improve reporting, modernize workflows,
             implement automation, and scale digital systems through consulting
             that stays practical, structured, and execution-focused.
@@ -95,7 +95,7 @@ export default function ConsultingHero() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/contact?type=consulting"
-              className="group inline-flex items-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+              className="y2k-btn-accent group inline-flex items-center gap-2 px-6 py-3.5 text-sm"
             >
               Book Consultation
               <ArrowRight
@@ -106,7 +106,7 @@ export default function ConsultingHero() {
 
             <Link
               href="/contact?type=consulting"
-              className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+              className="y2k-btn-secondary inline-flex items-center px-6 py-3.5 text-sm"
             >
               Discuss Your Project
             </Link>
@@ -122,10 +122,10 @@ export default function ConsultingHero() {
           {proofPoints.map((item) => (
             <div
               key={item.value}
-              className="rounded-[1.5rem] border border-slate-200 bg-white p-5 text-center shadow-sm"
+              className="y2k-card p-5 text-center"
             >
-              <p className="text-lg font-semibold text-slate-950">{item.value}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{item.label}</p>
+              <p className="font-jakarta text-lg font-extrabold text-[#111111]">{item.value}</p>
+              <p className="mt-2 text-sm leading-6 text-[#4A4A5A]">{item.label}</p>
             </div>
           ))}
         </motion.div>
@@ -135,17 +135,17 @@ export default function ConsultingHero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-[2rem] bg-blue-950 p-6 text-white lg:p-7"
+            className="rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[6px_6px_0_#C9B3FF] lg:p-7"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+            <p className="font-y2k-mono inline-block rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
               Consulting Mandate
             </p>
 
-            <h2 className="mt-4 max-w-md text-2xl font-semibold leading-tight text-white">
+            <h2 className="font-jakarta mt-4 max-w-md text-2xl font-extrabold leading-tight text-white">
               Built for organizations that need practical solution delivery with clearer business visibility.
             </h2>
 
-            <p className="mt-4 max-w-lg text-sm leading-7 text-blue-100/80">
+            <p className="mt-4 max-w-lg text-sm leading-7 text-white/80">
               Our work is shaped around operational outcomes, delivery
               constraints, and scalable implementation across reporting,
               automation, analytics, and cloud workflows.
@@ -154,8 +154,8 @@ export default function ConsultingHero() {
             <div className="mt-8 space-y-3">
               {engagementNotes.map((item) => (
                 <div key={item} className="flex items-start gap-3">
-                  <CheckCircle2 size={18} className="mt-0.5 text-blue-200" />
-                  <p className="text-sm leading-6 text-blue-100/80">{item}</p>
+                  <CheckCircle2 size={18} className="mt-0.5 text-[#7CFF00]" />
+                  <p className="text-sm leading-6 text-white/85">{item}</p>
                 </div>
               ))}
             </div>

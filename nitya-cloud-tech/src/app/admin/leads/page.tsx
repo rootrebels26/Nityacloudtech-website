@@ -45,7 +45,7 @@ export default function AdminLeadsPage() {
       const res = await fetch("/api/admin/chatbot-leads");
 
       if (res.status === 401) {
-        window.location.href = "/admin/login";
+        window.location.href = "/login";
         return;
       }
 
@@ -98,7 +98,7 @@ export default function AdminLeadsPage() {
         method: "POST",
       });
 
-      window.location.href = "/admin/login";
+      window.location.href = "/login";
     } catch (error) {
       console.error("Logout failed:", error);
     }

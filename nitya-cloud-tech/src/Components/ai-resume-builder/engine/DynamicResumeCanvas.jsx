@@ -67,11 +67,24 @@ export function DynamicResumeCanvas({
   const fontFamily = designOverrides.fontFamily || prefs.fontFamily || tplFont;
   const headingFont = designOverrides.headingFont || prefs.headingFont || templateDef.typography?.headingFont || fontFamily;
   
-  // Font scale (compact: 0.9, normal: 1, large: 1.1)
-  const fontScale = designOverrides.fontScale || prefs.fontScale || 1;
+  // Font scale (compact: 0.9, normal: 1, large: 1.1) & Canva visual overrides
+  const fontScale = Number(designOverrides.fontScale || prefs.fontScale || 1);
+  const nameScale = Number(designOverrides.nameScale || prefs.nameScale || 1);
   const baseFontSize = (templateDef.typography?.baseSize || 13) * fontScale * (isOnePage ? 0.95 : 1);
   const defaultLineHeight = isOnePage ? 1.28 : (templateDef.typography?.lineHeight || 1.45);
-  const lineHeight = designOverrides.lineHeight || prefs.lineHeight || defaultLineHeight;
+  const lineHeight = Number(designOverrides.lineHeight || prefs.lineHeight || defaultLineHeight);
+  const headingCase = designOverrides.headingCase || prefs.headingCase || 'uppercase';
+  const letterSpacingPref = designOverrides.letterSpacing || prefs.letterSpacing || 'normal';
+  const sectionGapPref = designOverrides.sectionGap || prefs.sectionGap || 'normal';
+  const headerStyleOverride = designOverrides.headerStyle || prefs.headerStyle || 'auto';
+  const skillStyleOverride = designOverrides.skillStyle || prefs.skillStyle || 'auto';
+  const sectionMbClass = isOnePage
+    ? 'mb-2'
+    : sectionGapPref === 'compact'
+      ? 'mb-1.5'
+      : sectionGapPref === 'relaxed'
+        ? 'mb-4'
+        : 'mb-3';
 
   // Colors
   const tplPalette = templateDef.palette || templateDef.defaultPalette || {};
@@ -165,16 +178,31 @@ export function DynamicResumeCanvas({
     }
 
     const hideProIcon = isProPaulNavy || isProBradSplit || isProHarperBanner || isProJacksonCenter;
+    const effectiveTransform =
+      headingCase === 'none'
+        ? 'none'
+        : headingCase === 'capitalize'
+          ? 'capitalize'
+          : 'uppercase';
+    const effectiveTracking =
+      letterSpacingPref === 'tight'
+        ? '-0.01em'
+        : letterSpacingPref === 'wide'
+          ? '0.11em'
+          : isProJacksonCenter
+            ? '0.01em'
+            : '0.05em';
 
     return (
       <div className={`${isOnePage ? 'mt-1.5' : 'mt-2.5'} first:mt-0 ${dividerClass}`} style={dividerInlineStyle}>
         <h2
-          className={`font-bold tracking-tight flex items-center gap-1.5 leading-normal ${isProJacksonCenter ? 'justify-center text-center' : 'uppercase'}`}
+          className={`font-bold flex items-center gap-1.5 leading-normal ${isProJacksonCenter ? 'justify-center text-center' : ''}`}
           style={{
             fontFamily: headingFont,
             fontSize: `${(baseFontSize * (isProJacksonCenter ? 1.12 : 1.08)).toFixed(1)}px`,
             color: primaryColor,
-            letterSpacing: isProJacksonCenter ? '0.01em' : '0.05em',
+            textTransform: effectiveTransform,
+            letterSpacing: effectiveTracking,
             margin: 0,
             padding: 0,
             display: 'flex',
@@ -330,20 +358,21 @@ export function DynamicResumeCanvas({
     return null;
   };
 
-  // 1. Candidate Header Component (With optional photo support)
+  // 1. Candidate Header Component (With optional photo support + Canva headerStyle override)
+  const hasExplicitHeaderOverride = Boolean(headerStyleOverride && headerStyleOverride !== 'auto');
   const HeaderComponent = () => {
     // On continuation pages (Page 2+), DO NOT render candidate name, title, or contact details.
     if (effectivePageNumber > 1 || isContinuation) {
       return null;
     }
 
-    // Paul Cross & Joanna Nelson render their headers inside their main columns
-    if (isProPaulNavy || isProJoannaMint) {
+    // Paul Cross & Joanna Nelson render their headers inside their main columns unless explicitly overridden
+    if (!hasExplicitHeaderOverride && (isProPaulNavy || isProJoannaMint)) {
       return null;
     }
 
     // Harper Garcia: Full-bleed dark navy top header banner with circular photo on top-right
-    if (isProHarperBanner) {
+    if (!hasExplicitHeaderOverride && isProHarperBanner) {
       return (
         <header
           className="flex flex-row items-center justify-between gap-4"
@@ -391,7 +420,7 @@ export function DynamicResumeCanvas({
     }
 
     // Brad Jensen: Clean white left-aligned header with bold black uppercase name & blue subtitle
-    if (isProBradSplit) {
+    if (!hasExplicitHeaderOverride && isProBradSplit) {
       return (
         <header className="mb-3.5 pb-1">
           <div className="flex flex-row items-center justify-between gap-4">
@@ -435,7 +464,7 @@ export function DynamicResumeCanvas({
     }
 
     // Jackson Miller: Classic centered single-column header with optional centered photo
-    if (isProJacksonCenter) {
+    if (!hasExplicitHeaderOverride && isProJacksonCenter) {
       return (
         <header className="flex flex-col items-center text-center mb-3 pb-1">
           {personalInfo.photo && (
@@ -472,13 +501,14 @@ export function DynamicResumeCanvas({
       );
     }
 
-    const headerVariant = getTemplateHeaderStyle(templateDef, activeLayout);
-    const isBannerSolid = visualArchetype === 'banner-solid';
-    const isBannerTinted = visualArchetype === 'banner-tinted';
+    const headerVariant = getTemplateHeaderStyle(templateDef, activeLayout, { headerStyle: headerStyleOverride });
+    const isBannerSolid = headerVariant === 'banner' || (!hasExplicitHeaderOverride && visualArchetype === 'banner-solid');
+    const isBannerTinted = !hasExplicitHeaderOverride && visualArchetype === 'banner-tinted';
     const isHeaderCard = isBannerSolid || isBannerTinted;
     const isCenteredHeader = headerVariant === 'centered' || headerVariant === 'centered-boxed';
     const isCenteredBoxed = headerVariant === 'centered-boxed';
     const isAccentBarHeader = headerVariant === 'accent-bar';
+    const isMinimalHeader = headerVariant === 'minimal';
 
     const headerBg = isBannerSolid ? primaryColor : (isBannerTinted ? `${primaryColor}14` : 'transparent');
     const headerTitleColor = isBannerSolid ? '#ffffff' : primaryColor;
@@ -494,7 +524,9 @@ export function DynamicResumeCanvas({
               ? 'p-3.5 border rounded-lg mb-3'
               : isAccentBarHeader
                 ? 'pl-3.5 border-l-4 pb-2 mb-3'
-                : 'border-b'
+                : isMinimalHeader
+                  ? 'pb-2 mb-2'
+                  : 'border-b'
         }`}
         style={{
           borderColor: isBannerSolid
@@ -503,7 +535,9 @@ export function DynamicResumeCanvas({
               ? primaryColor
               : isAccentBarHeader
                 ? primaryColor
-                : `${primaryColor}35`,
+                : isMinimalHeader
+                  ? 'transparent'
+                  : `${primaryColor}35`,
           borderLeftWidth: isBannerTinted ? '5px' : undefined,
           backgroundColor: headerBg,
           color: headerTextColor,
@@ -523,11 +557,12 @@ export function DynamicResumeCanvas({
           <div className={`flex-1 flex flex-col gap-1 min-w-0 w-full ${isCenteredHeader ? 'items-center' : ''}`}>
             <div className={`flex flex-col ${isCenteredHeader ? 'items-center text-center' : 'items-start'} gap-0.5 w-full min-w-0`}>
               <h1
-                className="font-extrabold tracking-tight uppercase break-words max-w-full"
+                className="font-extrabold tracking-tight break-words max-w-full"
                 style={{
                   fontFamily: headingFont,
-                  fontSize: `${(baseFontSize * 2.1).toFixed(1)}px`,
+                  fontSize: `${(baseFontSize * 2.1 * nameScale).toFixed(1)}px`,
                   color: headerTitleColor,
+                  textTransform: headingCase === 'none' ? 'none' : headingCase === 'capitalize' ? 'capitalize' : 'uppercase',
                   lineHeight: 1.15,
                 }}
               >
@@ -633,7 +668,7 @@ export function DynamicResumeCanvas({
     if (effectivePageNumber > 1 || isContinuation) return null;
     if (!isVisible('summary') || !professionalSummary) return null;
     return (
-      <section className={isOnePage ? "mb-2" : "mb-3"}>
+      <section className={sectionMbClass}>
         <SectionHeading title={isProTemplate ? "Summary" : "Professional Summary"} icon={Briefcase} />
         <p
           className={`leading-relaxed ${isProTemplate ? 'text-left' : 'text-justify'}`}
@@ -648,7 +683,7 @@ export function DynamicResumeCanvas({
   const renderSkills = () => {
     if (!isVisible('skills') || !skills || skills.length === 0) return null;
 
-    // Flatten skill items when rendering Pro template styles
+    // Flatten skill items when rendering Pro template or Canva pill styles
     const flatSkillItems = skills.flatMap((s) => {
       if (typeof s === 'string') return [s];
       if (s && s.items) {
@@ -658,6 +693,63 @@ export function DynamicResumeCanvas({
       }
       return s && (s.name || s.skill) ? [s.name || s.skill] : [];
     }).filter(Boolean);
+
+    // Canva explicit Skill Display Style override
+    if (skillStyleOverride && skillStyleOverride !== 'auto') {
+      return (
+        <section className={sectionMbClass}>
+          <SectionHeading title="Skills & Competencies" icon={Wrench} />
+          {skillStyleOverride === 'compact' ? (
+            <div className="leading-relaxed" style={{ fontSize: `${baseFontSize}px`, color: isDarkSidebar ? 'rgba(255,255,255,0.92)' : textColor }}>
+              {flatSkillItems.join(' • ')}
+            </div>
+          ) : skillStyleOverride === 'bars' ? (
+            <div className={`grid ${isNarrowSideColumn ? 'grid-cols-1' : 'grid-cols-2'} gap-x-4 gap-y-1.5`} style={{ fontSize: `${(baseFontSize * 0.94).toFixed(1)}px` }}>
+              {flatSkillItems.map((sk, idx) => (
+                <div key={idx} className="space-y-0.5">
+                  <div className="flex items-center justify-between text-xs font-semibold" style={{ color: isDarkSidebar ? '#ffffff' : textColor }}>
+                    <span className="truncate">{sk}</span>
+                  </div>
+                  <div className="h-1 w-full rounded-full overflow-hidden" style={{ backgroundColor: isDarkSidebar ? 'rgba(255,255,255,0.2)' : `${primaryColor}18` }}>
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(72, 96 - ((idx * 7) % 22))}%`,
+                        backgroundColor: isDarkSidebar ? accentColor : primaryColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5" style={{ fontSize: `${(baseFontSize * 0.93).toFixed(1)}px` }}>
+              {flatSkillItems.map((sk, idx) => (
+                <span
+                  key={idx}
+                  className={skillStyleOverride === 'outlined' ? 'px-2 py-0.5 rounded border text-xs font-medium' : 'px-2.5 py-0.5 rounded-full text-xs font-medium'}
+                  style={
+                    skillStyleOverride === 'outlined'
+                      ? {
+                          borderColor: isDarkSidebar ? 'rgba(255,255,255,0.4)' : `${primaryColor}55`,
+                          color: isDarkSidebar ? '#ffffff' : primaryColor,
+                          backgroundColor: 'transparent',
+                        }
+                      : {
+                          backgroundColor: isDarkSidebar ? 'rgba(255,255,255,0.14)' : `${primaryColor}12`,
+                          color: isDarkSidebar ? '#ffffff' : primaryColor,
+                          border: `1px solid ${isDarkSidebar ? 'rgba(255,255,255,0.2)' : `${primaryColor}25`}`,
+                        }
+                  }
+                >
+                  {sk}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      );
+    }
 
     if (isProBradSplit || isProHarperBanner) {
       return (
@@ -754,7 +846,7 @@ export function DynamicResumeCanvas({
     if (!isVisible('experience') || !experience || experience.length === 0) return null;
 
     return (
-      <section className={isOnePage ? "mb-2" : "mb-3"}>
+      <section className={sectionMbClass}>
         <SectionHeading title={isProTemplate ? "Experience" : "Professional Experience"} icon={Briefcase} />
         <div className={isOnePage ? "space-y-1.5" : "space-y-2.5"}>
           {experience.map((job, idx) => {
@@ -891,7 +983,7 @@ export function DynamicResumeCanvas({
     if (!isVisible('projects') || !projects || projects.length === 0) return null;
 
     return (
-      <section className={isOnePage ? "mb-2" : "mb-3"}>
+      <section className={sectionMbClass}>
         <SectionHeading title="Key Projects & Systems" icon={FolderGit2} />
         <div className={isOnePage ? "space-y-1.5" : "space-y-2"}>
           {projects.map((proj, idx) => {
@@ -984,7 +1076,7 @@ export function DynamicResumeCanvas({
     if (!isVisible('education') || !education || education.length === 0) return null;
 
     return (
-      <section className={isOnePage ? "mb-2" : "mb-3"}>
+      <section className={sectionMbClass}>
         <SectionHeading title="Education" icon={GraduationCap} />
         <div className={isOnePage ? "space-y-1" : "space-y-1.5"}>
           {education.map((edu, idx) => {
@@ -1059,7 +1151,7 @@ export function DynamicResumeCanvas({
     if (!isVisible('certifications') || !certifications || certifications.length === 0) return null;
 
     return (
-      <section className={isOnePage ? "mb-2" : "mb-3"}>
+      <section className={sectionMbClass}>
         <SectionHeading title={isProJacksonCenter ? "Training & Courses" : isProTemplate ? "Training / Courses" : "Certifications & Credentials"} icon={Award} />
         {isProTemplate ? (
           <div className="space-y-1.5" style={{ fontSize: `${baseFontSize}px` }}>
@@ -1409,7 +1501,7 @@ export function DynamicResumeCanvas({
         className="flex-1 space-y-1 min-w-0"
         style={isProPaulNavy ? { padding: '12mm 8mm 12mm 14mm' } : undefined}
       >
-        {(isProPaulNavy || isProJoannaMint) && renderProMainHeader()}
+        {(isProPaulNavy || isProJoannaMint) && !hasExplicitHeaderOverride && renderProMainHeader()}
         {activeMainOrder.map(secKey => {
           const renderer = sectionMap[secKey];
           return renderer ? <React.Fragment key={secKey}>{renderer()}</React.Fragment> : null;

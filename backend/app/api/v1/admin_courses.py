@@ -132,6 +132,10 @@ class SyllabusItemUpsert(BaseModel):
     is_visible: Optional[bool] = None
 
 
+class SyllabusReorderIn(BaseModel):
+    item_ids: List[int] = Field(min_length=1, max_length=500)
+
+
 def course_dict(course: Course, include_private: bool = False) -> dict:
     payload = {
         "id": course.id,
@@ -146,6 +150,7 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "discounted_price_inr": float(course.discounted_price_inr)
         if course.discounted_price_inr is not None
         else None,
+        "is_free_override": bool(getattr(course, "is_free_override", False)),
         "charge_price": float(course.charge_price),
         "thumbnail_path": course.thumbnail_path,
         "start_date": course.start_date.isoformat() if course.start_date else None,
@@ -426,6 +431,82 @@ def archive_course(
     return {"success": True, "id": course.id, "status": course.status}
 
 
+@router.post("/{course_id}/make-free")
+def make_course_free(
+    course_id: int,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Non-destructively make a course free while preserving configured paid pricing."""
+    course = _manageable(db, admin, course_id)
+    before = {
+        "price_inr": float(course.price_inr),
+        "discounted_price_inr": float(course.discounted_price_inr)
+        if course.discounted_price_inr is not None
+        else None,
+        "is_free_override": bool(course.is_free_override),
+        "charge_price": float(course.charge_price),
+    }
+    course.is_free_override = True
+    _audit(
+        db,
+        admin,
+        request,
+        "course.make_free",
+        "course",
+        course.id,
+        before=before,
+        after={
+            "price_inr": float(course.price_inr),
+            "discounted_price_inr": float(course.discounted_price_inr)
+            if course.discounted_price_inr is not None
+            else None,
+            "is_free_override": True,
+            "charge_price": 0.0,
+        },
+    )
+    db.commit()
+    db.refresh(course)
+    return course_dict(course, include_private=True)
+
+
+@router.post("/{course_id}/restore-price")
+def restore_course_price(
+    course_id: int,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Disable free override so the course's preserved paid price takes effect again."""
+    course = _manageable(db, admin, course_id)
+    before = {
+        "is_free_override": bool(course.is_free_override),
+        "charge_price": float(course.charge_price),
+    }
+    course.is_free_override = False
+    _audit(
+        db,
+        admin,
+        request,
+        "course.restore_price",
+        "course",
+        course.id,
+        before=before,
+        after={
+            "price_inr": float(course.price_inr),
+            "discounted_price_inr": float(course.discounted_price_inr)
+            if course.discounted_price_inr is not None
+            else None,
+            "is_free_override": False,
+            "charge_price": float(course.charge_price),
+        },
+    )
+    db.commit()
+    db.refresh(course)
+    return course_dict(course, include_private=True)
+
+
 # ------------------------------------------------------------------ uploads
 def _validate_upload(filename: str, content: bytes) -> str:
     suffix = Path(filename or "").suffix.lower()
@@ -612,6 +693,108 @@ def add_syllabus_item(
     db.commit()
     db.refresh(item)
     return {"id": item.id, "module_title": item.module_title}
+
+
+@router.patch("/{course_id}/syllabus/items/{item_id}")
+def update_syllabus_item(
+    course_id: int,
+    item_id: int,
+    payload: SyllabusItemUpsert,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    item = db.execute(
+        select(CourseSyllabusItem).where(
+            CourseSyllabusItem.id == item_id, CourseSyllabusItem.course_id == course_id
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise NotFound("Syllabus item not found.")
+
+    before = {
+        "module_title": item.module_title,
+        "lesson_title": item.lesson_title,
+        "topic_title": item.topic_title,
+        "sort_order": item.sort_order,
+        "is_visible": item.is_visible,
+    }
+    if payload.module_title is not None:
+        item.module_title = payload.module_title.strip()
+    if payload.lesson_title is not None:
+        item.lesson_title = payload.lesson_title.strip() or None
+    if payload.topic_title is not None:
+        item.topic_title = payload.topic_title.strip() or None
+    if payload.description is not None:
+        item.description = payload.description.strip() or None
+    if payload.sort_order is not None:
+        item.sort_order = payload.sort_order
+    if payload.is_visible is not None:
+        item.is_visible = payload.is_visible
+    if payload.batch_id is not None:
+        item.batch_id = payload.batch_id
+
+    _audit(
+        db,
+        admin,
+        request,
+        "syllabus_item.update",
+        "course_syllabus_item",
+        item.id,
+        before=before,
+        after={
+            "module_title": item.module_title,
+            "lesson_title": item.lesson_title,
+            "topic_title": item.topic_title,
+            "sort_order": item.sort_order,
+            "is_visible": item.is_visible,
+        },
+    )
+    db.commit()
+    db.refresh(item)
+    return {
+        "id": item.id,
+        "course_id": item.course_id,
+        "batch_id": item.batch_id,
+        "module_title": item.module_title,
+        "lesson_title": item.lesson_title,
+        "topic_title": item.topic_title,
+        "description": item.description,
+        "sort_order": item.sort_order,
+        "is_visible": item.is_visible,
+    }
+
+
+@router.post("/{course_id}/syllabus/items/reorder")
+def reorder_syllabus_items(
+    course_id: int,
+    payload: SyllabusReorderIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    rows = db.execute(
+        select(CourseSyllabusItem).where(CourseSyllabusItem.course_id == course_id)
+    ).scalars().all()
+    by_id = {r.id: r for r in rows}
+    pos = 0
+    for item_id in payload.item_ids:
+        if item_id in by_id:
+            by_id[item_id].sort_order = pos
+            pos += 1
+    _audit(
+        db,
+        admin,
+        request,
+        "syllabus_item.reorder",
+        "course",
+        course_id,
+        after={"ordered_ids": [i for i in payload.item_ids if i in by_id]},
+    )
+    db.commit()
+    return {"success": True, "reordered": pos}
 
 
 @router.delete("/{course_id}/syllabus/items/{item_id}")

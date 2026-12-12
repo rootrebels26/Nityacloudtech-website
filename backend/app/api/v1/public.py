@@ -141,7 +141,7 @@ def ai_health() -> dict:
 def public_config(db: Session = Depends(get_db)) -> dict:
     rows = db.execute(
         select(SystemSetting).where(
-            SystemSetting.group.in_(("branding", "contact", "social", "maintenance", "ai"))
+            SystemSetting.group.in_(("branding", "contact", "social", "maintenance", "ai", "homepage"))
         )
     ).scalars().all()
     values = {row.key: row.value_json for row in rows if not row.is_secret}
@@ -151,6 +151,7 @@ def public_config(db: Session = Depends(get_db)) -> dict:
         "contact": values.get("contact", {}),
         "social": values.get("social", {}),
         "maintenance": bool(values.get("maintenance_mode", False)),
+        "homepage_banner": _homepage_banner_payload(values.get("homepage_banner")),
         "ai": {
             "provider": settings.AI_PROVIDER,
             "configured": _ai_configured(),
@@ -162,6 +163,34 @@ def public_config(db: Session = Depends(get_db)) -> dict:
             "whatsapp_access": settings.WHATSAPP_ACCESS_ENABLED,
         },
     }
+
+
+DEFAULT_HOMEPAGE_BANNER = {
+    "enabled": True,
+    "badge_text": "Enrolment open",
+    "message": "Upcoming live batches for Microsoft Fabric, Databricks & Cloud Data Engineering.",
+    "secondary_cta_text": "Browse programs",
+    "secondary_cta_url": "/programs",
+    "primary_cta_text": "Book Consultation →",
+    "primary_cta_url": "/contact?type=consulting",
+}
+
+
+def _homepage_banner_payload(stored: object) -> dict:
+    payload = dict(DEFAULT_HOMEPAGE_BANNER)
+    if isinstance(stored, dict):
+        for key in DEFAULT_HOMEPAGE_BANNER:
+            if key in stored and stored[key] is not None:
+                payload[key] = stored[key]
+    return payload
+
+
+@router.get("/homepage-banner")
+def public_homepage_banner(db: Session = Depends(get_db)) -> dict:
+    row = db.execute(
+        select(SystemSetting).where(SystemSetting.key == "homepage_banner")
+    ).scalar_one_or_none()
+    return _homepage_banner_payload(row.value_json if row and not row.is_secret else None)
 
 
 class ChatAssistRequest(BaseModel):

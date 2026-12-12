@@ -35,7 +35,13 @@ import { inr, useAdminApi } from "@/lib/adminApi";
 type ErpDashboard = {
   metrics: {
     total_revenue: number;
+    gross_revenue: number;
+    net_revenue: number;
+    collected_before_refunds: number;
+    discounts_total: number;
     month_revenue: number;
+    previous_month_revenue: number;
+    ytd_revenue: number;
     week_revenue: number;
     today_revenue: number;
     course_sales: number;
@@ -47,8 +53,11 @@ type ErpDashboard = {
     active_courses: number;
     active_batches: number;
     total_enrollments: number;
+    paid_enrollments: number;
     pending_payments: number;
+    failed_payments: number;
     successful_payments: number;
+    active_coupons: number;
     refunds_count: number;
     refunds_amount: number;
     active_free_trials: number;
@@ -251,26 +260,26 @@ export default function AdminOverviewPage() {
           {/* Row 1: Revenue Metrics */}
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Total revenue"
-              value={inr(m.total_revenue)}
-              hint={`Courses ${inr(m.course_sales)} · Today ${inr(m.today_revenue)}`}
+              label="Net Collected Revenue"
+              value={inr(m.net_revenue ?? m.total_revenue)}
+              hint={`Gross ${inr(m.gross_revenue ?? m.total_revenue)} · Discounts ${inr(m.discounts_total ?? 0)}`}
               icon={<IndianRupee size={16} />}
             />
             <StatCard
-              label="Month-to-date"
+              label="This Month vs Previous"
               value={inr(m.month_revenue)}
-              hint={`Last 7 days: ${inr(m.week_revenue)}`}
+              hint={`Prev month ${inr(m.previous_month_revenue ?? 0)} · YTD ${inr(m.ytd_revenue ?? 0)}`}
               icon={<TrendingUp size={16} />}
             />
             <StatCard
-              label="AI Product Sales"
+              label="AI Product & Course Sales"
               value={inr(m.resume_builder_sales + m.interview_coach_sales)}
-              hint={`Resume ${inr(m.resume_builder_sales)} · Interview ${inr(m.interview_coach_sales)}`}
+              hint={`Courses ${inr(m.course_sales)} · Week ${inr(m.week_revenue)}`}
               icon={<Sparkles size={16} />}
             />
             <StatCard
               label="Payments & Refunds"
-              value={`${m.successful_payments} paid`}
+              value={`${m.successful_payments} paid · ${m.failed_payments ?? 0} failed`}
               hint={`${m.pending_payments} pending · ${m.refunds_count} refunds (${inr(m.refunds_amount)})`}
               icon={<CreditCard size={16} />}
             />
@@ -279,9 +288,9 @@ export default function AdminOverviewPage() {
           {/* Row 2: LMS & Student Engagement Metrics */}
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Students"
+              label="Students & Paid Seats"
               value={`${m.active_students} / ${m.total_students}`}
-              hint={`${m.total_enrollments} active enrollments`}
+              hint={`${m.total_enrollments} active (${m.paid_enrollments ?? 0} paid enrollments)`}
               icon={<Users size={16} />}
             />
             <StatCard
@@ -291,9 +300,9 @@ export default function AdminOverviewPage() {
               icon={<GraduationCap size={16} />}
             />
             <StatCard
-              label="Trials & Coupons"
+              label="Trials & Active Coupons"
               value={`${m.active_free_trials} active trials`}
-              hint={`${m.coupon_redemptions} coupon redemptions (${data.charts.trial_conversion.rate}% trial conv)`}
+              hint={`${m.active_coupons ?? 0} live coupons · ${m.coupon_redemptions} redeemed (${data.charts.trial_conversion.rate}% conv)`}
               icon={<Tag size={16} />}
             />
             <StatCard

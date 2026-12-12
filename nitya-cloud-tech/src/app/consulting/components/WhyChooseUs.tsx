@@ -117,7 +117,7 @@ export default function WhyChooseUs() {
 
             <Link
               href="/contact?type=consulting"
-              className="group mt-8 inline-flex items-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="y2k-btn-accent group mt-8 inline-flex items-center gap-2 px-6 py-3.5 text-sm"
             >
               Explore Consulting Fit
               <ArrowRight
@@ -134,16 +134,16 @@ export default function WhyChooseUs() {
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
             className="grid gap-4"
           >
-            <div className="rounded-[2rem] bg-blue-950 p-6 text-white lg:p-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+            <div className="rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[6px_6px_0_#C9B3FF] lg:p-7">
+              <p className="font-y2k-mono inline-block rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                 Consulting Value
               </p>
 
-              <h3 className="mt-4 max-w-md text-2xl font-semibold leading-tight text-white">
+              <h3 className="font-jakarta mt-4 max-w-md text-2xl font-extrabold leading-tight text-white">
                 Stronger execution starts with better problem framing and more practical solution design.
               </h3>
 
-              <p className="mt-4 max-w-lg text-sm leading-7 text-blue-100/80">
+              <p className="mt-4 max-w-lg text-sm leading-7 text-white/80">
                 Our value is not only in recommending the right direction, but
                 in helping teams implement it with realistic structure, clearer
                 ownership, and better operational visibility.

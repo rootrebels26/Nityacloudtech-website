@@ -179,64 +179,60 @@ export default function RegisterPage() {
   return (
     <>
       {loading && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#020617] overflow-hidden">
-          <div className="absolute h-[280px] w-[280px] rounded-full bg-cyan-500/20 blur-[100px]" />
-          <div className="absolute top-[20%] right-[18%] h-[220px] w-[220px] rounded-full bg-blue-500/20 blur-[100px]" />
-          <div className="absolute bottom-[18%] left-[18%] h-[180px] w-[180px] rounded-full bg-indigo-500/20 blur-[90px]" />
-
-          <div className="relative flex flex-col items-center gap-5">
-            <div className="relative flex h-16 w-16 items-center justify-center">
-              <div className="absolute h-16 w-16 rounded-full border border-white/10" />
-              <div className="absolute h-16 w-16 animate-spin rounded-full border-2 border-transparent border-t-cyan-400 border-r-blue-400" />
-              <div className="h-7 w-7 rounded-full bg-white/90 shadow-[0_0_30px_rgba(255,255,255,0.35)]" />
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#FAF8FF] y2k-artboard-grid">
+          <div className="y2k-card flex flex-col items-center gap-5 px-10 py-8">
+            <div className="relative flex h-14 w-14 items-center justify-center">
+              <div className="absolute h-14 w-14 rounded-full border-2 border-[#111111]/15" />
+              <div className="absolute h-14 w-14 animate-spin rounded-full border-2 border-transparent border-t-[#111111] border-r-[#7CFF00]" />
+              <div className="h-6 w-6 rounded-full border border-[#111111] bg-[#7CFF00]" />
             </div>
 
             <div className="text-center">
-              <h2 className="text-lg font-semibold tracking-[0.25em] text-white">
+              <h2 className="font-jakarta text-lg font-extrabold tracking-[0.2em] text-[#111111]">
                 NITYA CLOUDTECH
               </h2>
-              <p className="mt-2 text-sm text-white/60">
+              <p className="mt-2 text-sm text-[#4A4A5A]">
                 {workshop.fees === 0
                   ? "Completing your registration..."
                   : "Processing your payment..."}
               </p>
             </div>
 
-            <div className="h-[3px] w-40 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-full animate-pulse bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400" />
+            <div className="h-2 w-40 overflow-hidden rounded-full border border-[#111111] bg-[#FAF8FF]">
+              <div className="h-full w-full animate-pulse bg-[#7CFF00]" />
             </div>
           </div>
         </div>
       )}
 
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 px-6 py-20">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF8FF] px-6 py-20 text-[#111111] y2k-artboard-grid">
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="lazyOnload"
         />
 
         <div className="w-full max-w-md">
-          <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-8 shadow-lg">
-            <div className="flex justify-center mb-6">
-              <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-500/10 text-cyan-400 text-xs border border-cyan-500/20">
+          <div className="y2k-card p-8">
+            <div className="mb-6 flex justify-center">
+              <div className="font-y2k-mono flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold text-[#111111]">
                 <Sparkles size={14} />
                 Live Workshop
               </div>
             </div>
 
-            <h1 className="text-2xl font-bold text-center text-white mb-2">
+            <h1 className="font-jakarta mb-2 text-center text-2xl font-extrabold text-[#111111]">
               Register Now
             </h1>
 
-            <p className="text-center text-slate-400 mb-6 text-sm">
-              Join <span className="text-white">{workshop.title}</span>
+            <p className="mb-6 text-center text-sm text-[#4A4A5A]">
+              Join <span className="font-bold text-[#111111]">{workshop.title}</span>
             </p>
 
             <div className="space-y-4">
               <div className="relative">
                 <User
                   size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A4A5A]"
                 />
                 <input
                   placeholder="Full Name"
@@ -244,14 +240,14 @@ export default function RegisterPage() {
                   onChange={(e) =>
                     setForm({ ...form, name: e.target.value })
                   }
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-2.5 pl-10 pr-4 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
               <div className="relative">
                 <Mail
                   size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A4A5A]"
                 />
                 <input
                   type="email"
@@ -260,14 +256,14 @@ export default function RegisterPage() {
                   onChange={(e) =>
                     setForm({ ...form, email: e.target.value })
                   }
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-2.5 pl-10 pr-4 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
               <div className="relative">
                 <GraduationCap
                   size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A4A5A]"
                 />
                 <input
                   placeholder="College / University Name"
@@ -280,7 +276,7 @@ export default function RegisterPage() {
                       setForm({ ...form, college: value });
                     }
                   }}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-2.5 pl-10 pr-4 text-sm text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
@@ -288,15 +284,15 @@ export default function RegisterPage() {
                 country={"in"}
                 value={form.phone}
                 onChange={(phone) => setForm({ ...form, phone })}
-                containerClass="!w-full !bg-white/5 !border !border-white/10 !rounded-lg"
-                inputClass="!w-full !h-[44px] !bg-transparent !text-white !border-none !text-sm"
+                containerClass="!w-full !bg-[#FAF8FF] !border-[1.5px] !border-[#111111] !rounded-xl"
+                inputClass="!w-full !h-[44px] !bg-transparent !text-[#111111] !border-none !text-sm"
                 buttonClass="!bg-transparent !border-none"
               />
 
               <button
                 onClick={handlePayment}
                 disabled={loading}
-                className="w-full py-3 rounded-lg font-semibold text-sm bg-gradient-to-r from-cyan-500 to-blue-500 disabled:opacity-60"
+                className="y2k-btn-accent w-full py-3 text-sm disabled:opacity-60"
               >
                 {loading
                   ? workshop.fees === 0

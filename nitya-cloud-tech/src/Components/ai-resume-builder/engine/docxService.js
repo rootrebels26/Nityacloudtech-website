@@ -5,7 +5,6 @@ import {
   Packer,
   Paragraph,
   TextRun,
-  HeadingLevel,
   ExternalHyperlink,
   AlignmentType,
   BorderStyle
@@ -18,34 +17,41 @@ function normalizeUrl(url) {
   return `https://${trimmed}`;
 }
 
-/**
- * Creates standard ATS-optimized section heading in Word.
- */
-function createSectionHeader(title) {
-  return new Paragraph({
-    spacing: { before: 240, after: 100 },
-    border: {
-      bottom: {
-        color: '94A3B8',
-        space: 4,
-        style: BorderStyle.SINGLE,
-        size: 8
-      }
-    },
-    children: [
-      new TextRun({
-        text: title.toUpperCase(),
-        bold: true,
-        size: 22, // 11pt
-        font: 'Calibri',
-        color: '0F172A'
-      })
-    ]
-  });
+function normalizeDocxHex(hex, fallback = '0F172A') {
+  if (!hex || typeof hex !== 'string') return fallback;
+  const cleaned = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) return cleaned.toUpperCase();
+  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+    return cleaned
+      .split('')
+      .map((c) => c + c)
+      .join('')
+      .toUpperCase();
+  }
+  return fallback;
+}
+
+function normalizeDocxFont(fontCss, fallback = 'Calibri') {
+  if (!fontCss || typeof fontCss !== 'string') return fallback;
+  const first = fontCss.split(',')[0]?.replace(/["']/g, '').trim();
+  if (!first || /^(system-ui|sans-serif|serif|monospace)$/i.test(first)) {
+    return fallback;
+  }
+  return first;
+}
+
+function formatHeadingCase(text, headingCase = 'uppercase') {
+  const val = String(text || '');
+  if (headingCase === 'none') return val;
+  if (headingCase === 'capitalize') {
+    return val.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  return val.toUpperCase();
 }
 
 /**
- * Service to export resume data as an authentic, ATS-compliant Microsoft Word (.docx) document.
+ * Service to export resume data as an authentic, ATS-compliant Microsoft Word (.docx) document,
+ * synchronized with Canva Design Studio typography, colors, margins, and scale preferences.
  */
 export const docxService = {
   async exportToDocx(resumeData, filename = 'resume.docx') {
@@ -58,42 +64,84 @@ export const docxService = {
       experience = [],
       projects = [],
       education = [],
-      certifications = []
+      certifications = [],
+      preferences = {}
     } = resumeData;
+
+    const bodyFont = normalizeDocxFont(preferences.fontFamily, 'Calibri');
+    const headingFont = normalizeDocxFont(preferences.headingFont || preferences.fontFamily, bodyFont);
+    const primaryHex = normalizeDocxHex(preferences.primaryColor || preferences.themeColor, '0F172A');
+    const accentHex = normalizeDocxHex(preferences.accentColor, '2563EB');
+    const inkHex = normalizeDocxHex(preferences.textColor, '1E293B');
+    const fontScale = Math.max(0.85, Math.min(1.2, Number(preferences.fontScale || 1)));
+    const nameScale = Math.max(0.85, Math.min(1.3, Number(preferences.nameScale || 1)));
+    const headingCase = preferences.headingCase || 'uppercase';
+    const headerAlign =
+      preferences.headerStyle === 'centered' || preferences.headerStyle === 'centered-boxed'
+        ? AlignmentType.CENTER
+        : AlignmentType.LEFT;
+
+    const sz = (baseHalfPt) => Math.max(16, Math.round(baseHalfPt * fontScale));
+    const marginTwips =
+      preferences.marginSize === 'compact'
+        ? 540
+        : preferences.marginSize === 'spacious' || preferences.marginSize === 'relaxed'
+          ? 960
+          : 720;
+
+    const createSectionHeader = (title) =>
+      new Paragraph({
+        spacing: { before: 220, after: 90 },
+        border: {
+          bottom: {
+            color: accentHex,
+            space: 4,
+            style: BorderStyle.SINGLE,
+            size: 8
+          }
+        },
+        children: [
+          new TextRun({
+            text: formatHeadingCase(title, headingCase),
+            bold: true,
+            size: sz(22),
+            font: headingFont,
+            color: primaryHex
+          })
+        ]
+      });
 
     const children = [];
 
     // 1. CANDIDATE HEADER
-    // Full Name
     children.push(
       new Paragraph({
-        alignment: AlignmentType.CENTER,
+        alignment: headerAlign,
         spacing: { before: 0, after: 40 },
         children: [
           new TextRun({
-            text: (personalInfo.fullName || 'RESUME').toUpperCase(),
+            text: formatHeadingCase(personalInfo.fullName || 'RESUME', headingCase),
             bold: true,
-            size: 36, // 18pt
-            font: 'Calibri',
-            color: '0F172A'
+            size: Math.round(36 * fontScale * nameScale),
+            font: headingFont,
+            color: primaryHex
           })
         ]
       })
     );
 
-    // Professional Title
     if (personalInfo.professionalTitle) {
       children.push(
         new Paragraph({
-          alignment: AlignmentType.CENTER,
+          alignment: headerAlign,
           spacing: { before: 0, after: 80 },
           children: [
             new TextRun({
-              text: personalInfo.professionalTitle.toUpperCase(),
+              text: personalInfo.professionalTitle,
               bold: true,
-              size: 20, // 10pt
-              font: 'Calibri',
-              color: '334155'
+              size: sz(21),
+              font: headingFont,
+              color: accentHex
             })
           ]
         })
@@ -117,8 +165,8 @@ export const docxService = {
         contactRuns.push(
           new TextRun({
             text: '  |  ',
-            font: 'Calibri',
-            size: 19,
+            font: bodyFont,
+            size: sz(19),
             color: '94A3B8'
           })
         );
@@ -130,9 +178,9 @@ export const docxService = {
             children: [
               new TextRun({
                 text: item.text,
-                font: 'Calibri',
-                size: 19,
-                color: '0284C7',
+                font: bodyFont,
+                size: sz(19),
+                color: accentHex,
                 underline: {}
               })
             ],
@@ -143,8 +191,8 @@ export const docxService = {
         contactRuns.push(
           new TextRun({
             text: item.text,
-            font: 'Calibri',
-            size: 19,
+            font: bodyFont,
+            size: sz(19),
             color: '475569'
           })
         );
@@ -154,8 +202,8 @@ export const docxService = {
     if (contactRuns.length > 0) {
       children.push(
         new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 0, after: 160 },
+          alignment: headerAlign,
+          spacing: { before: 0, after: 150 },
           children: contactRuns
         })
       );
@@ -166,13 +214,13 @@ export const docxService = {
       children.push(createSectionHeader('Professional Summary'));
       children.push(
         new Paragraph({
-          spacing: { before: 60, after: 120 },
+          spacing: { before: 60, after: 110 },
           children: [
             new TextRun({
               text: professionalSummary,
-              font: 'Calibri',
-              size: 20, // 10pt
-              color: '1E293B'
+              font: bodyFont,
+              size: sz(20),
+              color: inkHex
             })
           ]
         })
@@ -183,7 +231,7 @@ export const docxService = {
     if (skills && skills.length > 0) {
       children.push(createSectionHeader('Technical Skills & Competencies'));
       skills.forEach((cat) => {
-        const catName = typeof cat === 'string' ? 'Skills' : (cat.category || 'Competencies');
+        const catName = typeof cat === 'string' ? 'Skills' : (cat.categoryName || cat.category || 'Competencies');
         const items = Array.isArray(cat?.items)
           ? cat.items.join(', ')
           : typeof cat?.items === 'string'
@@ -200,15 +248,15 @@ export const docxService = {
                 new TextRun({
                   text: `${catName}: `,
                   bold: true,
-                  font: 'Calibri',
-                  size: 20,
-                  color: '0F172A'
+                  font: bodyFont,
+                  size: sz(20),
+                  color: primaryHex
                 }),
                 new TextRun({
                   text: items,
-                  font: 'Calibri',
-                  size: 20,
-                  color: '334155'
+                  font: bodyFont,
+                  size: sz(20),
+                  color: inkHex
                 })
               ]
             })
@@ -221,10 +269,9 @@ export const docxService = {
     if (experience && experience.length > 0) {
       children.push(createSectionHeader('Professional Experience'));
       experience.forEach((exp) => {
-        const dateRange = `${exp.startDate || ''} – ${exp.current ? 'Present' : exp.endDate || 'Present'}`;
+        const dateRange = `${exp.startDate || ''} – ${exp.isCurrent || exp.current ? 'Present' : exp.endDate || 'Present'}`;
         const locationStr = exp.location ? ` | ${exp.location}` : '';
 
-        // Role & Company Header
         children.push(
           new Paragraph({
             spacing: { before: 100, after: 30 },
@@ -232,27 +279,26 @@ export const docxService = {
               new TextRun({
                 text: exp.position || 'Software Engineer',
                 bold: true,
-                font: 'Calibri',
-                size: 21,
-                color: '0F172A'
+                font: bodyFont,
+                size: sz(21),
+                color: primaryHex
               }),
               new TextRun({
                 text: ` — ${exp.company || 'Company'}`,
-                font: 'Calibri',
-                size: 21,
-                color: '334155'
+                font: bodyFont,
+                size: sz(21),
+                color: inkHex
               }),
               new TextRun({
                 text: `    (${dateRange}${locationStr})`,
-                font: 'Calibri',
-                size: 19,
+                font: bodyFont,
+                size: sz(19),
                 color: '64748B'
               })
             ]
           })
         );
 
-        // Responsibilities & Achievements (Bullets)
         const resps = exp.responsibilities || [];
         resps.forEach((resp) => {
           children.push(
@@ -262,9 +308,9 @@ export const docxService = {
               children: [
                 new TextRun({
                   text: resp,
-                  font: 'Calibri',
-                  size: 20,
-                  color: '1E293B'
+                  font: bodyFont,
+                  size: sz(20),
+                  color: inkHex
                 })
               ]
             })
@@ -281,26 +327,27 @@ export const docxService = {
           new TextRun({
             text: proj.name || 'Project',
             bold: true,
-            font: 'Calibri',
-            size: 21,
-            color: '0F172A'
+            font: bodyFont,
+            size: sz(21),
+            color: primaryHex
           })
         ];
 
-        if (proj.liveUrl) {
+        const liveUrl = proj.liveUrl || proj.url;
+        if (liveUrl) {
           projectChildren.push(
             new TextRun({ text: '  ' }),
             new ExternalHyperlink({
               children: [
                 new TextRun({
-                  text: '[Live Demo]',
-                  font: 'Calibri',
-                  size: 19,
-                  color: '0284C7',
+                  text: '[Live Link]',
+                  font: bodyFont,
+                  size: sz(19),
+                  color: accentHex,
                   underline: {}
                 })
               ],
-              link: normalizeUrl(proj.liveUrl)
+              link: normalizeUrl(liveUrl)
             })
           );
         }
@@ -312,8 +359,8 @@ export const docxService = {
               children: [
                 new TextRun({
                   text: '[GitHub]',
-                  font: 'Calibri',
-                  size: 19,
+                  font: bodyFont,
+                  size: sz(19),
                   color: '475569',
                   underline: {}
                 })
@@ -327,8 +374,8 @@ export const docxService = {
           projectChildren.push(
             new TextRun({
               text: `    (${proj.startDate} – ${proj.endDate || 'Present'})`,
-              font: 'Calibri',
-              size: 19,
+              font: bodyFont,
+              size: sz(19),
               color: '64748B'
             })
           );
@@ -348,25 +395,26 @@ export const docxService = {
               children: [
                 new TextRun({
                   text: proj.description,
-                  font: 'Calibri',
-                  size: 20,
-                  color: '334155'
+                  font: bodyFont,
+                  size: sz(20),
+                  color: inkHex
                 })
               ]
             })
           );
         }
 
-        if (proj.technologies && proj.technologies.length > 0) {
+        const techStack = proj.technologies || proj.techStack;
+        if (Array.isArray(techStack) && techStack.length > 0) {
           children.push(
             new Paragraph({
               spacing: { before: 20, after: 20 },
               children: [
                 new TextRun({
-                  text: `Technologies: ${proj.technologies.join(', ')}`,
-                  font: 'Calibri',
-                  size: 19,
-                  color: '475569',
+                  text: `Technologies: ${techStack.join(', ')}`,
+                  font: bodyFont,
+                  size: sz(19),
+                  color: accentHex,
                   italics: true
                 })
               ]
@@ -383,9 +431,9 @@ export const docxService = {
               children: [
                 new TextRun({
                   text: h,
-                  font: 'Calibri',
-                  size: 20,
-                  color: '1E293B'
+                  font: bodyFont,
+                  size: sz(20),
+                  color: inkHex
                 })
               ]
             })
@@ -400,17 +448,17 @@ export const docxService = {
       education.forEach((edu) => {
         const eduRuns = [
           new TextRun({
-            text: edu.degree || 'Degree',
+            text: `${edu.degree || 'Degree'}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ''}`,
             bold: true,
-            font: 'Calibri',
-            size: 21,
-            color: '0F172A'
+            font: bodyFont,
+            size: sz(21),
+            color: primaryHex
           }),
           new TextRun({
             text: ` — ${edu.institution || 'University'}`,
-            font: 'Calibri',
-            size: 21,
-            color: '334155'
+            font: bodyFont,
+            size: sz(21),
+            color: inkHex
           })
         ];
 
@@ -418,8 +466,8 @@ export const docxService = {
           eduRuns.push(
             new TextRun({
               text: `    (${edu.startDate || ''} – ${edu.endDate || 'Present'})`,
-              font: 'Calibri',
-              size: 19,
+              font: bodyFont,
+              size: sz(19),
               color: '64748B'
             })
           );
@@ -439,24 +487,8 @@ export const docxService = {
               children: [
                 new TextRun({
                   text: `GPA: ${edu.gpa}`,
-                  font: 'Calibri',
-                  size: 19,
-                  color: '475569'
-                })
-              ]
-            })
-          );
-        }
-
-        if (edu.coursework) {
-          children.push(
-            new Paragraph({
-              spacing: { before: 10, after: 10 },
-              children: [
-                new TextRun({
-                  text: `Core Coursework: ${edu.coursework}`,
-                  font: 'Calibri',
-                  size: 19,
+                  font: bodyFont,
+                  size: sz(19),
                   color: '475569'
                 })
               ]
@@ -481,9 +513,9 @@ export const docxService = {
             children: [
               new TextRun({
                 text: `${name}${issuer}${date}`,
-                font: 'Calibri',
-                size: 20,
-                color: '1E293B'
+                font: bodyFont,
+                size: sz(20),
+                color: inkHex
               })
             ]
           })
@@ -491,17 +523,16 @@ export const docxService = {
       });
     }
 
-    // Build Word Document
     const doc = new Document({
       sections: [
         {
           properties: {
             page: {
               margin: {
-                top: 720, // 0.5 inch
-                right: 720,
-                bottom: 720,
-                left: 720
+                top: marginTwips,
+                right: marginTwips,
+                bottom: marginTwips,
+                left: marginTwips
               }
             }
           },
@@ -510,7 +541,6 @@ export const docxService = {
       ]
     });
 
-    // Generate Blob and trigger download
     const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

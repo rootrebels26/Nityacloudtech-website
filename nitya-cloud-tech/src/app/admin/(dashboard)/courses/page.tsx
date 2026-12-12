@@ -29,6 +29,7 @@ type Course = {
   price_inr: number;
   discounted_price_inr: number | null;
   charge_price: number;
+  is_free_override?: boolean;
   status: string;
   materials: { id: number; title: string; is_public: boolean }[];
 };
@@ -147,6 +148,22 @@ export default function AdminCoursesPage() {
       toast({ tone: "error", title: "Update failed", description: result.message });
       return;
     }
+    await reload();
+  };
+
+  const toggleFreeOverride = async (course: Course) => {
+    const action = course.is_free_override ? "restore-price" : "make-free";
+    const result = await adminRequest(`courses/${course.id}/${action}`, "POST");
+    if (!result.ok) {
+      toast({ tone: "error", title: "Pricing update failed", description: result.message });
+      return;
+    }
+    toast({
+      tone: "success",
+      title: course.is_free_override
+        ? `${course.title} restored to paid pricing`
+        : `${course.title} marked free (original price preserved)`,
+    });
     await reload();
   };
 
@@ -374,7 +391,16 @@ export default function AdminCoursesPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3 text-[var(--ui-text)]">
-                      {inr(course.charge_price)}
+                      {course.is_free_override ? (
+                        <div>
+                          <Badge tone="success">Free Override</Badge>
+                          <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)] line-through">
+                            {inr(course.discounted_price_inr ?? course.price_inr)}
+                          </p>
+                        </div>
+                      ) : (
+                        inr(course.charge_price)
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {instructorList.length > 0 ? (
@@ -420,13 +446,20 @@ export default function AdminCoursesPage() {
                         {course.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right text-xs">
+                    <td className="px-4 py-3 text-right text-xs whitespace-nowrap">
                       <Link
                         href={`/admin/courses/${course.id}`}
                         className="mr-3 font-medium text-[var(--ui-brand)] hover:underline"
                       >
-                        Room
+                        Manage Room &amp; Syllabus
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => void toggleFreeOverride(course)}
+                        className="mr-3 text-amber-500 hover:underline"
+                      >
+                        {course.is_free_override ? "Restore Price" : "Make Free"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setUploadFor(course.id)}

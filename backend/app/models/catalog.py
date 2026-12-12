@@ -73,6 +73,7 @@ class Course(Base):
     # Money: the only authority used when charging
     price_inr: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"), nullable=False)
     discounted_price_inr: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    is_free_override: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     thumbnail_path: Mapped[Optional[str]] = mapped_column(String(255))
     syllabus_path: Mapped[Optional[str]] = mapped_column(String(255))
@@ -127,6 +128,8 @@ class Course(Base):
     @property
     def charge_price(self) -> Decimal:
         """What the customer actually pays, decided by the server."""
+        if getattr(self, "is_free_override", False):
+            return Decimal("0")
         if self.discounted_price_inr is not None and Decimal(self.discounted_price_inr) > 0:
             return Decimal(self.discounted_price_inr)
         return Decimal(self.price_inr)

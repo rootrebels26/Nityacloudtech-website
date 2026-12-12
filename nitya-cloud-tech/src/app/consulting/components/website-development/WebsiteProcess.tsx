@@ -93,24 +93,24 @@ export default function WebsiteProcess() {
                     }}
                     className="relative pl-14 sm:pl-20"
                   >
-                    <div className="absolute left-0 top-0 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-900 text-white shadow-[0_14px_30px_rgba(29,78,216,0.18)] sm:left-2 sm:h-12 sm:w-12">
+                    <div className="absolute left-0 top-0 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111] sm:left-2">
                       <Icon size={20} />
                     </div>
 
-                    <div className="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5 shadow-sm transition-colors duration-300 hover:bg-white">
+                    <div className="y2k-card p-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs font-semibold tracking-[0.2em] text-blue-900">
+                        <span className="font-y2k-mono text-xs font-bold tracking-[0.2em] text-[#6D28D9]">
                           STEP {step.number}
                         </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold tracking-[0.16em] text-slate-500">
+                        <span className="rounded-full border border-[#111111] bg-[#F3ECFF] px-3 py-1 text-xs font-bold tracking-[0.14em] text-[#111111]">
                           Website Delivery
                         </span>
                       </div>
 
-                      <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-950">
+                      <h3 className="font-jakarta mt-3 text-xl font-extrabold tracking-tight text-[#111111]">
                         {step.title}
                       </h3>
-                      <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">
+                      <p className="mt-3 max-w-2xl text-sm leading-7 text-[#4A4A5A]">
                         {step.description}
                       </p>
                     </div>

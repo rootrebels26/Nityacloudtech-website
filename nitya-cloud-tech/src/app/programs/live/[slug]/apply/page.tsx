@@ -231,44 +231,37 @@ export default function ApplyPage() {
   };
 
   if (!program) {
-    return <div className="pt-20 text-center text-white">Program not found</div>;
+    return <div className="pt-20 text-center font-jakarta font-bold text-[#111111]">Program not found</div>;
   }
 
   return (
     <>
       {redirecting && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#020617]">
-          <div className="absolute h-[280px] w-[280px] rounded-full bg-cyan-500/20 blur-[100px]" />
-          <div className="absolute top-[20%] right-[18%] h-[220px] w-[220px] rounded-full bg-blue-500/20 blur-[100px]" />
-          <div className="absolute bottom-[18%] left-[18%] h-[180px] w-[180px] rounded-full bg-indigo-500/20 blur-[90px]" />
-
-          <div className="relative flex flex-col items-center gap-5">
-            <div className="relative flex h-16 w-16 items-center justify-center">
-              <div className="absolute h-16 w-16 rounded-full border border-white/10" />
-              <div className="absolute h-16 w-16 animate-spin rounded-full border-2 border-transparent border-t-cyan-400 border-r-blue-400" />
-              <div className="h-7 w-7 rounded-full bg-white/90 shadow-[0_0_30px_rgba(255,255,255,0.35)]" />
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#FAF8FF] y2k-artboard-grid">
+          <div className="y2k-card relative flex flex-col items-center gap-5 px-10 py-8">
+            <div className="relative flex h-14 w-14 items-center justify-center">
+              <div className="absolute h-14 w-14 rounded-full border-2 border-[#111111]/15" />
+              <div className="absolute h-14 w-14 animate-spin rounded-full border-2 border-transparent border-t-[#111111] border-r-[#7CFF00]" />
+              <div className="h-6 w-6 rounded-full border border-[#111111] bg-[#7CFF00]" />
             </div>
 
             <div className="text-center">
-              <h2 className="text-lg font-semibold tracking-[0.25em] text-white">
+              <h2 className="font-jakarta text-lg font-extrabold tracking-[0.2em] text-[#111111]">
                 NITYA CLOUDTECH
               </h2>
-              <p className="mt-2 text-sm text-white/60">
+              <p className="mt-2 text-sm text-[#4A4A5A]">
                 Payment successful. Redirecting...
               </p>
             </div>
 
-            <div className="h-[3px] w-40 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-full animate-pulse bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400" />
+            <div className="h-2 w-40 overflow-hidden rounded-full border border-[#111111] bg-[#FAF8FF]">
+              <div className="h-full w-full animate-pulse bg-[#7CFF00]" />
             </div>
           </div>
         </div>
       )}
 
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-black via-[#020817] to-blue-950 px-6 py-16">
-        <div className="absolute top-[-10%] right-[-5%] h-[40%] w-[40%] rounded-full bg-blue-600/10 blur-[120px]" />
-        <div className="absolute bottom-[-10%] left-[-5%] h-[35%] w-[35%] rounded-full bg-indigo-500/10 blur-[120px]" />
-
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FAF8FF] px-6 py-16 text-[#111111] y2k-artboard-grid">
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="lazyOnload"
@@ -280,45 +273,45 @@ export default function ApplyPage() {
           transition={{ duration: 0.6 }}
           className="relative z-10 w-full max-w-2xl"
         >
-          <div className="rounded-[2.5rem] border border-white/10 bg-white/5 p-10 shadow-[0_40px_120px_rgba(0,0,0,0.5)] backdrop-blur-2xl">
+          <div className="y2k-card relative p-8 md:p-10">
             <button
               onClick={() => router.back()}
-              className="absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 hover:bg-red-500/20"
+              className="absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-[#111111] bg-[#FAF8FF] text-[#111111] hover:bg-[#FEE2E2]"
             >
               <X size={18} />
             </button>
 
             <div className="mb-6 flex justify-center">
-              <div className="flex items-center gap-2 rounded-full bg-blue-600/20 px-6 py-2 text-xs font-bold uppercase text-blue-400">
-                <Sparkles size={16} />
+              <div className="font-y2k-mono flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-5 py-1.5 text-xs font-bold uppercase text-[#111111]">
+                <Sparkles size={15} />
                 Live Program Access
               </div>
             </div>
 
-            <h1 className="mb-4 text-center text-4xl font-extrabold text-white">
+            <h1 className="font-jakarta mb-3 text-center text-3xl font-extrabold text-[#111111] md:text-4xl">
               Apply Now
             </h1>
 
-            <p className="mb-10 text-center text-slate-400">
+            <p className="mb-8 text-center text-[#4A4A5A]">
               Secure your seat in{" "}
-              <span className="font-semibold text-white">{program.title}</span>
+              <span className="font-bold text-[#111111]">{program.title}</span>
             </p>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
                 <input
                   placeholder="Full Name"
                   value={form.name}
                   onChange={(e) =>
                     setForm({ ...form, name: e.target.value })
                   }
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-4 pl-12 text-white outline-none"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
                 <input
                   type="email"
                   placeholder="Email Address"
@@ -326,7 +319,7 @@ export default function ApplyPage() {
                   onChange={(e) =>
                     setForm({ ...form, email: e.target.value })
                   }
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-4 pl-12 text-white outline-none"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
@@ -335,25 +328,25 @@ export default function ApplyPage() {
                   country={"in"}
                   value={form.phone}
                   onChange={(phone) => setForm({ ...form, phone })}
-                  inputClass="!w-full !pl-12 !py-4 !bg-transparent !text-white !border-none !outline-none"
+                  inputClass="!w-full !pl-12 !py-4 !bg-transparent !text-[#111111] !border-none !outline-none"
                   buttonClass="!bg-transparent !border-none !left-2"
-                  containerClass="!w-full !bg-white/5 !border !border-white/10 !rounded-xl"
+                  containerClass="!w-full !bg-[#FAF8FF] !border-[1.5px] !border-[#111111] !rounded-xl"
                 />
               </div>
               <div className="relative">
-                <BookOpen className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" />
+                <BookOpen className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
                 <input
                   placeholder="College Name"
                   value={form.college}
                   onChange={(e) =>
                     setForm({ ...form, college: e.target.value })
                   }
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-4 pl-12 text-white outline-none"
+                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
                 />
               </div>
 
-              <div className="relative flex items-center rounded-xl border border-white/10 bg-black/40 py-4 pl-12 text-white">
-                <BookOpen className="absolute left-4 text-blue-400" />
+              <div className="relative flex items-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] py-3.5 pl-12 font-semibold text-[#111111]">
+                <BookOpen className="absolute left-4 text-[#6D28D9]" />
                 {program.title}
               </div>
 
@@ -361,7 +354,7 @@ export default function ApplyPage() {
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" size={18} />
+                    <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" size={18} />
                     <input
                       type="text"
                       placeholder="Enter Coupon Code"
@@ -371,7 +364,7 @@ export default function ApplyPage() {
                         setCouponInput(e.target.value);
                         setCouponMessage("");
                       }}
-                      className="w-full rounded-xl border border-white/10 bg-white/5 py-4 pl-12 pr-4 uppercase text-white outline-none placeholder:normal-case placeholder:text-slate-400 focus:border-blue-500 disabled:opacity-60"
+                      className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 uppercase text-[#111111] outline-none placeholder:normal-case placeholder:text-[#6B6B7A] focus:ring-2 focus:ring-[#C9B3FF] disabled:opacity-60"
                     />
                   </div>
 
@@ -379,7 +372,7 @@ export default function ApplyPage() {
                     <button
                       type="button"
                       onClick={handleRemoveCoupon}
-                      className="rounded-xl border border-red-500/30 bg-red-500/10 px-5 font-semibold text-red-400 hover:bg-red-500/20 transition-colors"
+                      className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 font-bold text-[#991B1B] transition-colors"
                     >
                       Remove
                     </button>
@@ -387,7 +380,7 @@ export default function ApplyPage() {
                     <button
                       type="button"
                       onClick={handleApplyCoupon}
-                      className="rounded-xl bg-blue-600 px-6 font-semibold text-white hover:bg-blue-500 transition-colors"
+                      className="y2k-btn-secondary px-6 text-sm"
                     >
                       Apply
                     </button>
@@ -396,8 +389,8 @@ export default function ApplyPage() {
 
                 {couponMessage && (
                   <p
-                    className={`flex items-center gap-1.5 text-sm ${
-                      couponStatus === "success" ? "text-green-400" : "text-red-400"
+                    className={`flex items-center gap-1.5 text-sm font-medium ${
+                      couponStatus === "success" ? "text-[#16A34A]" : "text-[#DC2626]"
                     }`}
                   >
                     {couponStatus === "success" && <CheckCircle size={16} />}
@@ -407,7 +400,7 @@ export default function ApplyPage() {
               </div>
 
               {appliedCoupon && (
-                <div className="flex items-center justify-between rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-300">
+                <div className="flex items-center justify-between rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#166534]">
                   <span>Discount Applied ({appliedCoupon}):</span>
                   <span className="font-bold">-₹{(baseAmount - finalAmount).toLocaleString()}</span>
                 </div>
@@ -416,7 +409,7 @@ export default function ApplyPage() {
               <motion.button
                 onClick={handlePayment}
                 disabled={loading || redirecting}
-                className="w-full rounded-xl bg-blue-600 py-4 text-lg font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-70 transition-colors flex items-center justify-center gap-3"
+                className="y2k-btn-accent flex w-full items-center justify-center gap-3 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {loading ? (
                   "Processing..."
@@ -424,7 +417,7 @@ export default function ApplyPage() {
                   <>
                     <span>Pay ₹{finalAmount.toLocaleString()}</span>
                     {appliedCoupon && (
-                      <span className="text-sm line-through text-white/50">
+                      <span className="text-sm line-through text-[#111111]/60">
                         ₹{baseAmount.toLocaleString()}
                       </span>
                     )}

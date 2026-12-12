@@ -93,11 +93,11 @@ export default function Hero() {
               Consultancy-Led Talent Solutions
             </div>
 
-           <h1 className="mt-7 text-4xl font-semibold leading-tight tracking-tight text-slate-700 md:text-4xl">
-              Hire Project-Ready Data & AI Talent With Clearer Evaluation Support.
+            <h1 className="font-jakarta mt-7 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
+              Hire Project-Ready Data &amp; AI Talent With Clearer Evaluation Support.
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 lg:text-lg">
+            <p className="mt-6 max-w-xl text-base leading-8 text-[#4A4A5A] lg:text-lg">
               Support your hiring pipeline with trained talent across Microsoft
               Fabric, Power BI, engineering, analytics, Python, SQL, and AI
               workflows through a process built to reduce ambiguity before
@@ -107,7 +107,7 @@ export default function Hero() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 href="/contact?type=hiring"
-                className="group inline-flex items-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="y2k-btn-accent group inline-flex items-center gap-2 px-6 py-3.5 text-sm"
               >
                 Start Hiring Conversation
                 <ArrowRight
@@ -118,7 +118,7 @@ export default function Hero() {
 
               <Link
                 href="#hiring-process"
-                className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+                className="y2k-btn-secondary inline-flex items-center px-6 py-3.5 text-sm"
               >
                 View Hiring Process
               </Link>
@@ -128,9 +128,9 @@ export default function Hero() {
               {trustSignals.map((item) => (
                 <div
                   key={item}
-                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700"
+                  className="flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-white px-4 py-1.5 text-xs font-bold text-[#111111]"
                 >
-                  <CheckCircle2 size={16} className="text-blue-900" />
+                  <CheckCircle2 size={15} className="text-[#6D28D9]" />
                   {item}
                 </div>
               ))}
@@ -157,18 +157,18 @@ export default function Hero() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="flex justify-center lg:justify-end"
           >
-            <div className="w-full max-w-2xl rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
+            <div className="w-full max-w-2xl rounded-2xl border-2 border-[#111111] bg-white p-5 shadow-[6px_6px_0_#C9B3FF]">
               <div className="grid gap-4">
-                <div className="rounded-[1.75rem] bg-blue-950 p-6 text-white">
-                  <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+                <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#111111] p-6 text-white">
+                  <p className="font-y2k-mono inline-block rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                     Talent Evaluation Pipeline
                   </p>
 
-                  <h2 className="mt-4 max-w-md text-2xl font-semibold leading-tight text-white">
+                  <h2 className="font-jakarta mt-4 max-w-md text-2xl font-extrabold leading-tight text-white">
                     From role clarity to a more confident shortlist.
                   </h2>
 
-                  <p className="mt-4 max-w-lg text-sm leading-7 text-blue-100/80">
+                  <p className="mt-4 max-w-lg text-sm leading-7 text-white/80">
                     A consultative hiring flow for teams that need practical
                     data capability, cleaner screening, and better alignment
                     before technical interviews.

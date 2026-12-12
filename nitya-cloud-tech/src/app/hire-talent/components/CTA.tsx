@@ -21,19 +21,19 @@ export default function CTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ amount: 0.2 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.06)] md:p-8 lg:p-10"
+          className="y2k-card p-6 md:p-8 lg:p-10"
         >
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
             <div className="max-w-2xl">
-              <span className="inline-flex rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-900">
+              <span className="font-y2k-mono inline-flex rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#111111]">
                 Let&apos;s Connect
               </span>
 
-              <h2 className="mt-6 text-3xl font-semibold tracking-tight text-slate-950 lg:text-4xl">
+              <h2 className="font-jakarta mt-6 text-3xl font-extrabold tracking-tight text-[#111111] lg:text-4xl">
                 Start a focused hiring conversation with a more structured approach.
               </h2>
 
-              <p className="mt-5 max-w-xl text-base leading-8 text-slate-600">
+              <p className="mt-5 max-w-xl text-base leading-8 text-[#4A4A5A]">
                 If you are hiring across analytics, data engineering, reporting,
                 or AI workflows, we can help you move from requirement discussion
                 to shortlist with a cleaner and more professional process.
@@ -43,25 +43,25 @@ export default function CTA() {
                 {callouts.map((item) => (
                   <div
                     key={item}
-                    className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4"
+                    className="flex items-start gap-3 rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] px-4 py-4"
                   >
-                    <CheckCircle2 size={18} className="mt-0.5 text-blue-900" />
-                    <p className="text-sm leading-6 text-slate-700">{item}</p>
+                    <CheckCircle2 size={18} className="mt-0.5 text-[#6D28D9]" />
+                    <p className="text-sm font-medium leading-6 text-[#111111]">{item}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="rounded-[1.75rem] border border-slate-200 bg-slate-50 p-5 lg:p-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+            <div className="rounded-2xl border-2 border-[#111111] bg-[#F3ECFF] p-5 shadow-[5px_5px_0_#111111] lg:p-6">
+              <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
                 Next Step
               </p>
 
-              <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
+              <h3 className="font-jakarta mt-4 text-xl font-extrabold tracking-tight text-[#111111]">
                 Speak with our team about your hiring requirement.
               </h3>
 
-              <p className="mt-3 text-sm leading-7 text-slate-600">
+              <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                 Share the role, domain, and timeline. We&apos;ll help you review
                 the process and identify the right direction for shortlisting.
               </p>
@@ -69,7 +69,7 @@ export default function CTA() {
               <div className="mt-6 flex flex-col gap-3">
                 <Link
                   href="/contact?type=hiring"
-                  className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm"
                 >
                   Talk to Our Team
                   <ArrowRight
@@ -80,7 +80,7 @@ export default function CTA() {
 
                 <Link
                   href="#hiring-process"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+                  className="y2k-btn-secondary inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm"
                 >
                   <CalendarDays size={16} />
                   Review Hiring Process

@@ -52,25 +52,23 @@ export default function ProgramFAQSection() {
   return (
     <section
       id="faqs"
-      className="relative overflow-hidden bg-slate-950 px-4 py-20 text-white sm:px-6 lg:px-10"
+      className="relative overflow-hidden border-t-2 border-[#111111] bg-[#FAF8FF] px-4 py-20 text-[#111111] sm:px-6 lg:px-10"
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.14),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(37,99,235,0.14),transparent_35%)]" />
-
       <div className="relative mx-auto max-w-4xl">
         <div className="text-center">
-          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-200">
-            <HelpCircle size={16} />
+          <div className="font-y2k-mono mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold text-[#111111]">
+            <HelpCircle size={15} />
             Frequently Asked Questions
           </div>
 
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="font-jakarta text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl lg:text-5xl">
             Clear Answers Before You{" "}
-            <span className="bg-gradient-to-r from-cyan-300 to-blue-400 bg-clip-text text-transparent">
+            <span className="text-[#6D28D9]">
               Join the Batch
             </span>
           </h2>
 
-          <p className="mt-5 text-base leading-7 text-slate-300 sm:text-lg">
+          <p className="mt-5 text-base leading-7 text-[#4A4A5A] sm:text-lg">
             Everything learners usually ask before enrolling in the Microsoft
             Fabric Data Engineer live program.
           </p>
@@ -83,19 +81,19 @@ export default function ProgramFAQSection() {
             return (
               <div
                 key={faq.question}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] shadow-xl backdrop-blur-xl"
+                className="y2k-card overflow-hidden"
               >
                 <button
                   onClick={() => setOpenIndex(isOpen ? null : index)}
                   className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-6"
                 >
-                  <span className="text-sm font-semibold text-white sm:text-base">
+                  <span className="font-jakarta text-sm font-bold text-[#111111] sm:text-base">
                     {faq.question}
                   </span>
 
                   <ChevronDown
                     size={20}
-                    className={`shrink-0 text-cyan-300 transition-transform duration-300 ${
+                    className={`shrink-0 text-[#6D28D9] transition-transform duration-300 ${
                       isOpen ? "rotate-180" : ""
                     }`}
                   />
@@ -107,7 +105,7 @@ export default function ProgramFAQSection() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="border-t border-white/10 px-5 py-5 text-sm leading-7 text-slate-300 sm:px-6">
+                    <p className="border-t border-[#111111]/15 px-5 py-5 text-sm leading-7 text-[#4A4A5A] sm:px-6">
                       {faq.answer}
                     </p>
                   </div>

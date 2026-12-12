@@ -11,15 +11,15 @@ const links = [
 
 export default function NotFound() {
   return (
-    <div className="marketing-surface bg-[#f5f9ff] px-6 py-20 dark:bg-[#0b1220] lg:py-28">
+    <div className="bg-[#FAF8FF] px-6 py-20 text-[#111111] y2k-artboard-grid lg:py-28">
       <div className="mx-auto max-w-3xl text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700 dark:text-blue-300">
+        <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#111111]">
           Error 404
         </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 sm:text-5xl">
+        <h1 className="font-jakarta mt-4 text-4xl font-extrabold tracking-tight text-[#111111] sm:text-5xl">
           This page does not exist
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300">
+        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#4A4A5A]">
           The link may be outdated or mistyped. Nothing was lost — pick a destination below, or head
           back to the homepage.
         </p>
@@ -27,29 +27,29 @@ export default function NotFound() {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/"
-            className="rounded-xl bg-blue-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+            className="y2k-btn-accent px-6 py-3 text-sm"
           >
             Back to homepage
           </Link>
           <Link
             href="/courses"
-            className="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:border-blue-300 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="y2k-btn-secondary px-6 py-3 text-sm"
           >
             Browse programs
           </Link>
         </div>
 
-        <ul className="mx-auto mt-12 grid max-w-xl gap-2 text-left sm:grid-cols-2">
+        <ul className="mx-auto mt-12 grid max-w-xl gap-3 text-left sm:grid-cols-2">
           {links.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="block rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-500"
+                className="y2k-card block p-4 transition hover:bg-[#F3ECFF]"
               >
-                <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">
+                <span className="font-jakarta block text-sm font-bold text-[#111111]">
                   {link.label}
                 </span>
-                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                <span className="mt-0.5 block text-xs text-[#4A4A5A]">
                   {link.hint}
                 </span>
               </Link>

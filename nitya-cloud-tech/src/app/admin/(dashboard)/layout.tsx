@@ -1,4 +1,4 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import AdminShell from "@/Components/shell/admin-shell";
 import { currentAdmin } from "@/lib/adminSession";
@@ -8,9 +8,8 @@ export const dynamic = "force-dynamic";
 /**
  * Server-side guard for every admin screen.
  *
- * `/admin/login` lives outside this route group on purpose, so the login page
- * is reachable while everything else requires a verified session. The shell is
- * only presentation; FastAPI re-checks the role on every request.
+ * Unified `/login` handles Student, Instructor, and Admin authentication cleanly;
+ * unauthenticated requests to `/admin/*` redirect to `/login`.
  */
 export default async function AdminDashboardLayout({
   children,
@@ -19,7 +18,7 @@ export default async function AdminDashboardLayout({
 }) {
   const session = await currentAdmin();
   if (!session) {
-    redirect("/admin/login");
+    redirect("/login");
   }
 
   return (

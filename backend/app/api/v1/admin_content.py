@@ -16,9 +16,92 @@ from app.core.deps import require_permission, require_staff
 from app.core.errors import Conflict, NotFound, ValidationError
 from app.models.commerce import ORDER_PAID, Order
 from app.models.content import Announcement, Coupon, CouponRedemption, Popup
-from app.models.identity import User
+from app.models.identity import SystemSetting, User
 
 router = APIRouter(prefix="/admin", tags=["Admin · Content"])
+
+
+class HomepageBannerUpsert(BaseModel):
+    enabled: bool = True
+    badge_text: str = Field(default="Enrolment open", max_length=40)
+    message: str = Field(min_length=3, max_length=280)
+    secondary_cta_text: Optional[str] = Field(default="Browse programs", max_length=50)
+    secondary_cta_url: Optional[str] = Field(default="/programs", max_length=255)
+    primary_cta_text: Optional[str] = Field(default="Book Consultation →", max_length=50)
+    primary_cta_url: Optional[str] = Field(default="/contact?type=consulting", max_length=255)
+
+
+def _clean_banner_url(url: Optional[str], fallback: str) -> Optional[str]:
+    if url is None or not url.strip():
+        return None
+    val = url.strip()
+    if val.startswith("/") and not val.startswith("//"):
+        return val
+    if val.startswith("https://"):
+        return val
+    raise ValidationError("Banner CTA URLs must be a relative path (/...) or an https:// URL.")
+
+
+@router.get("/homepage-banner")
+def get_homepage_banner(
+    admin: User = Depends(require_staff), db: Session = Depends(get_db)
+) -> dict:
+    from app.api.v1.public import _homepage_banner_payload
+
+    row = db.execute(
+        select(SystemSetting).where(SystemSetting.key == "homepage_banner")
+    ).scalar_one_or_none()
+    return _homepage_banner_payload(row.value_json if row else None)
+
+
+@router.put("/homepage-banner")
+def upsert_homepage_banner(
+    payload: HomepageBannerUpsert,
+    request: Request,
+    admin: User = Depends(require_permission("popups.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    sec_url = _clean_banner_url(payload.secondary_cta_url, "/programs")
+    pri_url = _clean_banner_url(payload.primary_cta_url, "/contact?type=consulting")
+    value = {
+        "enabled": bool(payload.enabled),
+        "badge_text": payload.badge_text.strip(),
+        "message": payload.message.strip(),
+        "secondary_cta_text": (payload.secondary_cta_text or "").strip() or None,
+        "secondary_cta_url": sec_url,
+        "primary_cta_text": (payload.primary_cta_text or "").strip() or None,
+        "primary_cta_url": pri_url,
+    }
+    row = db.execute(
+        select(SystemSetting).where(SystemSetting.key == "homepage_banner")
+    ).scalar_one_or_none()
+    before = row.value_json if row else None
+    if row is None:
+        row = SystemSetting(
+            key="homepage_banner",
+            group="homepage",
+            value_json=value,
+            is_secret=False,
+            updated_by=admin.id,
+        )
+        db.add(row)
+    else:
+        row.group = "homepage"
+        row.value_json = value
+        row.is_secret = False
+        row.updated_by = admin.id
+    _audit(
+        db,
+        admin,
+        request,
+        "homepage_banner.update",
+        "system_setting",
+        "homepage_banner",
+        before=before,
+        after=value,
+    )
+    db.commit()
+    return value
 
 
 class PopupUpsert(BaseModel):

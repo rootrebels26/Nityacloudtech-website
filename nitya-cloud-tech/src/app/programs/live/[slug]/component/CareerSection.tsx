@@ -37,10 +37,10 @@ export default function CareerSection({ internship, careerSupport }: Props) {
             className="p-10 md:p-12 rounded-3xl bg-white border border-slate-200 shadow-[0_15px_50px_rgba(0,0,0,0.03)] hover:shadow-[0_30px_70px_rgba(0,0,0,0.05)] transition-all duration-500 hover:border-blue-100"
           >
             <div className="flex items-center gap-4 mb-10">
-              <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center shadow-lg">
-                <Rocket className="text-white" size={24} />
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
+                <Rocket className="text-[#111111]" size={24} />
               </div>
-              <h3 className="text-3xl font-bold text-slate-900 tracking-tight">
+              <h3 className="font-jakarta text-3xl font-extrabold tracking-tight text-[#111111]">
                 Internship
               </h3>
             </div>
@@ -74,13 +74,13 @@ export default function CareerSection({ internship, careerSupport }: Props) {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7 }}
-            className="p-10 md:p-12 rounded-3xl bg-slate-900 border border-slate-800 shadow-[0_30px_60px_rgba(0,0,0,0.3)] hover:shadow-[0_40px_80px_rgba(0,0,0,0.4)] transition-all duration-500"
+            className="y2k-card-lavender p-10 md:p-12"
           >
             <div className="flex items-center gap-4 mb-10">
-              <div className="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.2)]">
-                <Briefcase className="text-blue-400" size={24} />
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
+                <Briefcase className="text-[#111111]" size={24} />
               </div>
-              <h3 className="text-3xl font-bold text-white tracking-tight">
+              <h3 className="font-jakarta text-3xl font-extrabold tracking-tight text-[#111111]">
                 Career Support
               </h3>
             </div>
@@ -97,9 +97,9 @@ export default function CareerSection({ internship, careerSupport }: Props) {
                     className="flex gap-4 items-start group"
                   >
                     <div className="mt-1">
-                      <CheckCircle2 className="text-blue-400" size={20} />
+                      <CheckCircle2 className="text-[#6D28D9]" size={20} />
                     </div>
-                    <span className="text-slate-400 font-medium leading-relaxed group-hover:text-slate-200 transition-colors">
+                    <span className="font-medium leading-relaxed text-[#111111]">
                       {item}
                     </span>
                   </motion.li>

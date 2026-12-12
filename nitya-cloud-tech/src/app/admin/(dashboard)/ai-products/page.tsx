@@ -156,7 +156,7 @@ export default function AdminAiProductsPage() {
   const getAdminJson = async <T,>(path: string): Promise<{ ok: boolean; data?: T; message?: string }> => {
     const res = await fetch(`/api/admin/proxy/${path}`, { cache: "no-store" });
     if (res.status === 401) {
-      window.location.href = "/admin/login";
+      window.location.href = "/login";
       return { ok: false, message: "Session expired" };
     }
     const json = await res.json().catch(() => ({}));

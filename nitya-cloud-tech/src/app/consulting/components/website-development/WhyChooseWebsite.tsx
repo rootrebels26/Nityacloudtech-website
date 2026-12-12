@@ -47,20 +47,19 @@ export default function WhyChooseWebsite() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ amount: 0.18 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="overflow-hidden rounded-[2.2rem] border border-slate-200 bg-white"
+          className="overflow-hidden rounded-2xl border-2 border-[#111111] bg-white shadow-[6px_6px_0_#C9B3FF]"
         >
           <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <div className="relative overflow-hidden bg-blue-950 px-6 py-10 text-white md:px-8 lg:px-10">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.14),_transparent_60%)]" />
+            <div className="relative overflow-hidden border-b-2 border-[#111111] bg-[#F3ECFF] px-6 py-10 text-[#111111] lg:border-b-0 lg:border-r-2 md:px-8 lg:px-10">
               <div className="relative">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white/90">
+                <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold text-[#111111]">
                   <Sparkles size={14} />
                   Why Businesses Choose This
                 </div>
 
                 
 
-                <p className="mt-5 max-w-md text-base leading-8 text-blue-100/85">
+                <p className="mt-5 max-w-md text-base leading-8 text-[#4A4A5A]">
                   Our approach ensures your website not only looks great but also performs well and scales with your business needs.
                 </p>
 
@@ -71,15 +70,15 @@ export default function WhyChooseWebsite() {
                     "Scalable development support.",
                   ].map((item) => (
                     <div key={item} className="flex items-start gap-3">
-                      <span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-blue-200" />
-                      <p className="text-sm leading-7 text-blue-100/85">{item}</p>
+                      <span className="mt-2 h-2.5 w-2.5 rounded-full border border-[#111111] bg-[#7CFF00]" />
+                      <p className="text-sm font-medium leading-7 text-[#111111]">{item}</p>
                     </div>
                   ))}
                 </div>
 
                 <Link
                   href="/contact?type=consulting"
-                  className="group mt-8 inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-sm font-semibold text-blue-950 transition hover:bg-blue-50"
+                  className="y2k-btn-accent group mt-8 inline-flex items-center gap-2 px-6 py-3.5 text-sm"
                 >
                   Discuss Website Goals
                   <ArrowRight

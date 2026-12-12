@@ -57,32 +57,32 @@ export default function ProgramsLiveClient() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 whileHover={{ y: -8 }}
-                className="group flex h-full flex-col rounded-3xl border border-slate-100 bg-white p-8 shadow-[0_15px_45px_rgba(0,0,0,0.03)] transition-all duration-300 hover:border-blue-100 hover:bg-slate-50 hover:shadow-[0_45px_80px_rgba(0,0,0,0.06)]"
+                className="y2k-card group flex h-full flex-col p-8 transition-all duration-300"
               >
-                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 shadow-lg transition-colors duration-300 group-hover:bg-blue-600">
+                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-colors duration-300 group-hover:bg-[#7CFF00]">
                   <BookOpen
-                    className="text-white transition-colors duration-300"
+                    className="text-[#111111]"
                     size={24}
                     strokeWidth={2.5}
                   />
                 </div>
 
-                <h2 className="mb-4 text-2xl font-bold tracking-tight text-slate-900">
+                <h2 className="font-jakarta mb-4 text-2xl font-extrabold tracking-tight text-[#111111]">
                   {program.title}
                 </h2>
 
-                <p className="mb-6 flex-grow text-sm font-medium leading-relaxed text-slate-500">
+                <p className="mb-6 flex-grow text-sm font-medium leading-relaxed text-[#4A4A5A]">
                   {program.description}
                 </p>
 
-                <div className="mb-8 flex items-center gap-2 border-t border-slate-100 pt-6 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  <Clock size={16} className="text-blue-600" />
+                <div className="mb-8 flex items-center gap-2 border-t border-[#111111]/15 pt-6 font-y2k-mono text-xs font-bold uppercase tracking-wider text-[#4A4A5A]">
+                  <Clock size={16} className="text-[#6D28D9]" />
                   {program.duration}
                 </div>
 
                 <Link
                   href={`/programs/live/${slug}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-xs font-bold uppercase tracking-widest text-white shadow-lg shadow-slate-900/10 transition-colors group-hover:bg-blue-600"
+                  className="y2k-btn-accent inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs uppercase tracking-wider"
                 >
                   View Program Details
                   <ArrowRight

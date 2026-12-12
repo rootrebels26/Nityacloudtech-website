@@ -69,7 +69,7 @@ const initialForm = {
 };
 
 const inputClass =
-  "w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-50";
+  "w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] px-4 py-3.5 text-sm text-[#111111] outline-none transition placeholder:text-[#6B6B7A] focus:border-[#6D28D9] focus:bg-white focus:ring-2 focus:ring-[#C9B3FF]";
 
 type FormStatus =
   | { type: "idle"; message: "" }
@@ -166,11 +166,8 @@ export default function ContactPage() {
 
   return (
     <>
-      <main className="overflow-hidden bg-[#f5f9ff] text-slate-950">
-        <section className="relative px-6 pt-20 pb-16 lg:pt-24">
-          <div className="pointer-events-none absolute left-0 top-28 h-72 w-24 rounded-r-full bg-blue-100/70" />
-          <div className="pointer-events-none absolute right-0 bottom-12 h-80 w-28 rounded-l-full bg-blue-100/70" />
-
+      <main className="overflow-hidden bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+        <section className="relative px-6 pt-16 pb-14 lg:pt-20">
           <div className="relative z-10 mx-auto max-w-7xl">
             <div className="mx-auto max-w-4xl text-center">
               <motion.div
@@ -178,16 +175,16 @@ export default function ContactPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-blue-900 shadow-sm">
+                <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
                   <BadgeCheck size={14} />
                   Contact Nitya CloudTech
                 </div>
 
-               <h1 className="mt-7 text-4xl font-semibold leading-tight tracking-tight text-slate-700 md:text-4xl">
+                <h1 className="font-jakarta mt-6 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
                   Tell us what you want to build, learn, or hire.
                 </h1>
 
-                <p className="mx-auto mt-7 max-w-3xl text-base leading-8 text-slate-600 md:text-lg">
+                <p className="mx-auto mt-5 max-w-3xl text-base leading-8 text-[#4A4A5A] md:text-lg">
                   Use this page for training inquiries, consulting discussions,
                   hiring support, partnerships, or project conversations. Your
                   inquiry is saved directly for our team to follow up.
@@ -205,15 +202,15 @@ export default function ContactPage() {
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.14 + index * 0.07 }}
-                    className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(15,23,42,0.05)]"
+                    className="y2k-card p-6"
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111]">
                       <Icon size={22} />
                     </div>
-                    <h2 className="mt-6 text-xl font-semibold text-slate-950">
+                    <h2 className="font-jakarta mt-6 text-xl font-bold text-[#111111]">
                       {item.title}
                     </h2>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
+                    <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                       {item.desc}
                     </p>
                   </motion.div>
@@ -223,7 +220,7 @@ export default function ContactPage() {
           </div>
         </section>
 
-        <section className="bg-white px-6 py-20 lg:py-24">
+        <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
           <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
             <motion.aside
               initial={{ opacity: 0, x: -24 }}
@@ -232,37 +229,37 @@ export default function ContactPage() {
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
               className="lg:sticky lg:top-28 lg:self-start"
             >
-              <div className="rounded-[2.25rem] bg-blue-950 p-6 text-white md:p-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100/80">
+              <div className="y2k-card-lavender p-6 text-[#111111] md:p-8">
+                <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#111111]">
                   Direct support
                 </p>
-                <h2 className="mt-4 text-3xl font-semibold tracking-tight">
+                <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-[#111111]">
                   We route your inquiry to the right conversation.
                 </h2>
-                <p className="mt-5 text-sm leading-7 text-blue-100/80">
+                <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
                   Share your requirement clearly and our team can respond with
                   the right next step for programs, consulting, or hiring.
                 </p>
 
-                <div className="mt-8 space-y-3">
+                <div className="mt-7 space-y-3">
                   {[
                     "Saved into the leads system",
                     "Reviewed by the Nitya CloudTech team",
                     "Follow-up based on your selected interest",
                   ].map((item) => (
-                    <div key={item} className="flex items-center gap-3 text-sm">
-                      <CheckCircle2 className="h-4 w-4 text-blue-200" />
+                    <div key={item} className="flex items-center gap-3 text-sm font-medium text-[#111111]">
+                      <CheckCircle2 className="h-4 w-4 text-[#6D28D9]" />
                       {item}
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-8 rounded-[1.5rem] border border-white/10 bg-white/10 p-5">
+                <div className="mt-7 rounded-xl border-[1.5px] border-[#111111] bg-white p-5">
                   <div className="flex items-start gap-3">
-                    <Clock className="mt-1 h-5 w-5 text-blue-100" />
+                    <Clock className="mt-1 h-5 w-5 text-[#6D28D9]" />
                     <div>
-                      <p className="text-sm font-semibold">Response window</p>
-                      <p className="mt-1 text-sm leading-6 text-blue-100/80">
+                      <p className="text-sm font-bold text-[#111111]">Response window</p>
+                      <p className="mt-1 text-sm leading-6 text-[#4A4A5A]">
                         Usually within 24 hours on working days.
                       </p>
                     </div>
@@ -284,23 +281,23 @@ export default function ContactPage() {
                           ? "noopener noreferrer"
                           : undefined
                       }
-                      className="group rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5 transition hover:border-blue-200 hover:bg-white"
+                      className="y2k-card group p-5 transition hover:bg-[#F3ECFF]"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-blue-900 ring-1 ring-slate-200">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
                           <Icon size={19} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-950">
+                          <p className="text-sm font-bold text-[#111111]">
                             {item.title}
                           </p>
-                          <p className="mt-1 truncate text-sm text-slate-500">
+                          <p className="mt-1 truncate text-sm text-[#4A4A5A]">
                             {item.value}
                           </p>
                         </div>
                         <ArrowRight
                           size={16}
-                          className="ml-auto text-slate-300 transition group-hover:translate-x-1 group-hover:text-blue-900"
+                          className="ml-auto text-[#111111] transition group-hover:translate-x-1"
                         />
                       </div>
                     </a>
@@ -314,19 +311,19 @@ export default function ContactPage() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-[2.25rem] border border-slate-200 bg-[#f5f9ff] p-4 md:p-6"
+              className="rounded-2xl border-2 border-[#111111] bg-[#FAF8FF] p-4 shadow-[6px_6px_0_#C9B3FF] md:p-6"
             >
-              <div className="rounded-[1.8rem] bg-white p-6 md:p-8">
+              <div className="rounded-xl border-[1.5px] border-[#111111] bg-white p-6 md:p-8">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-900">
+                    <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
                       Inquiry Form
                     </p>
-                    <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
+                    <h2 className="font-jakarta mt-2 text-3xl font-extrabold tracking-tight text-[#111111]">
                       Send the details
                     </h2>
                   </div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-900">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold text-[#111111]">
                     <ShieldCheck size={14} />
                     Connected to leads
                   </div>
@@ -455,7 +452,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="group mt-2 inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-blue-900 px-6 py-4 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="y2k-btn-accent group mt-2 inline-flex w-full items-center justify-center gap-3 px-6 py-4 text-sm disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {isSubmitting ? "Submitting inquiry..." : "Submit Inquiry"}
                     {!isSubmitting && (
@@ -487,7 +484,7 @@ function Field({
 }) {
   return (
     <label htmlFor={htmlFor} className="grid gap-2">
-      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+      <span className="font-y2k-mono text-xs font-bold uppercase tracking-[0.18em] text-[#4A4A5A]">
         {label}
       </span>
       {children}

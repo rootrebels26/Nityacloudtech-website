@@ -9,8 +9,6 @@ import {
   LayoutPanelTop,
   MonitorSmartphone,
   SearchCheck,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 const proofPoints = [
@@ -83,7 +81,7 @@ export default function WebsiteHero() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 href="/contact?type=consulting"
-                className="group inline-flex items-center gap-2 rounded-2xl bg-blue-900 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+                className="y2k-btn-accent group inline-flex items-center gap-2 px-6 py-3.5 text-sm"
               >
                Request a Website Proposal
                 <ArrowRight
@@ -94,7 +92,7 @@ export default function WebsiteHero() {
 
               <Link
                 href="#solutions"
-                className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100"
+                className="y2k-btn-secondary inline-flex items-center px-6 py-3.5 text-sm"
               >
                 See What We Build
               </Link>
@@ -121,21 +119,21 @@ export default function WebsiteHero() {
             transition={{ duration: 0.8, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="relative"
           >
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
-              <div className="rounded-[1.6rem] bg-slate-950 p-5 text-white">
+            <div className="rounded-2xl border-2 border-[#111111] bg-white p-4 shadow-[6px_6px_0_#C9B3FF]">
+              <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#111111] p-5 text-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/35" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/35" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/35" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#7CFF00]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#C9B3FF]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/50" />
                   </div>
-                  <span className="text-xs font-medium tracking-[0.2em] text-white/60">
+                  <span className="font-y2k-mono text-xs font-bold tracking-[0.2em] text-[#7CFF00]">
                    OUR APPROACH
                   </span>
                 </div>
 
-                <div className="mt-5 rounded-[1.4rem] bg-white p-4 text-slate-900">
-                  <div className="rounded-[1.2rem] bg-blue-50 p-5">
+                <div className="mt-5 rounded-xl border border-[#111111] bg-white p-4 text-[#111111]">
+                  <div className="rounded-xl border border-[#111111]/20 bg-[#F3ECFF] p-5">
                     <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-900">
                       Website strategy
                     </p>

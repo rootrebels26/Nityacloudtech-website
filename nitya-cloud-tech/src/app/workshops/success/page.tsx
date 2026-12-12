@@ -17,32 +17,32 @@ export default function SuccessPage() {
   }, [searchParams]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center px-6">
-      <div className="max-w-md w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 text-center shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)]">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAF8FF] px-6 text-[#111111] y2k-artboard-grid">
+      <div className="y2k-card w-full max-w-md p-8 text-center">
 
-        <CheckCircle className="text-green-400 mx-auto mb-4" size={60} />
+        <CheckCircle className="mx-auto mb-4 text-[#16A34A]" size={60} />
 
-        <h1 className="text-2xl font-bold">
-          🎉 Registration Successful
+        <h1 className="font-jakarta text-2xl font-extrabold text-[#111111]">
+          Registration Successful
         </h1>
 
-        <p className="text-slate-300 mt-3">
+        <p className="mt-3 text-[#4A4A5A]">
           You have successfully registered for the workshop.
         </p>
 
         {workshop?.title && (
-          <p className="text-cyan-400 mt-2 text-sm font-medium">
+          <p className="mt-2 text-sm font-bold text-[#6D28D9]">
             Workshop: {workshop.title}
           </p>
         )}
 
-        <p className="text-slate-400 mt-4 text-sm">
+        <p className="mt-4 text-sm text-[#4A4A5A]">
           You will receive further details via email shortly.
         </p>
 
         {/* WhatsApp Notice */}
-        <div className="mt-6 text-green-300 text-sm bg-green-500/5 border border-green-500/20 rounded-xl px-4 py-3">
-          👉 Join WhatsApp group for updates & meeting links
+        <div className="mt-6 rounded-xl border border-[#111111] bg-[#7CFF00]/25 px-4 py-3 text-sm font-semibold text-[#111111]">
+          Join WhatsApp group for updates &amp; meeting links
         </div>
 
         {/* WhatsApp Button */}
@@ -51,22 +51,22 @@ export default function SuccessPage() {
             href={workshop.whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="block mt-4"
+            className="mt-4 block"
           >
-            <button className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-green-600 hover:bg-green-500 text-white font-medium transition">
+            <button className="y2k-btn-accent flex w-full items-center justify-center gap-2 py-3 text-sm">
               <MessageCircle size={18} />
               Join WhatsApp Group
             </button>
           </a>
         ) : (
-          <p className="text-yellow-400 text-sm mt-4">
+          <p className="mt-4 text-sm font-medium text-[#B45309]">
             WhatsApp group link will be shared shortly.
           </p>
         )}
 
         <Link
           href="/workshops"
-          className="inline-block mt-6 px-6 py-3 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-500 hover:opacity-90 transition"
+          className="y2k-btn-secondary mt-6 inline-block px-6 py-3 text-sm"
         >
           Explore More Workshops
         </Link>

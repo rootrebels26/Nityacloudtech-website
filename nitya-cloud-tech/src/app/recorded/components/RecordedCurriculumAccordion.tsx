@@ -15,9 +15,9 @@ export default function RecordedCurriculumAccordion({
   onToggle,
 }: RecordedCurriculumAccordionProps) {
   return (
-    <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 shadow-[0_0_40px_rgba(59,130,246,0.1)]">
-      <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-        <BookOpen size={18} />
+    <div className="y2k-card p-6">
+      <h2 className="font-jakarta mb-6 flex items-center gap-2 text-xl font-extrabold text-[#111111]">
+        <BookOpen size={18} className="text-[#6D28D9]" />
         Course Curriculum
       </h2>
 
@@ -25,13 +25,13 @@ export default function RecordedCurriculumAccordion({
         {curriculum.map((item, index) => (
           <div
             key={index}
-            className="border border-white/10 rounded-xl overflow-hidden"
+            className="overflow-hidden rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF]"
           >
             <button
               onClick={() => onToggle(index)}
-              className="w-full flex justify-between items-center p-4 hover:bg-white/5 transition"
+              className="flex w-full items-center justify-between p-4 font-medium text-[#111111] transition hover:bg-[#F3ECFF]"
             >
-              <span className="text-sm">{item}</span>
+              <span className="text-sm font-bold">{item}</span>
 
               <ChevronDown
                 size={18}
@@ -43,7 +43,7 @@ export default function RecordedCurriculumAccordion({
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
-                className="px-4 pb-4 text-sm text-slate-400"
+                className="border-t border-[#111111]/15 px-4 py-3 text-sm text-[#4A4A5A]"
               >
                 Detailed implementation and real-world examples included.
               </motion.div>

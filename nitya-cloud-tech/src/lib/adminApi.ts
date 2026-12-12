@@ -14,7 +14,7 @@ export function useAdminApi<T>(path: string, deps: unknown[] = []) {
     try {
       const response = await fetch(`/api/admin/proxy/${path}`, { cache: "no-store" });
       if (response.status === 401) {
-        window.location.href = "/admin/login";
+        window.location.href = "/login";
         return;
       }
       const body = await response.json().catch(() => ({}));
@@ -52,7 +52,7 @@ export async function adminRequest(
   });
 
   if (response.status === 401) {
-    window.location.href = "/admin/login";
+    window.location.href = "/login";
     return { ok: false, data: null, message: "Session expired." };
   }
 

@@ -20,20 +20,20 @@ export default function RouteError({
   }, [error]);
 
   return (
-    <div className="marketing-surface bg-[#f5f9ff] px-6 py-20 dark:bg-[#0b1220] lg:py-28">
-      <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700 dark:text-amber-300">
+    <div className="bg-[#FAF8FF] px-6 py-20 text-[#111111] y2k-artboard-grid lg:py-28">
+      <div className="y2k-card mx-auto max-w-2xl p-8 text-center md:p-10">
+        <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#FEF3C7] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#111111]">
           Something went wrong
         </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 sm:text-4xl">
+        <h1 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
           We could not finish loading this page
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300">
+        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-[#4A4A5A]">
           Your data is safe. Retrying usually fixes a temporary network or server problem.
         </p>
 
         {error.digest ? (
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-xs text-[#4A4A5A]">
             Reference: <code>{error.digest}</code>
           </p>
         ) : null}
@@ -42,13 +42,13 @@ export default function RouteError({
           <button
             type="button"
             onClick={reset}
-            className="rounded-xl bg-blue-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+            className="y2k-btn-accent px-6 py-3 text-sm"
           >
             Try again
           </button>
           <Link
             href="/"
-            className="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-900 transition hover:border-blue-300 hover:text-blue-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="y2k-btn-secondary px-6 py-3 text-sm"
           >
             Back to homepage
           </Link>

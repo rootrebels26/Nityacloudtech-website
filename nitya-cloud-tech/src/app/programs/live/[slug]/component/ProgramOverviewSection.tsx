@@ -56,28 +56,28 @@ export default function ProgramOverviewSection({
           <div className="grid md:grid-cols-2 gap-8 text-left border-t border-slate-100 pt-10">
 
             <div className="flex gap-5 items-start group">
-              <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center shrink-0 border border-blue-100 group-hover:bg-blue-600 transition-all duration-300">
-                <BookOpen className="w-5 h-5 text-blue-600 group-hover:text-white transition-colors duration-300" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-all duration-300 group-hover:bg-[#7CFF00]">
+                <BookOpen className="h-5 w-5 text-[#111111]" />
               </div>
               <div>
-                <h3 className="text-[1.1rem] font-bold text-slate-900 mb-1">
+                <h3 className="font-jakarta mb-1 text-[1.1rem] font-bold text-[#111111]">
                   Structured Learning
                 </h3>
-                <p className="text-sm text-slate-500 leading-relaxed font-medium">
+                <p className="text-sm font-medium leading-relaxed text-[#4A4A5A]">
                   Industry standard curriculum with comprehensive practical experience on live projects.
                 </p>
               </div>
             </div>
 
             <div className="flex gap-5 items-start group">
-              <div className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 group-hover:bg-blue-600 group-hover:border-blue-500 transition-all duration-300 shadow-lg">
-                <Target className="w-5 h-5 text-white transition-colors duration-300" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111] transition-all duration-300">
+                <Target className="h-5 w-5 text-[#111111]" />
               </div>
               <div>
-                <h3 className="text-[1.1rem] font-bold text-slate-900 mb-1">
+                <h3 className="font-jakarta mb-1 text-[1.1rem] font-bold text-[#111111]">
                   Career Preparation
                 </h3>
-                <p className="text-sm text-slate-500 leading-relaxed font-medium">
+                <p className="text-sm font-medium leading-relaxed text-[#4A4A5A]">
                   Become fully industry-ready with intensive career-focused guidance and mentorship.
                 </p>
               </div>

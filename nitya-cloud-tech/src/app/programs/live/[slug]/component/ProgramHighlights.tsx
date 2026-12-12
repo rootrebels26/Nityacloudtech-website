@@ -44,11 +44,11 @@ export default function ProgramHighlights({
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: i * 0.1 }}
                 whileHover={{ y: -8 }}
-                className="group p-10 rounded-3xl bg-white border border-slate-200 shadow-[0_15px_40px_rgba(0,0,0,0.03)] hover:shadow-[0_40px_80px_rgba(0,0,0,0.06)] transition-all duration-500 hover:border-blue-200"
+                className="y2k-card group p-10 transition-all duration-500"
               >
                 {/* Icon */}
-                <div className="mb-6 w-14 h-14 flex items-center justify-center rounded-2xl bg-slate-900 group-hover:bg-blue-600 group-hover:scale-110 transition-all duration-300 shadow-md">
-                  <Icon className="text-white transition-colors duration-300" size={26} />
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-all duration-300 group-hover:scale-110 group-hover:bg-[#7CFF00]">
+                  <Icon className="text-[#111111]" size={26} />
                 </div>
 
                 {/* Title */}

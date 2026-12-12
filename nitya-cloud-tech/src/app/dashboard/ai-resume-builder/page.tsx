@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
   FileJson,
@@ -31,7 +31,11 @@ import {
   useToast,
 } from "@/Components/ui";
 import { A4PageSheet } from "@/Components/ai-resume-builder/engine/A4PageSheet";
-import { CanvaDesignPanel } from "@/Components/ai-resume-builder/engine/CanvaDesignPanel";
+import {
+  CanvaDesignPanel,
+  COLOR_PALETTES,
+  FONT_PAIRINGS,
+} from "@/Components/ai-resume-builder/engine/CanvaDesignPanel";
 import { docxService } from "@/Components/ai-resume-builder/engine/docxService";
 import { pdfService } from "@/Components/ai-resume-builder/engine/pdfService";
 import { INITIAL_RESUME_DATA } from "@/Components/ai-resume-builder/engine/initialResumeData";
@@ -619,12 +623,13 @@ export default function AIResumeBuilderPage() {
     }
   };
 
+  const deferredResumeData = useDeferredValue(resumeData);
   const pages = useMemo(() => {
-    const paginated = paginateResume(resumeData, pageMode);
+    const paginated = paginateResume(deferredResumeData, pageMode);
     return Array.isArray(paginated) && paginated.length > 0
       ? paginated
-      : [resumeData];
-  }, [resumeData, pageMode]);
+      : [deferredResumeData];
+  }, [deferredResumeData, pageMode]);
 
   if (viewMode === "start") {
     return (
@@ -892,6 +897,17 @@ export default function AIResumeBuilderPage() {
               <Download className="h-3.5 w-3.5" />
               {exporting === "pdf" ? "Exporting..." : "PDF"}
             </Button>
+
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleExportDOCX}
+              disabled={exporting !== null}
+              title="Download Microsoft Word (.docx)"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              {exporting === "docx" ? "Exporting..." : "DOCX"}
+            </Button>
           </div>
         </div>
 
@@ -1054,8 +1070,17 @@ export default function AIResumeBuilderPage() {
                         paperFormat: "a4",
                         targetPages: 1,
                         fontScale: 1,
+                        nameScale: 1,
                         lineHeight: 1.35,
                         marginSize: "normal",
+                        sectionGap: "normal",
+                        headingCase: "uppercase",
+                        letterSpacing: "normal",
+                        headerStyle: "auto",
+                        skillStyle: "auto",
+                        dividerStyle: "line",
+                        bulletStyle: "disc",
+                        backgroundColor: "#ffffff",
                       },
                     })
                   }
@@ -1268,12 +1293,68 @@ export default function AIResumeBuilderPage() {
         <div className="lg:sticky lg:top-6 lg:col-span-7">
           <div className="rounded-2xl border border-[var(--ui-border)] bg-slate-200/70 p-4 dark:bg-slate-900/60">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ui-muted)]">
-              <span>
-                Live Preview · Template:{" "}
-                <strong className="text-[var(--ui-text)]">
-                  {resumeData.templateId}
-                </strong>
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  Live Preview · Template:{" "}
+                  <strong className="text-[var(--ui-text)]">
+                    {resumeData.templateId}
+                  </strong>
+                </span>
+                <div className="hidden items-center gap-1 rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 py-0.5 sm:inline-flex">
+                  {COLOR_PALETTES.slice(0, 6).map((pal) => {
+                    const activePal =
+                      (resumeData.preferences?.primaryColor || "#0f172a").toLowerCase() ===
+                      pal.primary.toLowerCase();
+                    return (
+                      <button
+                        key={pal.id}
+                        type="button"
+                        title={`Apply ${pal.name} palette`}
+                        onClick={() =>
+                          updateData({
+                            ...resumeData,
+                            preferences: {
+                              ...resumeData.preferences,
+                              primaryColor: pal.primary,
+                              themeColor: pal.primary,
+                              accentColor: pal.accent,
+                            },
+                          })
+                        }
+                        className={`h-3.5 w-3.5 rounded-full border transition-transform hover:scale-110 ${
+                          activePal ? "ring-2 ring-[var(--ui-brand)] ring-offset-1" : "border-black/20"
+                        }`}
+                        style={{ backgroundColor: pal.primary }}
+                      />
+                    );
+                  })}
+                  <select
+                    aria-label="Quick Font Pairing"
+                    value={resumeData.preferences?.fontPairingId || ""}
+                    onChange={(e) => {
+                      const pair = FONT_PAIRINGS.find((p) => p.id === e.target.value);
+                      if (!pair) return;
+                      updateData({
+                        ...resumeData,
+                        preferences: {
+                          ...resumeData.preferences,
+                          fontPairingId: pair.id,
+                          headingFont: pair.headingFont,
+                          fontFamily: pair.fontFamily,
+                        },
+                      });
+                    }}
+                    className="ml-1 bg-transparent text-[10px] font-semibold text-[var(--ui-text)] outline-none"
+                  >
+                    <option value="">Font Pairing…</option>
+                    {FONT_PAIRINGS.map((pair) => (
+                      <option key={pair.id} value={pair.id}>
+                        {pair.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -1283,9 +1364,14 @@ export default function AIResumeBuilderPage() {
                 >
                   <ZoomOut className="h-3.5 w-3.5" />
                 </button>
-                <span className="w-10 text-center font-medium text-[var(--ui-text)]">
+                <button
+                  type="button"
+                  onClick={() => setZoom(0.75)}
+                  className="w-10 text-center font-medium text-[var(--ui-text)] hover:underline"
+                  title="Reset zoom to 75%"
+                >
                   {Math.round(zoom * 100)}%
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(1.15, +(z + 0.1).toFixed(2)))}
@@ -1318,9 +1404,9 @@ export default function AIResumeBuilderPage() {
                     pageCount={pages.length}
                     isMultiPage={pages.length > 1}
                     pageLayoutMode={pageMode}
-                    resumeData={resumeData}
-                    templateId={resumeData.templateId}
-                    designOverrides={resumeData.preferences}
+                    resumeData={deferredResumeData}
+                    templateId={deferredResumeData.templateId}
+                    designOverrides={deferredResumeData.preferences}
                   />
                 </div>
               ))}

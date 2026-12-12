@@ -114,7 +114,7 @@ export default function PlacementForm() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               disabled={loading}
-              className="w-full py-5 rounded-2xl font-bold text-white bg-slate-900 hover:bg-blue-600 shadow-lg shadow-slate-900/10 transition-all uppercase tracking-widest text-sm mt-4 flex items-center justify-center gap-2"
+              className="y2k-btn-accent mt-4 flex w-full items-center justify-center gap-2 py-4 text-sm uppercase tracking-wider"
             >
               {loading ? "Submitting..." : "Register For Placement Support"}
               <ArrowRight size={18} />

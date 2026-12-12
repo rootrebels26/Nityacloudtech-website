@@ -96,17 +96,17 @@ export default function InternshipBenefits() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   whileHover={{ y: -5 }}
-                  className="group bg-white rounded-3xl p-8 hover:bg-slate-50 transition-all duration-300 border border-slate-100 shadow-[0_15px_45px_rgba(0,0,0,0.03)] hover:shadow-[0_45px_80px_rgba(0,0,0,0.06)] flex flex-col hover:border-blue-100"
+                  className="y2k-card group flex flex-col p-8 transition-all duration-300"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center mb-6 group-hover:bg-blue-600 transition-colors duration-300 shadow-md">
-                    <Icon className="text-white transition-colors duration-300" size={24} />
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-colors duration-300 group-hover:bg-[#7CFF00]">
+                    <Icon className="text-[#111111]" size={24} />
                   </div>
 
-                  <h3 className="text-xl font-bold text-slate-900 mb-4 tracking-tight">
+                  <h3 className="font-jakarta mb-4 text-xl font-extrabold tracking-tight text-[#111111]">
                     {benefit.title}
                   </h3>
 
-                  <p className="text-slate-500 text-sm leading-relaxed font-medium">
+                  <p className="text-sm font-medium leading-relaxed text-[#4A4A5A]">
                     {benefit.desc}
                   </p>
                 </motion.div>
@@ -120,7 +120,7 @@ export default function InternshipBenefits() {
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="inline-flex items-center justify-center gap-3 px-10 py-5 rounded-2xl font-bold text-white bg-slate-900 shadow-lg shadow-slate-900/10 transition-all uppercase tracking-widest text-sm hover:bg-blue-600"
+                className="y2k-btn-accent inline-flex items-center justify-center gap-3 px-10 py-4 text-sm uppercase tracking-wider"
               >
                 Apply For Internship
                 <ArrowRight size={20} />

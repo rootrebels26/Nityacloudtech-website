@@ -5,30 +5,26 @@ import { CheckCircle } from "lucide-react";
 
 export default function SuccessPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center px-6 relative overflow-hidden">
-
-      {/* Glow Effects */}
-      <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] bg-blue-600/10 blur-[120px] rounded-full" />
-      <div className="absolute bottom-[-10%] left-[-5%] w-[35%] h-[35%] bg-indigo-500/10 blur-[120px] rounded-full" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FAF8FF] px-6 text-[#111111] y2k-artboard-grid">
 
       {/* Card */}
-      <div className="max-w-md w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 text-center shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)] z-10">
+      <div className="y2k-card z-10 w-full max-w-md p-8 text-center">
         
         {/* Icon */}
-        <CheckCircle className="text-green-400 mx-auto mb-4" size={60} />
+        <CheckCircle className="mx-auto mb-4 text-[#16A34A]" size={60} />
 
         {/* Title */}
-        <h1 className="text-2xl font-bold">
-          🎉 Payment Successful
+        <h1 className="font-jakarta text-2xl font-extrabold text-[#111111]">
+          Payment Successful
         </h1>
 
         {/* Message */}
-        <p className="text-slate-300 mt-3">
+        <p className="mt-3 text-[#4A4A5A]">
           Your enrollment has been completed successfully.
         </p>
 
         {/* Info */}
-        <p className="text-slate-400 mt-4 text-sm">
+        <p className="mt-4 text-sm text-[#4A4A5A]">
           You will receive course access details on your email shortly 
         </p>
 
@@ -38,7 +34,7 @@ export default function SuccessPage() {
           {/* Explore Courses */}
           <Link
             href="/recorded"
-            className="block w-full px-6 py-3 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-90 transition"
+            className="y2k-btn-accent block w-full px-6 py-3 text-sm"
           >
             Explore More Courses
           </Link>
@@ -46,7 +42,7 @@ export default function SuccessPage() {
           {/* Home */}
           <Link
             href="/"
-            className="block w-full px-6 py-3 rounded-lg bg-white/10 hover:bg-white/20 transition"
+            className="y2k-btn-secondary block w-full px-6 py-3 text-sm"
           >
             Go to Home
           </Link>

@@ -122,20 +122,20 @@ export default function ProcessSection() {
                     }}
                     className="relative"
                   >
-                    <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-blue-900 text-white shadow-[0_14px_30px_rgba(29,78,216,0.18)]">
+                    <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
                       <Icon size={22} />
                     </div>
 
-                    <div className="mt-4 rounded-[1.5rem] border border-slate-200 bg-slate-50 p-5 transition-colors duration-300 hover:bg-white">
-                      <span className="text-xs font-semibold tracking-[0.2em] text-blue-900">
+                    <div className="y2k-card mt-4 p-5">
+                      <span className="font-y2k-mono text-xs font-bold tracking-[0.2em] text-[#6D28D9]">
                         {step.number}
                       </span>
 
-                      <h3 className="mt-3 text-lg font-semibold tracking-tight text-slate-950">
+                      <h3 className="font-jakarta mt-3 text-lg font-extrabold tracking-tight text-[#111111]">
                         {step.title}
                       </h3>
 
-                      <p className="mt-3 text-sm leading-7 text-slate-600">
+                      <p className="mt-3 text-sm leading-7 text-[#4A4A5A]">
                         {step.description}
                       </p>
                     </div>

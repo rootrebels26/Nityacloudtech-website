@@ -31,23 +31,26 @@ export default async function CoursesPage() {
   const { items, error } = await loadCourses();
 
   return (
-    <div className="marketing-surface bg-[#f5f9ff] dark:bg-[#0b1220]">
-      <section className="border-b border-slate-200/70 px-6 py-12 dark:border-slate-800 lg:py-16">
+    <div className="bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+      <section className="border-b-2 border-[#111111] px-6 py-12 lg:py-16">
         <div className="mx-auto max-w-7xl">
-          <nav aria-label="Breadcrumb" className="text-xs text-slate-500 dark:text-slate-400">
-            <Link href="/" className="hover:text-blue-800 dark:hover:text-blue-300">
+          <nav aria-label="Breadcrumb" className="text-xs text-[#4A4A5A]">
+            <Link href="/" className="font-semibold hover:text-[#6D28D9]">
               Home
             </Link>
             <span aria-hidden="true"> / </span>
-            <span className="text-slate-700 dark:text-slate-200">Training Programs</span>
+            <span className="font-semibold text-[#111111]">Training Programs</span>
           </nav>
 
-          <h1 className="surface-heading mt-4 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 md:text-4xl">
+          <span className="font-y2k-mono mt-4 inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#111111]">
+            Training Catalog
+          </span>
+          <h1 className="font-jakarta mt-3 text-3xl font-extrabold tracking-tight text-[#111111] md:text-5xl">
             Training programs built around real projects
           </h1>
-          <p className="surface-muted mt-3 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-[#4A4A5A]">
             Mentor-led live cohorts and self-paced recorded programs. Browse the catalogue without
-            an account — enrolment needs a student login so we can grant the right access.
+            an account — enrolment uses your student login so we grant the right access.
           </p>
         </div>
       </section>
@@ -57,20 +60,20 @@ export default async function CoursesPage() {
           {error ? (
             <div
               role="alert"
-              className="rounded-2xl border border-amber-300/60 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              className="y2k-card border-[#D97706] bg-[#FEF3C7] p-5 text-sm text-[#111111]"
             >
               The program catalogue is temporarily unavailable. Please try again in a moment, or{" "}
-              <Link href="/contact" className="underline">
+              <Link href="/contact" className="font-bold underline">
                 contact the team
               </Link>
               .
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <div className="y2k-card p-10 text-center">
+              <p className="font-jakarta text-sm font-bold text-[#111111]">
                 No programs are published right now
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[#4A4A5A]">
                 New cohorts are added regularly — talk to the team about the next intake.
               </p>
             </div>

@@ -1,0 +1,472 @@
+"""Conversational interviewer turn engine.
+
+The reference implementation needed its own Groq/Gemini/OpenRouter chain. Here we
+reuse the project's existing ``get_provider()`` abstraction, so this module only
+owns *interview behaviour* â€” when to hint, when to probe, when to advance.
+
+Design rules encoded below
+--------------------------
+1. Never auto-advance on turn 1-2 unless the candidate asks to move on.
+2. Cap probing at ``MAX_TURNS_PER_QUESTION`` so a topic cannot stall the session.
+3. A hint turn never scores and never advances.
+4. Every interviewer utterance passes through ``sanitize_speech`` so clichÃ©s
+   and repeated names never reach the candidate.
+5. If the provider is offline, deterministic rules still produce a sensible
+   reply, so the interview keeps working.
+
+Public API
+----------
+- ``TurnResult``              typed result of one conversational turn
+- ``process_turn(...)``       main entry point
+- ``build_hint(...)``         structured hint for the popup modal
+- ``evaluate_turn(...)``      six-factor rubric scoring (delegates to interview_service)
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from app.services.ai import AIProviderError, extract_json, get_provider
+from app.services.ai.dialogue_guards import (
+    is_acknowledgement,
+    is_audio_check,
+    is_explicit_move_on,
+    is_greeting_only,
+    is_meta_inquiry,
+    is_stuck,
+    sanitize_speech,
+    word_count,
+)
+from app.services.ai.prompt_service import INTERVIEW_SYSTEM, converse_turn_prompt, hint_prompt
+from app.services.ai.role_profiles import get_role_hint, get_role_profile
+
+__all__ = [
+    "MAX_TURNS_PER_QUESTION",
+    "TurnResult",
+    "build_hint",
+    "process_turn",
+]
+
+# A single question may absorb at most this many candidate turns before the
+# interviewer transitions. Prevents one topic from consuming the whole session.
+MAX_TURNS_PER_QUESTION = 4
+
+# Below this many cumulative words on turn 2-3 the answer is still too thin to
+# accept, even if the model reports satisfaction.
+_SUBSTANTIVE_WORDS = 35
+
+_INTENT_PROBE = "probe_deeper"
+_INTENT_HINT = "hint_and_nudge"
+_INTENT_ADVANCE = "satisfied_transition"
+
+
+@dataclass
+class TurnResult:
+    """Outcome of one conversational turn."""
+
+    interviewer_reply: str
+    intent: str = _INTENT_PROBE
+    is_satisfied: bool = False
+    should_advance: bool = False
+    hint: Optional[str] = None
+    cumulative_answer: str = ""
+    score_now: bool = False
+    praised_concept: Optional[str] = None
+    local_fallback: bool = False
+    meta: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "interviewer_reply": self.interviewer_reply,
+            "intent": self.intent,
+            "is_satisfied": self.is_satisfied,
+            "should_advance": self.should_advance,
+            "hint": self.hint,
+            "cumulative_answer": self.cumulative_answer,
+            "score_now": self.score_now,
+            "praised_concept": self.praised_concept,
+            "local_fallback": self.local_fallback,
+            "meta": self.meta,
+        }
+
+
+def _dialogue_lines(history: list[dict[str, Any]], limit: int = 6) -> str:
+    """Render recent dialogue as ``SPEAKER: text`` lines for the prompt."""
+    lines = []
+    for turn in (history or [])[-limit:]:
+        role = str(turn.get("role") or "candidate").upper()
+        text = str(turn.get("text") or "").strip()
+        if text:
+            lines.append(f"{role}: {text[:400]}")
+    return "\n".join(lines)
+
+
+def _candidate_texts(history: list[dict[str, Any]]) -> str:
+    """Concatenate every candidate utterance for this question."""
+    parts = [
+        str(turn.get("text") or "").strip()
+        for turn in (history or [])
+        if str(turn.get("role") or "") in {"candidate", "user"} and str(turn.get("text") or "").strip()
+    ]
+    return " ".join(parts).strip()
+
+
+def _deterministic_reply(
+    *, role: str, company: str, turn_index: int, hesitant: bool, cumulative_words: int
+) -> TurnResult:
+    """Provider-independent fallback so the interview never dead-ends."""
+    profile = get_role_profile(role)
+    hint = get_role_hint(role, turn_index)
+
+    if hesitant:
+        return TurnResult(
+            interviewer_reply=(
+                f"Consider this angle: {hint} How would you approach it from there?"
+            ),
+            intent=_INTENT_HINT,
+            hint=hint,
+            local_fallback=True,
+        )
+
+    if cumulative_words < 12:
+        return TurnResult(
+            interviewer_reply=(
+                f"Walk me through the design: as a {role} at {company}, which components "
+                "would you choose and what breaks first under load?"
+            ),
+            intent=_INTENT_PROBE,
+            local_fallback=True,
+        )
+
+    return TurnResult(
+        interviewer_reply=(
+            f"That gives useful context. In production, how would you handle "
+            f"{profile['internals_focus']} when traffic doubles?"
+        ),
+        intent=_INTENT_PROBE,
+        local_fallback=True,
+    )
+
+
+def _opt_str(value: Any) -> Optional[str]:
+    text = str(value).strip() if value is not None else ""
+    return text or None
+
+
+def _closing_line(reply: str) -> str:
+    """A transition must not contain a question - the next card asks it."""
+    if "?" in reply:
+        head = reply.split("?")[0].strip()
+        if word_count(head) >= 4:
+            return f"{head}. Let's move to the next topic."
+        return "That's useful context. Let's move to the next topic."
+    if word_count(reply) < 4:
+        return "That's useful context. Let's move to the next topic."
+    return reply if reply.endswith((".", "!")) else f"{reply}."
+
+
+def _ask_model(
+    *,
+    role: str,
+    company: str,
+    difficulty: str,
+    question_number: int,
+    question_text: str,
+    candidate_message: str,
+    history: list[dict[str, Any]],
+    turn: int,
+    hesitant: bool,
+) -> tuple[str, dict[str, Any], bool]:
+    """Call the provider; on any failure fall back to deterministic rules."""
+    try:
+        provider = get_provider()
+        result = provider.complete(
+            INTERVIEW_SYSTEM,
+            converse_turn_prompt(
+                role=role,
+                company=company,
+                difficulty=difficulty,
+                question_number=question_number,
+                question_text=question_text,
+                candidate_message=candidate_message,
+                dialogue_lines=_dialogue_lines(history),
+                turn_index=turn,
+                is_hesitant=hesitant,
+            ),
+            temperature=0.35,
+            max_tokens=300,
+            json_mode=True,
+        )
+        parsed = extract_json(result.text)
+        reply = str(parsed.get("interviewer_reply") or "").strip()
+        if not reply:
+            raise AIProviderError("Empty interviewer reply.")
+        return reply, parsed, bool(result.meta.get("local_fallback"))
+    except Exception:  # noqa: BLE001 - provider chain is best-effort
+        cumulative_words = word_count(_candidate_texts(history) + " " + candidate_message)
+        fallback = _deterministic_reply(
+            role=role,
+            company=company,
+            turn_index=turn,
+            hesitant=hesitant,
+            cumulative_words=cumulative_words,
+        )
+        parsed = {
+            "intent": fallback.intent,
+            "should_advance": fallback.should_advance,
+            "is_satisfied": fallback.is_satisfied,
+            "hint": fallback.hint,
+        }
+        return fallback.interviewer_reply, parsed, True
+
+
+def process_turn(
+    *,
+    role: str,
+    company: str,
+    difficulty: str,
+    question_number: int,
+    question_text: str,
+    candidate_message: str,
+    dialogue_history: Optional[list[dict[str, Any]]] = None,
+    turn_index: int = 1,
+    expected_concepts: Optional[list[str]] = None,
+    request_hint: bool = False,
+    candidate_name: str = "",
+) -> TurnResult:
+    """Process one candidate message and decide how the interviewer responds.
+
+    ``turn_index`` is 1-based and counts candidate turns for this question. The
+    ladder is:
+
+    - mic check / rapport / greeting / "ok" -> re-anchor, never score
+    - stuck (first time)                    -> hint, never score
+    - stuck (repeat or explicit move-on)    -> evaluate and advance
+    - hint explicitly requested             -> hint, never score, never advance
+    - turn budget exhausted                 -> evaluate and advance
+    - otherwise                             -> model probe, clamped by word counts
+    """
+    message = (candidate_message or "").strip()
+    history = dialogue_history or []
+    turn = max(1, int(turn_index))
+    prior_cumulative = _candidate_texts(history)
+    combined_answer = f"{prior_cumulative} {message}".strip() if prior_cumulative else message
+    cumulative_words = word_count(combined_answer)
+    explicit_move = is_explicit_move_on(message)
+
+    # --- 1. Non-technical input: re-anchor, never score ---------------------
+    if is_audio_check(message):
+        return TurnResult(
+            interviewer_reply=(
+                "I can hear you clearly. Whenever you're ready, walk me through your "
+                "approach to this question."
+            ),
+            intent=_INTENT_PROBE,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_meta_inquiry(message):
+        return TurnResult(
+            interviewer_reply=(
+                f"I have your application and resume in front of me for this {role} role "
+                f"at {company}. Let's use it: how would you approach the question on screen?"
+            ),
+            intent=_INTENT_PROBE,
+            cumulative_answer=prior_cumulative,
+        )
+
+
+
+    if is_greeting_only(message):
+        return TurnResult(
+            interviewer_reply=(
+                "Hello, good to meet you. Let's begin: how would you approach the "
+                f"question in front of you as a {role}?"
+            ),
+            intent=_INTENT_PROBE,
+            cumulative_answer=prior_cumulative,
+        )
+
+    if is_acknowledgement(message):
+        return TurnResult(
+            interviewer_reply=(
+                "Great. Walk me through your design: which components would you choose, "
+                "and what is your high-level approach?"
+            ),
+            intent=_INTENT_PROBE,
+            cumulative_answer=prior_cumulative,
+        )
+
+
+
+    # --- 2. Stuck: hint first, advance only on repeat or escape ------------
+    if is_stuck(message) and not request_hint:
+        repeated = any(
+            is_stuck(str(item.get("text") or ""))
+            for item in history
+            if str(item.get("role") or "") in {"candidate", "user"}
+        )
+        if explicit_move or repeated or turn >= 2:
+            return TurnResult(
+                interviewer_reply=(
+                    "That's fine, let's keep moving. I'll note where the concept needs "
+                    "work and we can revisit it."
+                ),
+                intent=_INTENT_ADVANCE,
+                should_advance=True,
+                is_satisfied=False,
+                hint=get_role_hint(role, turn),
+                cumulative_answer=prior_cumulative or message,
+                score_now=True,
+            )
+        hint = get_role_hint(role, 0)
+        return TurnResult(
+            interviewer_reply=(
+                f"No pressure, try this angle: {hint} How would you approach it from there?"
+            ),
+            intent=_INTENT_HINT,
+            hint=hint,
+            cumulative_answer=combined_answer,
+        )
+
+    # --- 3. Explicit hint request: never score, never advance --------------
+    if request_hint:
+        hint = get_role_hint(role, turn)
+        return TurnResult(
+            interviewer_reply=(
+                f"Here's a nudge: {hint} Give it another pass with that in mind."
+            ),
+            intent=_INTENT_HINT,
+            hint=hint,
+            cumulative_answer=prior_cumulative,
+        )
+
+    # --- 4. Turn budget exhausted: evaluate and move on --------------------
+    if turn > MAX_TURNS_PER_QUESTION:
+        return TurnResult(
+            interviewer_reply=(
+                "That covers what I needed on this one. Let's move to the next topic."
+            ),
+            intent=_INTENT_ADVANCE,
+            should_advance=True,
+            is_satisfied=cumulative_words >= _SUBSTANTIVE_WORDS,
+            cumulative_answer=combined_answer,
+            score_now=True,
+        )
+
+    # --- 5. Ask the model, then clamp its decision -------------------------
+    hesitant = is_stuck(message)
+    reply, parsed, fallback_used = _ask_model(
+        role=role,
+        company=company,
+        difficulty=difficulty,
+        question_number=question_number,
+        question_text=question_text,
+        candidate_message=message,
+        history=history,
+        turn=turn,
+        hesitant=hesitant,
+    )
+
+    intent = str(parsed.get("intent") or _INTENT_PROBE)
+    should_advance = bool(parsed.get("should_advance"))
+    is_satisfied = bool(parsed.get("is_satisfied"))
+
+    # Clamp: early turns never auto-advance; thin answers never advance.
+    if explicit_move:
+        should_advance, intent = True, _INTENT_ADVANCE
+    elif turn < 2:
+        should_advance = False
+        if intent == _INTENT_ADVANCE:
+            intent = _INTENT_PROBE
+    elif turn < MAX_TURNS_PER_QUESTION and should_advance and cumulative_words < _SUBSTANTIVE_WORDS:
+        should_advance, intent = False, _INTENT_PROBE
+
+    cleaned_reply = sanitize_speech(reply, candidate_name=candidate_name)
+
+    if should_advance:
+        return TurnResult(
+            interviewer_reply=_closing_line(cleaned_reply),
+            intent=_INTENT_ADVANCE,
+            should_advance=True,
+            is_satisfied=is_satisfied,
+            cumulative_answer=combined_answer,
+            score_now=True,
+            praised_concept=_opt_str(parsed.get("praised_concept")),
+            local_fallback=fallback_used,
+        )
+
+    return TurnResult(
+        interviewer_reply=cleaned_reply,
+        intent=_INTENT_HINT if intent == _INTENT_HINT else _INTENT_PROBE,
+        is_satisfied=False,
+        should_advance=False,
+        hint=_opt_str(parsed.get("hint")),
+        cumulative_answer=combined_answer,
+        praised_concept=_opt_str(parsed.get("praised_concept")),
+        local_fallback=fallback_used,
+    )
+
+
+def build_hint(
+    *,
+    role: str,
+    company: str,
+    question_text: str,
+    expected_concepts: Optional[list[str]] = None,
+) -> dict[str, Any]:
+    """Return a structured hint for the popup modal.
+
+    The payload is always complete: title, body, named mental model and two
+    guiding questions. If the provider is down we synthesise it from the role
+    profile, so the Hint button never fails for the candidate.
+    """
+    concepts = [str(c) for c in (expected_concepts or []) if str(c).strip()]
+    profile = get_role_profile(role)
+    fallback_text = get_role_hint(role, 0)
+
+    try:
+        provider = get_provider()
+        result = provider.complete(
+            INTERVIEW_SYSTEM,
+            hint_prompt(
+                role=role, company=company, question_text=question_text, concepts=concepts
+            ),
+            temperature=0.3,
+            max_tokens=260,
+            json_mode=True,
+        )
+        parsed = extract_json(result.text)
+        title = _opt_str(parsed.get("hint_title")) or f"{role} Core Principle"
+        body = _opt_str(parsed.get("hint_text")) or fallback_text
+        mental_model = (
+            _opt_str(parsed.get("mental_model"))
+            or profile["core_pillars"].split(",")[0].strip()
+        )
+        guiding = [
+            str(q).strip() for q in (parsed.get("guiding_questions") or []) if str(q).strip()
+        ][:3]
+        if not guiding:
+            guiding = [
+                "What is the primary bottleneck or failure mode in this design?",
+                "How would you measure and verify this in production?",
+            ]
+        return {
+            "hint_title": title[:80],
+            "hint_text": body[:600],
+            "mental_model": mental_model[:160],
+            "guiding_questions": guiding,
+            "expected_concepts": concepts[:6],
+            "local_fallback": bool(result.meta.get("local_fallback")),
+        }
+    except Exception:  # noqa: BLE001 - the hint button must always answer
+        return {
+            "hint_title": f"{profile['slug'].title()} Core Principle",
+            "hint_text": fallback_text,
+            "mental_model": profile["core_pillars"].split(",")[0].strip()[:160],
+            "guiding_questions": [
+                "Which component fails first when load doubles, and how would you know?",
+                "What trade-off are you accepting, and what would make you revisit it?",
+            ],
+            "expected_concepts": concepts[:6],
+            "local_fallback": True,
+        }

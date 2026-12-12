@@ -58,7 +58,7 @@ export default function HypePopup() {
   initial={{ opacity: 0 }}
   animate={{ opacity: 1 }}
   exit={{ opacity: 0 }}
-  className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 px-3 sm:px-4 backdrop-blur-sm"
+  className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#111111]/60 px-3 sm:px-4 backdrop-blur-sm"
 >
   <motion.div
     initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -66,26 +66,26 @@ export default function HypePopup() {
     exit={{ opacity: 0, y: 20, scale: 0.95 }}
     transition={{ type: "spring", stiffness: 180, damping: 18 }}
     
-    className="relative w-full max-w-[95%] sm:max-w-md md:max-w-lg rounded-3xl border border-slate-200 bg-white text-slate-950 shadow-2xl p-4 sm:p-6"
+    className="y2k-card relative w-full max-w-[95%] p-4 text-[#111111] sm:max-w-md sm:p-6 md:max-w-lg"
   >
     {/* Close */}
     <button
       onClick={() => setShow(false)}
-      className="absolute right-3 top-3 sm:right-4 sm:top-4 p-2 text-slate-500 hover:text-black"
+      className="absolute right-3 top-3 sm:right-4 sm:top-4 rounded-full border border-[#111111] bg-[#FAF8FF] p-1.5 text-[#111111] hover:bg-[#7CFF00]"
     >
-      <X size={18} />
+      <X size={16} />
     </button>
 
     {/* Badge */}
-    <p className="text-[11px] sm:text-xs font-semibold text-red-500">
+    <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold text-[#111111] sm:text-xs">
       Limited Seats • High Demand
     </p>
 
     {/* Title */}
-    <h2 className="mt-1 text-lg sm:text-xl md:text-2xl font-bold leading-tight">
+    <h2 className="font-jakarta mt-2 text-lg font-extrabold leading-tight text-[#111111] sm:text-xl md:text-2xl">
       Microsoft Fabric Batch
       <br />
-      <span className="text-blue-600">Starts 15th October</span>
+      <span className="text-[#6D28D9]">Next Cohort Intake Open</span>
     </h2>
 
     {/* SMALL DESCRIPTION (SHORT) */}

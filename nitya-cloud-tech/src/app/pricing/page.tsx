@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Footer from "@/Components/Footer";
 
 type Plan = {
   slug: string;
@@ -64,106 +65,119 @@ export default async function PricingPage() {
   const { plans, error } = await loadPlans();
 
   return (
-    <main className="product-scope mx-auto w-full max-w-6xl px-5 py-16">
-      <header className="text-center">
-        <p className="text-xs uppercase tracking-[0.2em] text-cyan-300">Plans</p>
-        <h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">
-          Resume Builder &amp; Interview Coach
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
-          Every plan is monthly and can be cancelled anytime. Prices are set by the
-          platform administrator and shown here straight from the database.
-        </p>
-      </header>
+    <div className="bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+      <main className="mx-auto w-full max-w-6xl px-5 py-16">
+        <header className="text-center">
+          <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
+            Training &amp; Membership Plans
+          </p>
+          <h1 className="font-jakarta mt-4 text-3xl font-extrabold text-[#111111] sm:text-5xl">
+            Platform Access &amp; Student Plans
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-[#4A4A5A]">
+            Every plan is configured by the platform administrator and shown here directly from the
+            database.
+          </p>
+        </header>
 
-      {error ? (
-        <div className="mt-10 rounded-2xl border border-amber-400/30 bg-amber-400/5 p-5 text-sm text-amber-200">
-          {error} Please try again in a moment — no payment can be started while
-          pricing is unavailable.
-        </div>
-      ) : null}
+        {error ? (
+          <div className="y2k-card mt-10 border-[#D97706] bg-[#FEF3C7] p-5 text-sm text-[#111111]">
+            {error} Please try again in a moment — no payment can be started while
+            pricing is unavailable.
+          </div>
+        ) : null}
 
-      {!error && plans.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-sm text-slate-400">
-          No plans are active right now. Please check back shortly.
-        </div>
-      ) : null}
+        {!error && plans.length === 0 ? (
+          <div className="y2k-card mt-10 p-6 text-center text-sm text-[#4A4A5A]">
+            No plans are active right now. Browse{" "}
+            <Link href="/programs/live" className="font-bold text-[#6D28D9] underline">
+              live training cohorts
+            </Link>{" "}
+            or{" "}
+            <Link href="/contact" className="font-bold text-[#6D28D9] underline">
+              contact our team
+            </Link>
+            .
+          </div>
+        ) : null}
 
-      <section className="mt-10 grid gap-5 md:grid-cols-3">
-        {plans.map((plan) => {
-          const discounted = plan.promo_price !== null && plan.promo_price < plan.price;
-          const limits = [
-            limitLine("resume generations", plan.limits.resumes),
-            limitLine("interview minutes", plan.limits.interview_minutes),
-            limitLine("interview minutes / day", plan.limits.daily_interview_minutes),
-          ].filter((line): line is string => Boolean(line));
+        <section className="mt-10 grid gap-6 md:grid-cols-3">
+          {plans.map((plan) => {
+            const discounted = plan.promo_price !== null && plan.promo_price < plan.price;
+            const limits = [
+              limitLine("resume generations", plan.limits.resumes),
+              limitLine("interview minutes", plan.limits.interview_minutes),
+              limitLine("interview minutes / day", plan.limits.daily_interview_minutes),
+            ].filter((line): line is string => Boolean(line));
 
-          return (
-            <article
-              key={plan.slug}
-              className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6"
-            >
-              <h2 className="text-lg font-semibold text-white">{plan.name}</h2>
-              {plan.description ? (
-                <p className="mt-2 text-sm text-slate-400">{plan.description}</p>
-              ) : null}
-
-              <div className="mt-4 flex items-end gap-2">
-                <span className="text-3xl font-bold text-white">
-                  {inr(plan.effective_price)}
-                </span>
-                <span className="pb-1 text-xs text-slate-500">
-                  / {plan.billing_period} · {plan.validity_days} days
-                </span>
-              </div>
-              {discounted ? (
-                <p className="text-xs text-slate-500">
-                  <s>{inr(plan.price)}</s> promotional price
-                </p>
-              ) : null}
-
-              {limits.length > 0 ? (
-                <ul className="mt-4 space-y-1 text-sm text-slate-300">
-                  {limits.map((line) => (
-                    <li key={line}>• {line}</li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {plan.features.length > 0 ? (
-                <ul className="mt-3 space-y-1 text-sm text-slate-400">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>✓ {feature}</li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {plan.trial.enabled ? (
-                <p className="mt-4 rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-3 text-xs text-cyan-200">
-                  {plan.trial.days}-day trial included
-                  {plan.trial.resumes ? ` · ${plan.trial.resumes} resumes` : ""}
-                  {plan.trial.interview_minutes
-                    ? ` · ${plan.trial.interview_minutes} interview minutes`
-                    : ""}
-                </p>
-              ) : null}
-
-              <Link
-                href={`/login?next=${encodeURIComponent(`/dashboard?plan=${plan.slug}`)}`}
-                className="mt-6 inline-block rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-center text-sm font-semibold text-white"
+            return (
+              <article
+                key={plan.slug}
+                className="y2k-card flex flex-col p-6"
               >
-                Choose {plan.name}
-              </Link>
-            </article>
-          );
-        })}
-      </section>
+                <h2 className="font-jakarta text-lg font-extrabold text-[#111111]">{plan.name}</h2>
+                {plan.description ? (
+                  <p className="mt-2 text-sm text-[#4A4A5A]">{plan.description}</p>
+                ) : null}
 
-      <p className="mt-10 text-center text-xs text-slate-500">
-        Payments are processed by Razorpay. A plan is activated only after the
-        signature is verified on the server.
-      </p>
-    </main>
+                <div className="mt-4 flex items-end gap-2">
+                  <span className="font-jakarta text-3xl font-extrabold text-[#111111]">
+                    {inr(plan.effective_price)}
+                  </span>
+                  <span className="pb-1 text-xs font-medium text-[#4A4A5A]">
+                    / {plan.billing_period} · {plan.validity_days} days
+                  </span>
+                </div>
+                {discounted ? (
+                  <p className="text-xs text-[#4A4A5A]">
+                    <s>{inr(plan.price)}</s> promotional price
+                  </p>
+                ) : null}
+
+                {limits.length > 0 ? (
+                  <ul className="mt-4 space-y-1 text-sm text-[#111111]">
+                    {limits.map((line) => (
+                      <li key={line}>• {line}</li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {plan.features.length > 0 ? (
+                  <ul className="mt-3 space-y-1 text-sm text-[#4A4A5A]">
+                    {plan.features.map((feature) => (
+                      <li key={feature}>✓ {feature}</li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {plan.trial.enabled ? (
+                  <p className="mt-4 rounded-xl border border-[#111111] bg-[#F3ECFF] p-3 text-xs font-semibold text-[#111111]">
+                    {plan.trial.days}-day trial included
+                    {plan.trial.resumes ? ` · ${plan.trial.resumes} resumes` : ""}
+                    {plan.trial.interview_minutes
+                      ? ` · ${plan.trial.interview_minutes} interview minutes`
+                      : ""}
+                  </p>
+                ) : null}
+
+                <Link
+                  href={`/login?next=${encodeURIComponent(`/dashboard?plan=${plan.slug}`)}`}
+                  className="y2k-btn-accent mt-6 inline-block px-4 py-2.5 text-center text-sm"
+                >
+                  Choose {plan.name}
+                </Link>
+              </article>
+            );
+          })}
+        </section>
+
+        <p className="mt-10 text-center text-xs text-[#4A4A5A]">
+          Payments are processed by Razorpay. A plan is activated only after the
+          signature is verified on the server.
+        </p>
+      </main>
+      <Footer />
+    </div>
   );
 }
 

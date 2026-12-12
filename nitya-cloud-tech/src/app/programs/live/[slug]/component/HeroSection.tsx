@@ -28,23 +28,8 @@ export default function HeroSection({ title, description, duration, slug }: Hero
   };
 
   return (
-    <section className="relative overflow-hidden text-white min-h-[85vh] flex items-center justify-center bg-[#020617] text-center">
-      {/* Subtle Grid */}
-      <div
-        className="absolute inset-0 -z-40 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px), linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[length:70px_70px]"
-      />
-
-      {/* Animated Gradient Mesh */}
-      <div
-        className="absolute inset-0 -z-30 animate-gradient bg-[radial-gradient(circle_at_20%_30%,rgba(37,99,235,0.2),transparent_40%), radial-gradient(circle_at_80%_70%,rgba(14,165,233,0.15),transparent_40%), radial-gradient(circle_at_50%_50%,rgba(99,102,241,0.1),transparent_60%)]"
-      />
-
-      {/* Particle Layer */}
-      <div className="absolute inset-0 -z-20 pointer-events-none">
-        <div className="particles absolute inset-0"></div>
-      </div>
-
-      <div className="max-w-4xl mx-auto px-6 relative z-10 py-20 flex flex-col items-center">
+    <section className="relative flex min-h-[78vh] items-center justify-center overflow-hidden bg-[#FAF8FF] text-center text-[#111111] y2k-artboard-grid">
+      <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 py-20">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -56,31 +41,30 @@ export default function HeroSection({ title, description, duration, slug }: Hero
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 }}
-            className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-xs font-bold tracking-widest uppercase bg-blue-500/10 border border-blue-500/30 text-blue-400 mb-8 backdrop-blur"
+            className="font-y2k-mono mb-8 inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-5 py-2 text-xs font-bold tracking-widest uppercase text-[#111111]"
           >
             <Clock size={16} />
             {duration}
           </motion.div>
 
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight tracking-tight text-white mb-8">
-            <span className="gradient-text">{title}</span>
+          <h1 className="font-jakarta mb-6 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-6xl">
+            {title}
           </h1>
 
-          <p className="text-slate-300 text-lg md:text-xl max-w-2xl leading-relaxed mb-12">
+          <p className="mb-10 max-w-2xl text-lg leading-relaxed text-[#4A4A5A] md:text-xl">
             {description}
           </p>
 
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="flex flex-wrap justify-center gap-4">
             {/* Apply Button */}
             <Link href={`/programs/live/${slug}/apply`} className="inline-block">
               <button
-                className="relative px-10 py-5 rounded-2xl font-bold gradient-primary text-white overflow-hidden group glow-primary transition duration-300 hover:scale-105 flex items-center gap-2"
+                className="y2k-btn-accent group flex items-center gap-3 px-8 py-4 text-sm"
               >
-                <span className="relative z-10 flex items-center gap-3">
+                <span className="flex items-center gap-2">
                   Apply For Program
-                  <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
                 </span>
-                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out" />
               </button>
             </Link>
 
@@ -90,7 +74,7 @@ export default function HeroSection({ title, description, duration, slug }: Hero
               target={hasPDF ? "_blank" : undefined}
               rel={hasPDF ? "noopener noreferrer" : undefined}
               onClick={handleSyllabusClick}
-              className="px-10 py-5 rounded-2xl font-bold border border-slate-700 hover:bg-slate-800/60 transition text-slate-200 inline-block cursor-pointer"
+              className="y2k-btn-secondary inline-block cursor-pointer px-8 py-4 text-sm"
             >
               Download Syllabus
             </a>
@@ -101,19 +85,19 @@ export default function HeroSection({ title, description, duration, slug }: Hero
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6 }}
-            className="mt-20 pt-10 border-t border-white/5 w-full flex flex-wrap justify-center gap-12"
+            className="mt-16 flex w-full flex-wrap justify-center gap-12 border-t-2 border-[#111111] pt-10"
           >
-            <div className="text-center group">
-              <p className="text-3xl font-black text-white group-hover:text-blue-400 transition-colors">500+</p>
-              <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mt-1">Alumni Placed</p>
+            <div className="group text-center">
+              <p className="font-jakarta text-3xl font-black text-[#111111]">Live</p>
+              <p className="font-y2k-mono mt-1 text-[10px] font-bold uppercase tracking-widest text-[#4A4A5A]">Mentor Cohort</p>
             </div>
-            <div className="text-center md:border-x border-white/10 px-0 md:px-12 group">
-              <p className="text-3xl font-black text-white group-hover:text-blue-400 transition-colors">100%</p>
-              <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mt-1">Live Classes</p>
+            <div className="group border-[#111111]/20 px-0 text-center md:border-x md:px-12">
+              <p className="font-jakarta text-3xl font-black text-[#6D28D9]">100%</p>
+              <p className="font-y2k-mono mt-1 text-[10px] font-bold uppercase tracking-widest text-[#4A4A5A]">Live Classes</p>
             </div>
-            <div className="text-center group">
-              <p className="text-3xl font-black text-white group-hover:text-blue-400 transition-colors">2+</p>
-              <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest mt-1">Industry Projects</p>
+            <div className="group text-center">
+              <p className="font-jakarta text-3xl font-black text-[#111111]">Hands-on</p>
+              <p className="font-y2k-mono mt-1 text-[10px] font-bold uppercase tracking-widest text-[#4A4A5A]">Industry Projects</p>
             </div>
           </motion.div>
         </motion.div>

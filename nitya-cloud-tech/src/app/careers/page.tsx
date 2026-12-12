@@ -76,23 +76,23 @@ export default function CareersPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   whileHover={{ y: -8 }}
-                  className="group bg-white rounded-3xl p-8 hover:bg-slate-50 transition-all duration-300 border border-slate-100 shadow-[0_15px_45px_rgba(0,0,0,0.03)] hover:shadow-[0_45px_80px_rgba(0,0,0,0.06)] flex flex-col h-full hover:border-blue-100"
+                  className="y2k-card group flex h-full flex-col p-8 transition-all duration-300"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center mb-6 group-hover:bg-blue-600 transition-colors duration-300 shadow-lg">
-                    <Icon className="text-white" size={24} strokeWidth={2.5} />
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-colors duration-300 group-hover:bg-[#7CFF00]">
+                    <Icon className="text-[#111111]" size={24} strokeWidth={2.5} />
                   </div>
 
-                  <h2 className="text-2xl font-bold text-slate-900 mb-4 tracking-tight">
+                  <h2 className="font-jakarta mb-4 text-2xl font-extrabold tracking-tight text-[#111111]">
                     {item.title}
                   </h2>
 
-                  <p className="text-slate-500 text-sm mb-8 leading-relaxed flex-grow font-medium">
+                  <p className="mb-8 flex-grow text-sm font-medium leading-relaxed text-[#4A4A5A]">
                     {item.description}
                   </p>
 
                   <Link
                     href={item.link}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl font-bold text-white bg-slate-900 group-hover:bg-blue-600 transition-colors shadow-lg shadow-slate-900/10 uppercase tracking-widest text-xs"
+                    className="y2k-btn-accent inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs uppercase tracking-wider"
                   >
                     Visit Page
                     <ArrowRight

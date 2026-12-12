@@ -25,24 +25,22 @@ const guidedLearning = [
 
 export default function StructuredLearningSection() {
   return (
-    <section className="relative overflow-hidden bg-slate-950 px-4 py-20 text-white sm:px-6 lg:px-10">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.16),transparent_35%),radial-gradient(circle_at_bottom_left,rgba(59,130,246,0.14),transparent_35%)]" />
-
+    <section className="relative overflow-hidden border-t-2 border-[#111111] bg-white px-4 py-20 text-[#111111] sm:px-6 lg:px-10">
       <div className="relative mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center">
-          <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-blue-400/10 px-4 py-2 text-sm font-semibold text-cyan-200">
-            <Compass size={16} />
+          <div className="font-y2k-mono mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold text-[#111111]">
+            <Compass size={15} />
             Why Structured Learning Matters
           </div>
 
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="font-jakarta text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl lg:text-5xl">
             Resources are everywhere.{" "}
-            <span className="bg-gradient-to-r from-cyan-300 to-blue-400 bg-clip-text text-transparent">
+            <span className="text-[#6D28D9]">
               Direction is rare.
             </span>
           </h2>
 
-          <p className="mt-5 text-base leading-7 text-slate-300 sm:text-lg">
+          <p className="mt-5 text-base leading-7 text-[#4A4A5A] sm:text-lg">
             Most learners do not struggle because of lack of content. They
             struggle because they lack structure, mentorship, consistency, and a
             clear path toward job-ready skills.
@@ -51,17 +49,17 @@ export default function StructuredLearningSection() {
 
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
           {/* Self Learning Card */}
-          <div className="rounded-[32px] border border-white/10 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="y2k-card p-6 sm:p-8">
             <div className="mb-6 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-slate-300">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#111111] bg-[#FAF8FF] text-[#4A4A5A]">
                 <BookOpen size={26} />
               </div>
 
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
+                <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#4A4A5A]">
                   Self Learning
                 </p>
-                <h3 className="text-2xl font-bold text-white">
+                <h3 className="font-jakarta text-2xl font-extrabold text-[#111111]">
                   Free Resources
                 </h3>
               </div>
@@ -71,30 +69,27 @@ export default function StructuredLearningSection() {
               {selfLearning.map((item) => (
                 <div
                   key={item}
-                  className="flex items-start gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-4"
+                  className="flex items-start gap-3 rounded-xl border border-[#111111]/20 bg-[#FAF8FF] p-4"
                 >
-                  <div className="mt-1 h-2 w-2 rounded-full bg-slate-500" />
-                  <p className="text-sm leading-6 text-slate-300">{item}</p>
+                  <div className="mt-2 h-2 w-2 rounded-full bg-[#4A4A5A]" />
+                  <p className="text-sm leading-6 text-[#4A4A5A]">{item}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Guided Learning Card */}
-          <div className="relative overflow-hidden rounded-[32px] border border-blue-400/20 p-6 shadow-2xl shadow-cyan-950/30 backdrop-blur-xl sm:p-8">
-            <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
-            <div className="absolute -bottom-24 -left-20 h-56 w-56 rounded-full bg-blue-500/20 blur-3xl" />
-
+          <div className="y2k-card-lavender relative overflow-hidden p-6 sm:p-8">
             <div className="relative mb-6 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-400/20 bg-blue-400/20 text-cyan-300">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#111111] bg-[#7CFF00] text-[#111111]">
                 <Layers3 size={26} />
               </div>
 
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
                   Guided Program
                 </p>
-                <h3 className="text-2xl font-bold text-white">
+                <h3 className="font-jakarta text-2xl font-extrabold text-[#111111]">
                   Nitya CloudTech
                 </h3>
               </div>
@@ -104,37 +99,37 @@ export default function StructuredLearningSection() {
               {guidedLearning.map((item) => (
                 <div
                   key={item}
-                  className="flex items-start gap-3 rounded-2xl border border-cyan-400/10 bg-white/[0.05] p-4"
+                  className="flex items-start gap-3 rounded-xl border border-[#111111] bg-white p-4"
                 >
                   <CheckCircle2
                     size={18}
-                    className="mt-0.5 shrink-0 text-emerald-300"
+                    className="mt-0.5 shrink-0 text-[#6D28D9]"
                   />
-                  <p className="text-sm leading-6 text-slate-100">{item}</p>
+                  <p className="text-sm font-medium leading-6 text-[#111111]">{item}</p>
                 </div>
               ))}
             </div>
 
             <div className="relative mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
-                <UserRoundCheck className="mb-3 text-cyan-300" size={22} />
-                <p className="text-sm font-semibold text-white">
+              <div className="rounded-xl border border-[#111111] bg-white p-4">
+                <UserRoundCheck className="mb-3 text-[#6D28D9]" size={22} />
+                <p className="font-jakarta text-sm font-bold text-[#111111]">
                   Mentor-led sessions
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-300">
+                <p className="mt-1 text-xs leading-5 text-[#4A4A5A]">
                   Learn with live guidance and doubt support.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
+              <div className="rounded-xl border border-[#111111] bg-white p-4">
                 <BriefcaseBusiness
-                  className="mb-3 text-cyan-300"
+                  className="mb-3 text-[#6D28D9]"
                   size={22}
                 />
-                <p className="text-sm font-semibold text-white">
+                <p className="font-jakarta text-sm font-bold text-[#111111]">
                   Career-focused path
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-300">
+                <p className="mt-1 text-xs leading-5 text-[#4A4A5A]">
                   Build skills aligned with real job roles.
                 </p>
               </div>

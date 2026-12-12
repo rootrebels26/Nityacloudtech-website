@@ -24,21 +24,21 @@ export default function RecordedCourseHeader({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55 }}
     >
-      <div className="flex items-center gap-2 text-blue-400 text-sm mb-3 font-medium">
-        <Sparkles size={16} />
-        Premium Recorded Course
+      <div className="font-y2k-mono mb-3 inline-flex items-center gap-2 rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold text-[#111111]">
+        <Sparkles size={15} />
+        Recorded Course
       </div>
 
-      <h1 className="text-4xl md:text-5xl font-extrabold leading-tight">
+      <h1 className="font-jakarta text-4xl font-extrabold leading-tight text-[#111111] md:text-5xl">
         {title}
       </h1>
 
-      <p className="text-slate-400 mt-4 max-w-3xl leading-relaxed">
+      <p className="mt-4 max-w-3xl leading-relaxed text-[#4A4A5A]">
         {overview}
       </p>
 
-      <div className="flex flex-wrap items-center gap-6 mt-6 text-sm">
-        <div className="flex items-center gap-1 text-yellow-400">
+      <div className="mt-6 flex flex-wrap items-center gap-6 text-sm font-medium text-[#111111]">
+        <div className="flex items-center gap-1 text-[#CA8A04]">
           {Array.from({ length: 5 }).map((_, i) => (
             <motion.div key={i} whileHover={{ scale: 1.15 }}>
               <Star
@@ -47,21 +47,21 @@ export default function RecordedCourseHeader({
               />
             </motion.div>
           ))}
-          <span className="ml-2 text-white font-medium">{rating}</span>
+          <span className="ml-2 font-bold text-[#111111]">{rating}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-slate-300">
-          <Users size={16} className="text-blue-400" />
+        <div className="flex items-center gap-2 text-[#4A4A5A]">
+          <Users size={16} className="text-[#6D28D9]" />
           {students} learners
         </div>
 
-        <div className="flex items-center gap-2 text-slate-300">
-          <Clock size={16} className="text-indigo-400" />
+        <div className="flex items-center gap-2 text-[#4A4A5A]">
+          <Clock size={16} className="text-[#6D28D9]" />
           {duration}
         </div>
 
-        <div className="flex items-center gap-2 text-slate-300">
-          <Award size={16} className="text-emerald-400" />
+        <div className="flex items-center gap-2 text-[#4A4A5A]">
+          <Award size={16} className="text-[#16A34A]" />
           Certificate Included
         </div>
       </div>

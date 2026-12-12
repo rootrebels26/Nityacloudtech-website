@@ -4,20 +4,32 @@ Tracks each phase against the master brief. **Only verified work is marked done.
 
 ---
 
-## Current Session — Admin ERP Business Control Center
+## Current Session — Conversational Interview Dialogue, Hints & Deep Report
 
 **Verified gates**
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend full test suite | `backend\venv\Scripts\python.exe -m pytest -q` | **120 passed, exit 0** |
-| Alembic migration head | `backend\venv\Scripts\alembic.exe heads` | `e2b7c9a1d405 (head)` |
+| Backend full test suite | `backend\venv\Scripts\python.exe -m pytest -q` | **123 passed, exit 0** |
+| Alembic migration head | `backend\venv\Scripts\alembic.exe heads` | `f9c3b7a1e502 (head)` |
 | Frontend unit tests | `npm test` (in `nitya-cloud-tech/`) | **5 passed, exit 0** |
 | Frontend TypeScript | `tsc.cmd --noEmit` | **exit 0** |
 | Frontend ESLint | `npm run lint` | **0 errors, 21 warnings, exit 0** |
 | Frontend production build | `npm run build` | **exit 0** |
 
-**Implemented & tested (Admin ERP Control Center)**
+**Implemented & tested (Conversational Interview Dialogue)**
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Deterministic guards (`dialogue_guards`), per-role hint scaffolding (`role_profiles`), & 6-factor clamped scoring (`score_rubric`) | Done & verified | `tests/test_conversational_interview.py` |
+| Multi-turn `/converse` & `/hint` endpoints (`interviews.py`), dialogue persistence & restoration (`GET /interviews/{id}`), & IDOR protection | Done & verified | `backend/app/api/v1/interviews.py` + `tests/test_conversational_interview.py` |
+| Deep post-interview report (`build_deep_report`: readiness, 6-factor `facets`, per-question `question_reviews`, revision topics) | Done & verified | `backend/app/services/ai/interview_service.py` + `tests/test_conversational_interview.py` |
+| Re-parented Alembic migration `f9c3b7a1e502` -> `e2b7c9a1d405` (single linear head) | Done & verified | `alembic heads` |
+| Next.js multi-turn dialogue timeline, live follow-up TTS speech, structured Hint drawer, & deep report UI | Build-verified | `nitya-cloud-tech/src/app/dashboard/interview/page.tsx` |
+
+---
+
+## Prior Session — Admin ERP Business Control Center (Commit `35bd28c`)
 
 | Area | Status | Evidence |
 | --- | --- | --- |

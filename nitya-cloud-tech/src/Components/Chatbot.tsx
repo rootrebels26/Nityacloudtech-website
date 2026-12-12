@@ -462,7 +462,7 @@ useEffect(() => {
   setIsOpen(true);
   setShowHelper(false);
 }}
-        className="fixed bottom-6 right-6 z-[9999] flex h-16 w-16 items-center justify-center rounded-full bg-blue-900 text-white shadow-[0_18px_45px_rgba(30,64,175,0.28)] ring-4 ring-white transition hover:-translate-y-1 hover:bg-blue-800"
+        className="fixed bottom-6 right-6 z-[9999] flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#111111] bg-[#7CFF00] text-[#111111] shadow-[4px_4px_0_#111111] transition hover:-translate-y-1 hover:bg-[#6BE800]"
         aria-label="Open chatbot"
       >
         <Bot size={30} />
@@ -475,7 +475,7 @@ useEffect(() => {
       initial={{ opacity: 0, y: 10, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 10, scale: 0.9 }}
-      className="fixed bottom-24 right-6 z-[9999] max-w-[220px] rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-[0_18px_45px_rgba(15,23,42,0.12)]"
+      className="fixed bottom-24 right-6 z-[9999] max-w-[220px] rounded-2xl border-2 border-[#111111] bg-white px-4 py-3 text-sm font-bold text-[#111111] shadow-[4px_4px_0_#C9B3FF]"
     >
       {helperText}
     </motion.div>
@@ -487,20 +487,20 @@ useEffect(() => {
     animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={{ opacity: 0, y: 30, scale: 0.96 }}
     transition={{ duration: 0.25 }}
-    className="fixed right-3 top-[88px] bottom-[88px] z-[9999] flex w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white text-slate-950 shadow-[0_28px_80px_rgba(15,23,42,0.18)] sm:right-5"
+    className="fixed right-3 top-[88px] bottom-[88px] z-[9999] flex w-[calc(100vw-24px)] max-w-[430px] flex-col overflow-hidden rounded-2xl border-2 border-[#111111] bg-white text-[#111111] shadow-[8px_8px_0_#111111] sm:right-5"
   >
     {/* Header */}
-    <div className="shrink-0 border-b border-slate-200 bg-blue-950 px-5 py-4 text-white">
+    <div className="shrink-0 border-b-2 border-[#111111] bg-[#111111] px-5 py-4 text-white">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-blue-950">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#111111] bg-[#7CFF00] text-[#111111]">
             <Bot size={21} />
           </div>
           <div>
-          <h3 className="text-base font-semibold">
+          <h3 className="font-jakarta text-base font-bold">
             Nitya CloudTech Assistant
           </h3>
-          <p className="text-xs text-blue-100/80">
+          <p className="text-xs text-white/75">
             Online support • Courses • Services
           </p>
           </div>
@@ -508,7 +508,7 @@ useEffect(() => {
 
         <button
           onClick={() => setIsOpen(false)}
-          className="rounded-full bg-white/10 p-2 transition hover:bg-white/20"
+          className="rounded-full bg-white/15 p-2 transition hover:bg-white/25"
           aria-label="Close chatbot"
         >
           <X size={18} />
@@ -517,7 +517,7 @@ useEffect(() => {
     </div>
 
     {/* Messages Scroll Area */}
-    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#f5f9ff] px-4 py-5">
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-[#FAF8FF] px-4 py-5">
       {messages.map((message, index) => (
         <div
           key={index}
@@ -526,23 +526,23 @@ useEffect(() => {
           }`}
         >
           {message.sender === "bot" && (
-            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-blue-900 ring-1 ring-slate-200">
+            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#111111] bg-[#F3ECFF] text-[#111111]">
               <Bot size={16} />
             </div>
           )}
 
           <div
-            className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+            className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
               message.sender === "user"
-                ? "bg-blue-900 text-white"
-                : "border border-slate-200 bg-white text-slate-700"
+                ? "border border-[#111111] bg-[#7CFF00] font-medium text-[#111111]"
+                : "border border-[#111111]/25 bg-white text-[#111111]"
             }`}
           >
             {message.text}
           </div>
 
           {message.sender === "user" && (
-            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-900 ring-1 ring-blue-100">
+            <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#111111] bg-[#7CFF00] text-[#111111]">
               <User size={16} />
             </div>
           )}
@@ -630,7 +630,7 @@ useEffect(() => {
           <button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-60"
+            className="y2k-btn-accent flex w-full items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
           >
             <Send size={16} />
             {isSubmitting ? "Submitting..." : "Submit Enquiry"}
@@ -663,7 +663,7 @@ useEffect(() => {
         <button
           onClick={handleAskAI}
           disabled={!selectedInterest || isAiThinking}
-          className="flex h-[48px] w-[58px] shrink-0 items-center justify-center rounded-2xl bg-blue-900 text-white transition hover:bg-blue-800 disabled:opacity-60"
+          className="flex h-[48px] w-[58px] shrink-0 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111] transition hover:bg-[#6BE800] disabled:opacity-60"
           aria-label="Send message"
         >
           {isAiThinking ? "..." : <Send size={18} />}

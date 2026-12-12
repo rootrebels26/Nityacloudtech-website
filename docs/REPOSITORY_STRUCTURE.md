@@ -7,7 +7,7 @@ boundaries before any future restructure.
 
 | Path | Type | Git | Role |
 |---|---|---|---|
-| `backend/` | FastAPI + SQLAlchemy 2 + Alembic | own repo (`master`) | the only business API (120 tests) |
+| `backend/` | FastAPI + SQLAlchemy 2 + Alembic | own repo (`master`) | the only business API (123 tests) |
 | `nitya-cloud-tech/` | Next.js 16 / React 19 / TS | own repo (`master`) | public site + admin + student UI |
 | `docs/` | documentation | not a repo | audits, plans, this file |
 | `deploy/` | nginx, systemd unit, backup script | not a repo | staging/production artefacts |
@@ -38,12 +38,13 @@ backend/
                  identity.py lms.py room.py
     services/    batch_access.py billing.py chat_service.py course_access.py
                  course_resources.py entitlement_service.py periods.py quota.py
-      ai/        base.py cache_service.py deepseek.py interview_service.py
-                 prompt_service.py question_bank.py resume_service.py telemetry.py
+      ai/        base.py cache_service.py conversation_service.py deepseek.py
+                 dialogue_guards.py interview_service.py prompt_service.py
+                 question_bank.py resume_service.py role_profiles.py telemetry.py
       resume/    extract.py parse.py export.py
       resume_studio/ ai_service.py ats_service.py document_extractor.py resume_optimizer.py resume_parser.py
-  migrations/    env.py + 9 versions (head: e2b7c9a1d405)
-  tests/         21 files, 120 tests
+  migrations/    env.py + 10 versions (head: f9c3b7a1e502)
+  tests/         22 files, 123 tests
   scripts/       bootstrap.py create_super_admin.py seed_courses.py seed_plans.py
                  sync_dev_sqlite_schema.py
 ```
