@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, GraduationCap, Plus, ShieldOff, UserCheck } from "lucide-react";
+import { CheckCircle2, GraduationCap, Plus, ShieldOff, Trash2, UserCheck } from "lucide-react";
 
 import {
   Badge,
@@ -123,6 +123,19 @@ export default function AdminInstructorsPage() {
       return;
     }
     toast({ tone: "success", title: row.is_active ? "Instructor suspended" : "Instructor reactivated" });
+    await loadAll();
+  };
+
+  const deleteInstructor = async (row: InstructorRow) => {
+    if (!window.confirm(`Delete instructor "${row.full_name}"? Their assigned courses/batches will be unassigned.`)) {
+      return;
+    }
+    const res = await adminRequest(`erp/instructors/${row.id}`, "DELETE");
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not delete instructor", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: "Instructor deleted" });
     await loadAll();
   };
 
@@ -264,10 +277,15 @@ export default function AdminInstructorsPage() {
                     </p>
                   ) : null}
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => void toggleStatus(inst)}>
-                  {inst.is_active ? <ShieldOff size={12} /> : <UserCheck size={12} />}
-                  {inst.is_active ? "Suspend" : "Reactivate"}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => void toggleStatus(inst)}>
+                    {inst.is_active ? <ShieldOff size={12} /> : <UserCheck size={12} />}
+                    {inst.is_active ? "Suspend" : "Reactivate"}
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => void deleteInstructor(inst)}>
+                    <Trash2 size={12} /> Delete
+                  </Button>
+                </div>
               </div>
               {inst.bio ? (
                 <p className="text-xs text-[var(--ui-text-muted)]">{inst.bio}</p>

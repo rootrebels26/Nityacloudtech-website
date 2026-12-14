@@ -14,10 +14,11 @@ export function middleware(request: NextRequest) {
 
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin = pathname === "/admin/login";
+  const isInstructorArea = pathname === "/instructor" || pathname.startsWith("/instructor/");
   const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isUserLogin = pathname === "/login";
 
-  if (isAdminArea && !isAdminLogin) {
+  if ((isAdminArea && !isAdminLogin) || isInstructorArea) {
     if (request.cookies.get(ADMIN_COOKIE)?.value) return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -42,6 +43,13 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*", "/dashboard", "/dashboard/:path*"],
+  matcher: [
+    "/admin",
+    "/admin/:path*",
+    "/instructor",
+    "/instructor/:path*",
+    "/dashboard",
+    "/dashboard/:path*",
+  ],
 };
 

@@ -1,14 +1,13 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Activity,
   Award,
   BookOpen,
   ClipboardList,
   CreditCard,
   FileText,
-  FlaskConical,
   Gift,
   GraduationCap,
   History,
@@ -17,7 +16,6 @@ import {
   MessageSquare,
   Mic,
   Settings,
-  ShieldCheck,
   Sparkles,
   Tag,
   TrendingUp,
@@ -26,13 +24,14 @@ import {
 } from "lucide-react";
 
 import AppShell from "./app-shell";
-import type { NavGroup } from "./types";
+import type { NavGroup, ShellNotification } from "./types";
 
 const ADMIN_NAV: NavGroup[] = [
   {
     title: "Overview",
     items: [
       { href: "/admin", label: "Business Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/admin/analytics", label: "Revenue & Reports", icon: TrendingUp },
       { href: "/admin/audit-logs", label: "Activity & Audit Logs", icon: History },
     ],
   },
@@ -44,21 +43,16 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/instructors", label: "Instructors", icon: GraduationCap },
       { href: "/admin/users", label: "Students & Users", icon: Users },
       { href: "/admin/enrollments", label: "Enrollments", icon: Award },
-    ],
-  },
-  {
-    title: "Communication",
-    items: [
       { href: "/admin/chat", label: "All Group Chats", icon: MessageSquare },
-      { href: "/admin/popups", label: "Announcements & CMS", icon: Megaphone },
     ],
   },
   {
-    title: "AI Products (Unlimited)",
+    title: "AI & Trials",
     items: [
       { href: "/admin/ai-resume-builder", label: "AI Resume Builder", icon: FileText },
       { href: "/admin/ai-interview-coach", label: "AI Interview Coach", icon: Mic },
       { href: "/admin/interview-templates", label: "Interview Templates", icon: Sparkles },
+      { href: "/admin/ai-products", label: "Trials & Gifts", icon: Gift },
     ],
   },
   {
@@ -67,20 +61,12 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/plans", label: "Plans & Pricing", icon: Wallet },
       { href: "/admin/coupons", label: "Coupons & Campaigns", icon: Tag },
       { href: "/admin/orders", label: "Payments & Refunds", icon: CreditCard },
-      { href: "/admin/analytics", label: "Revenue & Reports", icon: TrendingUp },
     ],
   },
   {
-    title: "Access Management",
+    title: "Settings",
     items: [
-      { href: "/admin/ai-products", label: "Free Modes, Trials & Grants", icon: Gift },
-    ],
-  },
-  {
-    title: "Platform",
-    items: [
-      { href: "/admin/monitoring", label: "Monitoring & Health", icon: Activity },
-      { href: "/admin/testing", label: "Testing Center", icon: FlaskConical },
+      { href: "/admin/popups", label: "Announcements & CMS", icon: Megaphone },
       { href: "/admin/settings", label: "Settings & Security", icon: Settings },
     ],
   },
@@ -90,15 +76,11 @@ const INSTRUCTOR_NAV: NavGroup[] = [
   {
     title: "Teaching",
     items: [
-      { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-      { href: "/admin/batches", label: "My batches & LMS", icon: ClipboardList },
-      { href: "/admin/courses", label: "My courses", icon: BookOpen },
-      { href: "/admin/chat", label: "Batch chat", icon: MessageSquare },
+      { href: "/instructor", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/instructor/batches", label: "My batches & LMS", icon: ClipboardList },
+      { href: "/instructor/courses", label: "My courses", icon: BookOpen },
+      { href: "/instructor/chat", label: "Batch chat", icon: MessageSquare },
     ],
-  },
-  {
-    title: "Account",
-    items: [{ href: "/dashboard", label: "Student view", icon: ShieldCheck }],
   },
 ];
 
@@ -113,6 +95,55 @@ export default function AdminShell({
 }) {
   const router = useRouter();
   const isAdmin = role === "SUPER_ADMIN" || role === "ADMIN";
+  const [notifications, setNotifications] = useState<ShellNotification[]>([]);
+
+  const loadNotifications = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await fetch("/api/user/proxy/lms/me/notifications", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        items?: {
+          id: number;
+          kind: string;
+          title: string;
+          body?: string | null;
+          link_url?: string | null;
+          is_read: boolean;
+        }[];
+      };
+      const unread = (json.items ?? [])
+        .filter((n) => !n.is_read && n.kind === "admin_enrollment")
+        .slice(0, 15)
+        .map((n) => ({
+          id: String(n.id),
+          title: n.title,
+          body: n.body ?? undefined,
+          href: n.link_url || "/admin/enrollments",
+        }));
+      setNotifications(unread);
+    } catch {
+      // Non-blocking background poll
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    void loadNotifications();
+    const timer = setInterval(() => {
+      void loadNotifications();
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [isAdmin, loadNotifications]);
+
+  const markAllRead = async () => {
+    setNotifications([]);
+    await fetch("/api/user/proxy/lms/me/notifications/read-all", {
+      method: "POST",
+    }).catch(() => {});
+  };
 
   const signOut = async () => {
     await fetch("/api/session", { method: "DELETE" });
@@ -124,9 +155,11 @@ export default function AdminShell({
     <AppShell
       productName="Nitya CloudTech"
       productTagline={isAdmin ? "Admin console" : "Instructor console"}
-      homeHref="/admin"
+      homeHref={isAdmin ? "/admin" : "/instructor"}
       nav={isAdmin ? ADMIN_NAV : INSTRUCTOR_NAV}
       user={{ email, role }}
+      notifications={isAdmin ? notifications : []}
+      onMarkAllRead={isAdmin ? markAllRead : undefined}
       defaultCollapsed
       hoverExpand
       onSignOut={signOut}

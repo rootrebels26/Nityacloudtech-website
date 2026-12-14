@@ -10,6 +10,7 @@ export default function NavbarWrapper() {
   const hideNavbar =
     pathname.startsWith("/auth") ||
     pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/instructor") ||
     pathname.startsWith("/admin");
 
   if (hideNavbar) return null;

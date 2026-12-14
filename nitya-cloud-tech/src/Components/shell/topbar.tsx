@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,6 +18,7 @@ export default function Topbar({
   nav,
   user,
   notifications,
+  onMarkAllRead,
   onOpenDrawer,
   onSignOut,
   signOutLabel = "Sign out",
@@ -27,6 +28,7 @@ export default function Topbar({
   nav: NavGroup[];
   user: ShellUser;
   notifications: ShellNotification[];
+  onMarkAllRead?: () => void;
   onOpenDrawer: () => void;
   onSignOut: () => void;
   signOutLabel?: string;
@@ -129,27 +131,42 @@ export default function Topbar({
               ) : null}
             </IconButton>
             {bellOpen ? (
-              <div className="ui-rise absolute right-0 top-11 z-50 w-72 rounded-[10px] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2 shadow-[var(--ui-shadow)]">
-                <p className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
-                  Notifications
-                </p>
+              <div className="ui-rise absolute right-0 top-11 z-50 w-80 rounded-[10px] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-2 shadow-[var(--ui-shadow)]">
+                <div className="flex items-center justify-between px-2 py-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
+                    Notifications
+                  </p>
+                  {notifications.length > 0 && onMarkAllRead ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onMarkAllRead();
+                        setBellOpen(false);
+                      }}
+                      className="text-[11px] font-medium text-[var(--ui-brand)] hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  ) : null}
+                </div>
                 {notifications.length === 0 ? (
                   <p className="px-2 py-3 text-xs text-[var(--ui-text-muted)]">
                     Nothing new right now.
                   </p>
                 ) : (
-                  <ul className="space-y-1">
+                  <ul className="max-h-72 space-y-1 overflow-y-auto">
                     {notifications.map((item) => (
                       <li key={item.id}>
                         <Link
                           href={item.href ?? "#"}
+                          onClick={() => setBellOpen(false)}
                           className="block rounded-[6px] px-2 py-2 hover:bg-[var(--ui-surface-muted)]"
                         >
                           <span className="block text-xs font-medium text-[var(--ui-text)]">
                             {item.title}
                           </span>
                           {item.body ? (
-                            <span className="mt-0.5 block text-[11px] text-[var(--ui-text-muted)]">
+                            <span className="mt-0.5 block line-clamp-2 text-[11px] text-[var(--ui-text-muted)]">
                               {item.body}
                             </span>
                           ) : null}

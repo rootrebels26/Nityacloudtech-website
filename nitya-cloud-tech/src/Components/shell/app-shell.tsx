@@ -17,6 +17,7 @@ export default function AppShell({
   nav,
   user,
   notifications = [],
+  onMarkAllRead,
   onSignOut,
   signOutLabel,
   defaultCollapsed = false,
@@ -29,6 +30,7 @@ export default function AppShell({
   nav: NavGroup[];
   user: ShellUser;
   notifications?: ShellNotification[];
+  onMarkAllRead?: () => void;
   onSignOut: () => void;
   signOutLabel?: string;
   defaultCollapsed?: boolean;
@@ -113,6 +115,7 @@ export default function AppShell({
               nav={nav}
               user={user}
               notifications={notifications}
+              onMarkAllRead={onMarkAllRead}
               onOpenDrawer={() => setDrawerOpen(true)}
               onSignOut={onSignOut}
               signOutLabel={signOutLabel}

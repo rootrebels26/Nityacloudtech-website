@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -53,6 +54,8 @@ const BLANK = {
 };
 
 export default function AdminCoursesPage() {
+  const pathname = usePathname();
+  const basePath = pathname?.startsWith("/instructor") ? "/instructor" : "/admin";
   const { toast } = useToast();
   const { data, error, loading, reload } = useAdminApi<{ items: Course[] }>("courses");
   const categories = useAdminApi<{ items: CategoryRow[] }>("courses/categories");
@@ -182,6 +185,17 @@ export default function AdminCoursesPage() {
       return;
     }
     toast({ tone: "success", title: `Uploaded to ${course.title}` });
+    await reload();
+  };
+
+  const deleteCourse = async (course: Course) => {
+    if (!window.confirm(`Delete "${course.title}"? This cannot be undone.`)) return;
+    const result = await adminRequest(`courses/${course.id}`, "DELETE");
+    if (!result.ok) {
+      toast({ tone: "error", title: "Could not delete course", description: result.message });
+      return;
+    }
+    toast({ tone: "success", title: `Deleted ${course.title}` });
     await reload();
   };
 
@@ -448,7 +462,7 @@ export default function AdminCoursesPage() {
                     </td>
                     <td className="px-4 py-3 text-right text-xs whitespace-nowrap">
                       <Link
-                        href={`/admin/courses/${course.id}`}
+                        href={`${basePath}/courses/${course.id}`}
                         className="mr-3 font-medium text-[var(--ui-brand)] hover:underline"
                       >
                         Manage Room &amp; Syllabus
@@ -484,6 +498,15 @@ export default function AdminCoursesPage() {
                           Publish
                         </button>
                       )}
+                      {basePath === "/admin" ? (
+                        <button
+                          type="button"
+                          onClick={() => void deleteCourse(course)}
+                          className="ml-3 text-[var(--ui-danger)] hover:underline"
+                        >
+                          Delete
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

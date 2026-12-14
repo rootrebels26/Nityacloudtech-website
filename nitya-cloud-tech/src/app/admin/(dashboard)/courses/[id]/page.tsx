@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -101,6 +101,8 @@ const SELECT_CLS =
   "h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]";
 
 export default function CourseRoomAdminPage() {
+  const pathname = usePathname();
+  const basePath = pathname?.startsWith("/instructor") ? "/instructor" : "/admin";
   const { toast } = useToast();
   const params = useParams<{ id: string }>();
   const courseId = Number(params.id);
@@ -448,7 +450,7 @@ export default function CourseRoomAdminPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link href="/admin/courses" className="text-xs font-medium text-[var(--ui-brand)] hover:underline">
+          <Link href={`${basePath}/courses`} className="text-xs font-medium text-[var(--ui-brand)] hover:underline">
             ← Back to Courses
           </Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-2.5">

@@ -20,6 +20,7 @@ from app.core.errors import Forbidden, NotFound, ValidationError
 from app.models.catalog import Course, CourseBatch
 from app.models.commerce import Enrollment
 from app.models.identity import User
+from app.models.lms import StudentNotification
 from app.models.room import (
     AUTHOR_ADMIN,
     AUTHOR_INSTRUCTOR,
@@ -367,6 +368,33 @@ def create_room_message(
 
     for att in attached:
         att.message_id = msg.id
+
+    course = db.get(Course, room.course_id)
+    batch = db.get(CourseBatch, room.batch_id) if room.batch_id else None
+    room_label = (
+        f"{course.title} · {batch.name}"
+        if course and batch
+        else (batch.name if batch else (course.title if course else "Batch chat"))
+    )
+    enroll_stmt = select(Enrollment.user_id).where(
+        Enrollment.course_id == room.course_id,
+        Enrollment.status == "active",
+        Enrollment.user_id != user.id,
+    )
+    if room.batch_id is not None:
+        enroll_stmt = enroll_stmt.where(Enrollment.batch_id == room.batch_id)
+    recipient_ids = set(db.execute(enroll_stmt).scalars().all())
+    sender_name = (user.full_name or user.email or "Someone").strip()
+    for uid in recipient_ids:
+        db.add(
+            StudentNotification(
+                user_id=uid,
+                kind="chat",
+                title=f"New message in {room_label}"[:160],
+                body=f"{sender_name}: {clean_body[:140]}",
+                link_url="/dashboard/chat",
+            )
+        )
 
     db.commit()
     db.refresh(msg)

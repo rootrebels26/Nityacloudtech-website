@@ -25,7 +25,9 @@ function isInsideScrollableContainer(node: HTMLElement | null): boolean {
 export default function SmoothScrolling() {
   const pathname = usePathname();
   const isAppPortal =
-    pathname?.startsWith("/dashboard") || pathname?.startsWith("/admin");
+    pathname?.startsWith("/dashboard") ||
+    pathname?.startsWith("/instructor") ||
+    pathname?.startsWith("/admin");
 
   useEffect(() => {
     if (isAppPortal) return;

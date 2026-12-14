@@ -1,4 +1,4 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import LearnerShell from "@/Components/shell/learner-shell";
 import { currentAdmin, currentUser } from "@/lib/adminSession";
@@ -13,6 +13,9 @@ export default async function DashboardLayout({
   const session = (await currentUser()) ?? (await currentAdmin());
   if (!session) {
     redirect("/login");
+  }
+  if (session.role === "INSTRUCTOR") {
+    redirect("/instructor");
   }
 
   return (

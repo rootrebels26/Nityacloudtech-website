@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Badge,
@@ -9,6 +9,7 @@ import {
   Card,
   CardHeader,
   ErrorState,
+  Input,
   SkeletonTable,
   Textarea,
   useToast,
@@ -38,6 +39,68 @@ export default function AdminSettingsPage() {
   const products = useAdminApi<{ items: ProductRow[] }>("products");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+
+  const profile = useAdminApi<{
+    full_name: string;
+    email: string;
+    phone: string;
+    role: string;
+  }>("me/profile");
+  const envConfig = useAdminApi<{
+    items: {
+      key: string;
+      label: string;
+      is_secret: boolean;
+      configured: boolean;
+      value: string;
+    }[];
+  }>("env-config");
+
+  const [profileForm, setProfileForm] = useState({ full_name: "", email: "", phone: "" });
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [envDraft, setEnvDraft] = useState<Record<string, string>>({});
+  const [envBusy, setEnvBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile.data) {
+      setProfileForm({
+        full_name: profile.data.full_name || "",
+        email: profile.data.email || "",
+        phone: profile.data.phone || "",
+      });
+    }
+  }, [profile.data]);
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileBusy(true);
+    const res = await adminRequest("me/profile", "PATCH", profileForm);
+    setProfileBusy(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not update profile", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: "Admin profile updated" });
+    await profile.reload();
+  };
+
+  const saveEnv = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (Object.keys(envDraft).length === 0) {
+      toast({ tone: "info", title: "No API key or environment changes to save" });
+      return;
+    }
+    setEnvBusy(true);
+    const res = await adminRequest("env-config", "PATCH", { updates: envDraft });
+    setEnvBusy(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not save .env settings", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: "Environment keys updated" });
+    setEnvDraft({});
+    await envConfig.reload();
+  };
 
   const text = (setting: Setting) =>
     draft[setting.key] ?? JSON.stringify(setting.value, null, 2);
@@ -102,6 +165,81 @@ export default function AdminSettingsPage() {
           Configure product usage limits →
         </Link>
       </header>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="Admin Profile (Email & Phone)"
+            description="Update your administrator contact email and phone number."
+          />
+          <form onSubmit={saveProfile} className="space-y-3">
+            <label className="block space-y-1 text-xs font-medium text-[var(--ui-text-muted)]">
+              <span>Full name</span>
+              <Input
+                required
+                value={profileForm.full_name}
+                onChange={(e) => setProfileForm((f) => ({ ...f, full_name: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1 text-xs font-medium text-[var(--ui-text-muted)]">
+              <span>Email address</span>
+              <Input
+                type="email"
+                required
+                value={profileForm.email}
+                onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1 text-xs font-medium text-[var(--ui-text-muted)]">
+              <span>Phone number</span>
+              <Input
+                placeholder="+91 98765 43210"
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
+              />
+            </label>
+            <Button type="submit" loading={profileBusy}>
+              Save Profile
+            </Button>
+          </form>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Environment & API Keys (.env)"
+            description="Manage AI, Razorpay, and SMTP keys directly without editing files manually."
+          />
+          {envConfig.loading ? (
+            <SkeletonTable rows={3} />
+          ) : (
+            <form onSubmit={saveEnv} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(envConfig.data?.items ?? []).map((item) => (
+                  <label
+                    key={item.key}
+                    className="block space-y-1 text-xs font-medium text-[var(--ui-text-muted)]"
+                  >
+                    <span>
+                      {item.label} ({item.configured ? "Set" : "Unset"})
+                    </span>
+                    <Input
+                      type={item.is_secret ? "password" : "text"}
+                      placeholder={item.is_secret ? item.value || "Enter new key" : item.key}
+                      value={envDraft[item.key] ?? (item.is_secret ? "" : item.value)}
+                      onChange={(e) =>
+                        setEnvDraft((prev) => ({ ...prev, [item.key]: e.target.value }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <Button type="submit" loading={envBusy}>
+                Save .env Keys
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
 
       <Card>
         <CardHeader

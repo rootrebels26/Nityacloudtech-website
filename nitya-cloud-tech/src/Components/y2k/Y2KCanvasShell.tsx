@@ -13,7 +13,9 @@ export default function Y2KCanvasShell({
   const pathname = usePathname();
 
   const isPortal =
-    pathname?.startsWith("/dashboard") || pathname?.startsWith("/admin");
+    pathname?.startsWith("/dashboard") ||
+    pathname?.startsWith("/instructor") ||
+    pathname?.startsWith("/admin");
 
   if (isPortal) {
     return <>{children}</>;

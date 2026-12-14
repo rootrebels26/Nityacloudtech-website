@@ -56,6 +56,7 @@ from app.models.identity import (
     SystemSetting,
     User,
 )
+from app.models.lms import StudentNotification
 from app.models.room import ChatRoom, ChatRoomRead, CourseClass
 from app.services.periods import business_now, period_bounds_utc, period_key
 from app.services.quota import get_usage_summary
@@ -566,6 +567,160 @@ def upsert_settings(
         saved.append(item.key)
     db.commit()
     return {"success": True, "saved": saved}
+
+
+# ------------------------------------------------------------------ admin profile & env
+class AdminProfilePatch(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(default=None, max_length=30)
+
+
+@router.get("/me/profile")
+def get_admin_profile(admin: User = Depends(require_admin)) -> dict:
+    return {
+        "id": admin.id,
+        "full_name": admin.full_name,
+        "email": admin.email,
+        "phone": admin.phone or "",
+        "role": admin.role_code,
+    }
+
+
+@router.patch("/me/profile")
+def update_admin_profile(
+    payload: AdminProfilePatch,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    before = {"full_name": admin.full_name, "email": admin.email, "phone": admin.phone}
+    if payload.full_name is not None:
+        admin.full_name = payload.full_name.strip()
+    if payload.email is not None:
+        next_email = str(payload.email).strip().lower()
+        if next_email != admin.email.lower():
+            exists = db.execute(
+                select(User.id).where(User.email == next_email, User.id != admin.id)
+            ).scalar_one_or_none()
+            if exists is not None:
+                raise Conflict("Another account already uses that email address.")
+            admin.email = next_email
+    if payload.phone is not None:
+        admin.phone = payload.phone.strip() or None
+
+    _audit(
+        db,
+        admin,
+        request,
+        "admin.profile.update",
+        "user",
+        admin.id,
+        before=before,
+        after={"full_name": admin.full_name, "email": admin.email, "phone": admin.phone},
+    )
+    db.commit()
+    return {
+        "id": admin.id,
+        "full_name": admin.full_name,
+        "email": admin.email,
+        "phone": admin.phone or "",
+        "role": admin.role_code,
+    }
+
+
+_ENV_CONFIG_SPEC = [
+    ("AI_PROVIDER", "AI Provider", False),
+    ("DEEPSEEK_MODEL", "DeepSeek Model", False),
+    ("DEEPSEEK_API_KEY", "DeepSeek API Key", True),
+    ("RAZORPAY_KEY_ID", "Razorpay Key ID", False),
+    ("RAZORPAY_KEY_SECRET", "Razorpay Key Secret", True),
+    ("SMTP_HOST", "SMTP Host", False),
+    ("SMTP_USER", "SMTP Username", False),
+    ("SMTP_PASSWORD", "SMTP Password", True),
+    ("FRONTEND_URL", "Frontend URL", False),
+]
+
+
+def _mask_secret(val: str) -> str:
+    if not val:
+        return ""
+    if len(val) <= 6:
+        return "••••••"
+    return f"••••{val[-4:]}"
+
+
+@router.get("/env-config")
+def get_env_config(
+    admin: User = Depends(require_permission("settings.write")),
+) -> dict:
+    items = []
+    for key, label, is_secret in _ENV_CONFIG_SPEC:
+        raw = str(getattr(settings, key, "") or "")
+        items.append(
+            {
+                "key": key,
+                "label": label,
+                "is_secret": is_secret,
+                "configured": bool(raw),
+                "value": _mask_secret(raw) if is_secret else raw,
+            }
+        )
+    return {"items": items}
+
+
+class EnvConfigUpdate(BaseModel):
+    updates: dict[str, str] = Field(default_factory=dict)
+
+
+@router.patch("/env-config")
+def update_env_config(
+    payload: EnvConfigUpdate,
+    request: Request,
+    admin: User = Depends(require_permission("settings.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    from pathlib import Path
+
+    allowed = {k: is_sec for k, _, is_sec in _ENV_CONFIG_SPEC}
+    changed: list[str] = []
+    env_path = Path(__file__).resolve().parents[3] / ".env"
+    existing_lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    line_map: dict[str, int] = {}
+    for idx, line in enumerate(existing_lines):
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            k = stripped.split("=", 1)[0].strip()
+            line_map[k] = idx
+
+    for key, raw_val in payload.updates.items():
+        if key not in allowed:
+            continue
+        val = (raw_val or "").strip()
+        if allowed[key] and (not val or val.startswith("••••")):
+            continue
+        setattr(settings, key, val)
+        new_line = f"{key}={val}"
+        if key in line_map:
+            existing_lines[line_map[key]] = new_line
+        else:
+            existing_lines.append(new_line)
+            line_map[key] = len(existing_lines) - 1
+        changed.append(key)
+
+    if changed:
+        env_path.write_text("\n".join(existing_lines) + "\n", encoding="utf-8")
+        _audit(
+            db,
+            admin,
+            request,
+            "env.update",
+            "env_config",
+            "backend.env",
+            after={"updated_keys": changed},
+        )
+        db.commit()
+    return {"success": True, "updated": changed}
 
 
 # ------------------------------------------------------------------ users
@@ -1220,6 +1375,33 @@ def admin_assign_course(
     )
     db.add(enrollment)
     db.flush()
+    db.add(
+        StudentNotification(
+            user_id=user.id,
+            kind="course",
+            title=f"New course added: {course.title}"[:160],
+            body=f"An administrator enrolled you in {course.title}.",
+            link_url=f"/dashboard/courses/{course.slug}",
+        )
+    )
+    admin_ids = db.execute(
+        select(User.id).where(
+            User.role_code.in_(("ADMIN", ROLE_SUPER_ADMIN)),
+            User.is_active.is_(True),
+            User.deleted_at.is_(None),
+        )
+    ).scalars().all()
+    student_label = (user.full_name or user.email or f"Student #{user.id}").strip()
+    for aid in admin_ids:
+        db.add(
+            StudentNotification(
+                user_id=aid,
+                kind="admin_enrollment",
+                title=f"New student enrolled: {student_label}"[:160],
+                body=f"Course: {course.title}",
+                link_url="/admin/enrollments",
+            )
+        )
     _audit(
         db,
         admin,

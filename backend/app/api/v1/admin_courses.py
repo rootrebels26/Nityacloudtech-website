@@ -431,6 +431,37 @@ def archive_course(
     return {"success": True, "id": course.id, "status": course.status}
 
 
+@router.delete("/{course_id}")
+def delete_course(
+    course_id: int,
+    request: Request,
+    admin: User = Depends(require_permission("courses.write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    course = db.get(Course, course_id)
+    if course is None:
+        raise NotFound("Course not found.")
+    has_enrollments = db.execute(
+        select(Enrollment.id).where(Enrollment.course_id == course.id).limit(1)
+    ).scalar_one_or_none()
+    if has_enrollments is not None:
+        raise ValidationError(
+            "This course has existing enrollments. Archive it instead of deleting."
+        )
+    _audit(
+        db,
+        admin,
+        request,
+        "course.delete",
+        "course",
+        course.id,
+        before={"slug": course.slug, "title": course.title},
+    )
+    db.delete(course)
+    db.commit()
+    return {"success": True, "deleted_id": course_id}
+
+
 @router.post("/{course_id}/make-free")
 def make_course_free(
     course_id: int,

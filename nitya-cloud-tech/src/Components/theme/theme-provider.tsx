@@ -36,6 +36,7 @@ function isThemeAwarePath(pathname: string | null): boolean {
   if (!pathname) return false;
   return (
     pathname.startsWith("/admin") ||
+    pathname.startsWith("/instructor") ||
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/change-password")
   );

@@ -28,7 +28,8 @@ from app.models.commerce import (
     WhatsAppAccess,
 )
 from app.models.content import Coupon, CouponRedemption
-from app.models.identity import User
+from app.models.identity import ROLE_ADMIN, ROLE_SUPER_ADMIN, User
+from app.models.lms import StudentNotification
 from app.core.security import encrypt_field
 from app.services.periods import business_now
 
@@ -362,6 +363,44 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
         )
         db.add(enrollment)
         db.flush()
+
+        # Notify student (if logged-in account) and active admins of the new enrollment
+        if order.user_id:
+            course_obj = db.get(Course, item.course_id)
+            if course_obj:
+                db.add(
+                    StudentNotification(
+                        user_id=order.user_id,
+                        kind="course",
+                        title=f"Enrolled in {course_obj.title}"[:160],
+                        body=f"Your enrollment for {course_obj.title} is now active.",
+                        link_url=f"/dashboard/courses/{course_obj.slug}",
+                    )
+                )
+        student_user = db.get(User, order.user_id) if order.user_id else None
+        student_label = (
+            (student_user.full_name or student_user.email)
+            if student_user
+            else (order.guest_customer.email if order.guest_customer else "New student")
+        )
+        course_title = item.title_snapshot or (enrollment.course.title if enrollment.course else f"Course #{item.course_id}")
+        admin_ids = db.execute(
+            select(User.id).where(
+                User.role_code.in_((ROLE_ADMIN, ROLE_SUPER_ADMIN)),
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+            )
+        ).scalars().all()
+        for aid in admin_ids:
+            db.add(
+                StudentNotification(
+                    user_id=aid,
+                    kind="admin_enrollment",
+                    title=f"New student enrolled: {student_label}"[:160],
+                    body=f"Course: {course_title}",
+                    link_url="/admin/enrollments",
+                )
+            )
 
         link = None
         if enrollment.course is not None:

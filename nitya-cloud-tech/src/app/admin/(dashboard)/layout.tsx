@@ -20,6 +20,12 @@ export default async function AdminDashboardLayout({
   if (!session) {
     redirect("/login");
   }
+  if (session.role === "INSTRUCTOR") {
+    redirect("/instructor");
+  }
+  if (session.role !== "ADMIN" && session.role !== "SUPER_ADMIN") {
+    redirect("/dashboard");
+  }
 
   return (
     <AdminShell email={session.email} role={session.role}>

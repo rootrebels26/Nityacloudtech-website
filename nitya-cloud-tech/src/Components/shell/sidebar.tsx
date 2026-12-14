@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,7 +38,7 @@ export default function Sidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn("flex items-center gap-2 px-4 py-4", collapsed && "justify-center px-2")}>
+      <div className={cn("flex items-center gap-2 px-4 py-3", collapsed && "justify-center px-2")}>
         <Link href={homeHref} onClick={onNavigate} className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[var(--ui-brand)] text-[13px] font-bold text-white">
             NC
@@ -58,13 +58,13 @@ export default function Sidebar({
 
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2 pb-3">
         {nav.map((group) => (
-          <div key={group.title} className="mb-4">
+          <div key={group.title} className="mb-3">
             {!collapsed ? (
-              <p className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--ui-text-subtle)]">
+              <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--ui-text-subtle)]">
                 {group.title}
               </p>
             ) : (
-              <div className="mx-auto mb-1.5 h-px w-6 bg-[var(--ui-border)]" />
+              <div className="mx-auto mb-1 h-px w-6 bg-[var(--ui-border)]" />
             )}
             <ul className="space-y-0.5">
               {group.items.map((item) => {
@@ -78,7 +78,7 @@ export default function Sidebar({
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[13px] transition-colors",
+                        "flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-[13px] transition-colors",
                         collapsed && "justify-center px-2",
                         active
                           ? "bg-[var(--ui-brand-soft)] font-medium text-[var(--ui-brand)]"

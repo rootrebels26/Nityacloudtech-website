@@ -750,6 +750,37 @@ def update_instructor_erp(
     return {"id": user.id, "is_active": user.is_active, "full_name": user.full_name}
 
 
+@router.delete("/instructors/{user_id}")
+def delete_instructor_erp(
+    user_id: int,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    user = db.get(User, user_id)
+    if user is None or user.role_code != ROLE_INSTRUCTOR or user.deleted_at is not None:
+        raise NotFound("Instructor account not found.")
+
+    for c in db.execute(select(Course).where(Course.instructor_user_id == user.id)).scalars().all():
+        c.instructor_user_id = None
+    for b in db.execute(select(CourseBatch).where(CourseBatch.instructor_user_id == user.id)).scalars().all():
+        b.instructor_user_id = None
+
+    user.is_active = False
+    user.deleted_at = utcnow()
+    _audit(
+        db,
+        admin,
+        request,
+        "instructor.delete",
+        "user",
+        user.id,
+        after={"email": user.email, "full_name": user.full_name},
+    )
+    db.commit()
+    return {"success": True, "deleted_id": user.id}
+
+
 @router.get("/payments")
 def list_payments_and_refunds(
     limit: int = Query(default=60, ge=1, le=200),

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck,
@@ -65,6 +66,8 @@ type SubmissionRow = {
 };
 
 export default function AdminBatchesLmsPage() {
+  const pathname = usePathname();
+  const basePath = pathname?.startsWith("/instructor") ? "/instructor" : "/admin";
   const { toast } = useToast();
   const [batches, setBatches] = useState<BatchItem[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
@@ -267,7 +270,7 @@ export default function AdminBatchesLmsPage() {
             cohorts.
           </p>
         </div>
-        <Link href="/admin/chat">
+        <Link href={`${basePath}/chat`}>
           <Button size="sm" variant="secondary">
             <MessageSquare size={14} /> Open Batch Chats
           </Button>

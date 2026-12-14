@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Award,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 import AppShell from "./app-shell";
-import type { NavGroup } from "./types";
+import type { NavGroup, ShellNotification } from "./types";
 
 const NAV: NavGroup[] = [
   {
@@ -52,15 +53,11 @@ const INSTRUCTOR_NAV: NavGroup[] = [
   {
     title: "Teaching",
     items: [
-      { href: "/admin", label: "Instructor console", icon: LayoutDashboard, exact: true },
-      { href: "/admin/batches", label: "My batches & LMS", icon: ClipboardList },
-      { href: "/admin/courses", label: "My courses", icon: BookOpen },
-      { href: "/admin/chat", label: "Batch chat", icon: MessageSquare },
+      { href: "/instructor", label: "Instructor console", icon: LayoutDashboard, exact: true },
+      { href: "/instructor/batches", label: "My batches & LMS", icon: ClipboardList },
+      { href: "/instructor/courses", label: "My courses", icon: BookOpen },
+      { href: "/instructor/chat", label: "Batch chat", icon: MessageSquare },
     ],
-  },
-  {
-    title: "Student view",
-    items: [{ href: "/dashboard", label: "Learning dashboard", icon: GraduationCap, exact: true }],
   },
 ];
 
@@ -75,6 +72,54 @@ export default function LearnerShell({
 }) {
   const router = useRouter();
   const isStaff = role === "INSTRUCTOR";
+  const [notifications, setNotifications] = useState<ShellNotification[]>([]);
+
+  const loadNotifications = useCallback(async () => {
+    if (isStaff) return;
+    try {
+      const res = await fetch("/api/user/proxy/lms/me/notifications", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        items?: {
+          id: number;
+          title: string;
+          body?: string | null;
+          link_url?: string | null;
+          is_read: boolean;
+        }[];
+      };
+      const unread = (json.items ?? [])
+        .filter((n) => !n.is_read)
+        .slice(0, 15)
+        .map((n) => ({
+          id: String(n.id),
+          title: n.title,
+          body: n.body ?? undefined,
+          href: n.link_url || "/dashboard/notifications",
+        }));
+      setNotifications(unread);
+    } catch {
+      // Non-blocking background poll
+    }
+  }, [isStaff]);
+
+  useEffect(() => {
+    if (isStaff) return;
+    void loadNotifications();
+    const timer = setInterval(() => {
+      void loadNotifications();
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [isStaff, loadNotifications]);
+
+  const markAllRead = async () => {
+    setNotifications([]);
+    await fetch("/api/user/proxy/lms/me/notifications/read-all", {
+      method: "POST",
+    }).catch(() => {});
+  };
 
   const signOut = async () => {
     await fetch("/api/session", { method: "DELETE" });
@@ -88,6 +133,8 @@ export default function LearnerShell({
       homeHref="/dashboard"
       nav={isStaff ? INSTRUCTOR_NAV : NAV}
       user={{ email, role }}
+      notifications={notifications}
+      onMarkAllRead={markAllRead}
       defaultCollapsed
       hoverExpand
       onSignOut={signOut}

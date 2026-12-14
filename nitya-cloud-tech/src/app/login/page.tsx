@@ -46,15 +46,23 @@ function UnifiedLoginForm() {
       }
 
       const role: string = data?.user?.role ?? "USER";
-      const isStaff = role === "SUPER_ADMIN" || role === "ADMIN" || role === "INSTRUCTOR";
-      const fallback = isStaff ? "/admin" : "/dashboard";
+      const isAdmin = role === "SUPER_ADMIN" || role === "ADMIN";
+      const isInstructor = role === "INSTRUCTOR";
+      const fallback = isAdmin ? "/admin" : isInstructor ? "/instructor" : "/dashboard";
 
-      // Never allow a student account to follow an `/admin` ?next= parameter.
+      // Enforce role-matched ?next= redirects so each role lands in its own portal.
       const safeExplicit =
         explicitNext &&
         explicitNext.startsWith("/") &&
         !explicitNext.startsWith("//") &&
-        (isStaff || !explicitNext.startsWith("/admin"));
+        (isAdmin ||
+          (isInstructor &&
+            !explicitNext.startsWith("/admin") &&
+            !explicitNext.startsWith("/dashboard")) ||
+          (!isAdmin &&
+            !isInstructor &&
+            !explicitNext.startsWith("/admin") &&
+            !explicitNext.startsWith("/instructor")));
 
       router.push(safeExplicit ? explicitNext : fallback);
       router.refresh();
