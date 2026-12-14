@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Menu, X } from "lucide-react";
 
 const consultingLinks = [
@@ -26,6 +27,24 @@ export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [consultingOpen, setConsultingOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setScrolled(window.scrollY > 8);
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -33,7 +52,13 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-[0_2px_6px_0_rgba(132,132,132,0.15)]">
+    <header
+      className={`sticky top-0 z-40 border-b transition-[background-color,box-shadow,border-color] duration-300 ${
+        scrolled
+          ? "border-[#E5E7EB] bg-white shadow-[0_10px_30px_-18px_rgba(32,38,88,0.35)]"
+          : "border-transparent bg-white/85 backdrop-blur-md"
+      }`}
+    >
       <nav className="mx-auto flex h-[70px] max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Brand Lockup */}
         <Link
@@ -94,8 +119,15 @@ export default function Navbar() {
               )}
             </button>
 
+            <AnimatePresence>
             {consultingOpen && (
-              <div className="absolute left-0 top-full z-50 w-56 pt-1.5">
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute left-0 top-full z-50 w-56 pt-1.5"
+              >
                 <div className="rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-lg">
                   {consultingLinks.map((item) => (
                     <Link
@@ -112,8 +144,9 @@ export default function Navbar() {
                     </Link>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
 
           <Link
@@ -200,8 +233,15 @@ export default function Navbar() {
       </nav>
 
       {/* Mobile Drawer */}
+      <AnimatePresence>
       {open && (
-        <div className="max-h-[calc(100vh-70px)] overflow-y-auto border-t border-[#E5E7EB] bg-white px-4 py-5 shadow-lg lg:hidden">
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="max-h-[calc(100vh-70px)] overflow-y-auto border-t border-[#E5E7EB] bg-white px-4 py-5 shadow-lg lg:hidden"
+        >
           <div className="mb-4 flex flex-col gap-2.5 border-b border-[#E5E7EB] pb-4">
             <Link
               href="/programs/live"
@@ -245,8 +285,9 @@ export default function Navbar() {
               </li>
             ))}
           </ul>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </header>
   );
 }

@@ -38,6 +38,7 @@ from app.services.ai.dialogue_guards import (
     word_count,
 )
 from app.services.ai.prompt_service import INTERVIEW_SYSTEM, converse_turn_prompt, hint_prompt
+from app.services.ai import interview_personalization
 from app.services.ai.role_profiles import get_role_hint, get_role_profile
 
 __all__ = [
@@ -112,37 +113,38 @@ def _candidate_texts(history: list[dict[str, Any]]) -> str:
 
 
 def _deterministic_reply(
-    *, role: str, company: str, turn_index: int, hesitant: bool, cumulative_words: int
+    *,
+    role: str,
+    company: str,
+    turn_index: int,
+    hesitant: bool,
+    cumulative_words: int,
+    message: str = "",
+    resume: dict | None = None,
+    asked: list[str] | None = None,
 ) -> TurnResult:
-    """Provider-independent fallback so the interview never dead-ends."""
-    profile = get_role_profile(role)
+    """Provider-independent fallback so the interview never dead-ends.
+
+    Uses the candidate's actual words and real resume projects so that even in
+    offline / local-fallback mode the interviewer reacts and builds on answers.
+    """
     hint = get_role_hint(role, turn_index)
 
     if hesitant:
         return TurnResult(
             interviewer_reply=(
-                f"Consider this angle: {hint} How would you approach it from there?"
+                f"Let's unpack that together. {hint} Which part feels clearest so far?"
             ),
             intent=_INTENT_HINT,
             hint=hint,
             local_fallback=True,
         )
 
-    if cumulative_words < 12:
-        return TurnResult(
-            interviewer_reply=(
-                f"Walk me through the design: as a {role} at {company}, which components "
-                "would you choose and what breaks first under load?"
-            ),
-            intent=_INTENT_PROBE,
-            local_fallback=True,
-        )
-
+    follow = interview_personalization.candidate_followup(
+        role=role, message=message, resume=resume, turn=turn_index, asked=asked
+    )
     return TurnResult(
-        interviewer_reply=(
-            f"That gives useful context. In production, how would you handle "
-            f"{profile['internals_focus']} when traffic doubles?"
-        ),
+        interviewer_reply=follow,
         intent=_INTENT_PROBE,
         local_fallback=True,
     )
@@ -176,6 +178,11 @@ def _ask_model(
     history: list[dict[str, Any]],
     turn: int,
     hesitant: bool,
+    resume_block: str = "",
+    resume: dict | None = None,
+    last_question: str = "",
+    is_meta: bool = False,
+    asked: list[str] | None = None,
 ) -> tuple[str, dict[str, Any], bool]:
     """Call the provider; on any failure fall back to deterministic rules."""
     try:
@@ -192,6 +199,9 @@ def _ask_model(
                 dialogue_lines=_dialogue_lines(history),
                 turn_index=turn,
                 is_hesitant=hesitant,
+                resume_block=resume_block,
+                last_question=last_question,
+                is_meta=is_meta,
             ),
             temperature=0.35,
             max_tokens=300,
@@ -210,6 +220,9 @@ def _ask_model(
             turn_index=turn,
             hesitant=hesitant,
             cumulative_words=cumulative_words,
+            message=candidate_message,
+            resume=resume,
+            asked=asked,
         )
         parsed = {
             "intent": fallback.intent,
@@ -233,6 +246,7 @@ def process_turn(
     expected_concepts: Optional[list[str]] = None,
     request_hint: bool = False,
     candidate_name: str = "",
+    resume_snapshot: Optional[dict] = None,
 ) -> TurnResult:
     """Process one candidate message and decide how the interviewer responds.
 
@@ -253,22 +267,28 @@ def process_turn(
     combined_answer = f"{prior_cumulative} {message}".strip() if prior_cumulative else message
     cumulative_words = word_count(combined_answer)
     explicit_move = is_explicit_move_on(message)
+    resume_block = interview_personalization.resume_context_block(resume_snapshot)
+    project_q = interview_personalization.first_project_question(resume_snapshot)
+    project_name = str((project_q or {}).get("project_name") or "")
 
     # --- 1. Non-technical input: re-anchor, never score ---------------------
     if is_audio_check(message):
+        follow = (
+            f' When you are ready, walk me through "{project_name}".'
+            if project_name
+            else " Whenever you're ready, walk me through your approach to this question."
+        )
         return TurnResult(
-            interviewer_reply=(
-                "I can hear you clearly. Whenever you're ready, walk me through your "
-                "approach to this question."
-            ),
+            interviewer_reply=("I can hear you clearly." + follow),
             intent=_INTENT_PROBE,
             cumulative_answer=prior_cumulative,
         )
     if is_meta_inquiry(message):
+        resume_bit = f', including your project "{project_name}"' if project_name else ""
         return TurnResult(
             interviewer_reply=(
                 f"I have your application and resume in front of me for this {role} role "
-                f"at {company}. Let's use it: how would you approach the question on screen?"
+                f"at {company}{resume_bit}. Let's use it: how would you approach the question on screen?"
             ),
             intent=_INTENT_PROBE,
             cumulative_answer=prior_cumulative,
@@ -277,21 +297,32 @@ def process_turn(
 
 
     if is_greeting_only(message):
-        return TurnResult(
-            interviewer_reply=(
+        opener = (
+            f'Hello, good to meet you. Let\'s start with your project "{project_name}" - '
+            f"walk me through the architecture and the hardest problem you solved there."
+            if project_name
+            else (
                 "Hello, good to meet you. Let's begin: how would you approach the "
                 f"question in front of you as a {role}?"
-            ),
+            )
+        )
+        return TurnResult(
+            interviewer_reply=opener,
             intent=_INTENT_PROBE,
             cumulative_answer=prior_cumulative,
         )
 
     if is_acknowledgement(message):
-        return TurnResult(
-            interviewer_reply=(
+        opener = (
+            f'Great. Walk me through "{project_name}" - the design choices and what breaks first at scale.'
+            if project_name
+            else (
                 "Great. Walk me through your design: which components would you choose, "
                 "and what is your high-level approach?"
-            ),
+            )
+        )
+        return TurnResult(
+            interviewer_reply=opener,
             intent=_INTENT_PROBE,
             cumulative_answer=prior_cumulative,
         )
@@ -365,6 +396,9 @@ def process_turn(
         history=history,
         turn=turn,
         hesitant=hesitant,
+        resume_block=resume_block,
+        resume=resume_snapshot,
+        last_question=question_text,
     )
 
     intent = str(parsed.get("intent") or _INTENT_PROBE)

@@ -59,7 +59,7 @@ const learningSignals = [
 export default function ProgramsPageClient() {
   return (
     <>
-      <main className="overflow-hidden bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+      <main className="overflow-hidden bg-white text-[#111111]">
         <section className="relative px-6 pt-16 pb-16 lg:pt-20">
           <div className="relative z-10 mx-auto max-w-7xl">
             <motion.div
@@ -68,16 +68,16 @@ export default function ProgramsPageClient() {
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto max-w-5xl text-center"
             >
-              <div className="font-y2k-mono inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#DBD6FF] bg-[#EEF2FF] px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#4361EE]">
                 <BadgeCheck size={14} />
                 Learning Programs
               </div>
 
-              <h1 className="font-jakarta mt-6 text-4xl font-extrabold leading-tight tracking-tight text-[#111111] md:text-5xl">
+              <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-[#202658] md:text-5xl">
                 Choose The Learning Format That Fits Your Next Goal.
               </h1>
 
-              <p className="mx-auto mt-6 max-w-3xl text-base leading-8 text-[#4A4A5A] md:text-lg">
+              <p className="mx-auto mt-6 max-w-3xl text-base leading-8 text-[#4b5563] md:text-lg">
                 Explore practical learning options across live programs,
                 workshops, and recorded courses, built around career-ready
                 skills in data, analytics, cloud, and AI.
@@ -86,7 +86,7 @@ export default function ProgramsPageClient() {
               <div className="mt-9 flex flex-col justify-center gap-4 sm:flex-row">
                 <Link
                   href="/programs/live"
-                  className="y2k-btn-accent group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm"
+                  className="y2k-btn-primary group inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm"
                 >
                   Start with Live Programs
                   <ArrowRight
@@ -113,7 +113,7 @@ export default function ProgramsPageClient() {
               {learningSignals.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#202658] shadow-sm"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E7E3FF] bg-white px-4 py-2 text-xs font-semibold text-[#202658] shadow-[0_8px_20px_-14px_rgba(32,38,88,0.35)]"
                 >
                   <TechLogo nameOrSlug={item} className="h-4 w-4 shrink-0" />
                   {item}
@@ -123,7 +123,7 @@ export default function ProgramsPageClient() {
           </div>
         </section>
 
-        <section className="border-t-2 border-[#111111] bg-white px-6 py-16 lg:py-20">
+        <section className="border-t border-[#EDE9FF] bg-white px-6 py-16 lg:py-20">
           <div className="mx-auto max-w-7xl">
             <div className="grid gap-5 lg:grid-cols-3">
               {categories.map((cat, index) => {
@@ -137,31 +137,31 @@ export default function ProgramsPageClient() {
                     viewport={{ once: true, amount: 0.2 }}
                     transition={{ delay: index * 0.07, duration: 0.55 }}
                     whileHover={{ y: -5 }}
-                    className="y2k-card group flex min-h-[380px] flex-col justify-between p-6"
+                    className="y2k-card interactive-card group flex min-h-[380px] flex-col justify-between p-6"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-4">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition group-hover:bg-[#7CFF00]">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#F1EDFF] text-[#4361EE] transition group-hover:bg-[#E7E1FF]">
                           <Icon size={24} />
                         </div>
-                        <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold text-[#111111]">
+                        <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#4361EE]">
                           {cat.badge}
                         </span>
                       </div>
 
-                      <h2 className="font-jakarta mt-8 text-2xl font-extrabold tracking-tight text-[#111111]">
+                      <h2 className="mt-8 text-2xl font-bold tracking-tight text-[#202658]">
                         {cat.title}
                       </h2>
 
-                      <p className="mt-4 text-sm leading-7 text-[#4A4A5A]">
+                      <p className="mt-4 text-sm leading-7 text-[#4b5563]">
                         {cat.description}
                       </p>
 
-                      <div className="mt-6 rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-4">
-                        <p className="font-y2k-mono text-xs font-bold uppercase tracking-[0.2em] text-[#6D28D9]">
+                      <div className="mt-6 rounded-xl bg-[#F8F6FF] p-4">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6D5AE6]">
                           Fit
                         </p>
-                        <p className="mt-2 text-sm leading-6 text-[#111111]">
+                        <p className="mt-2 text-sm leading-6 text-[#202658]">
                           {cat.fit}
                         </p>
                       </div>
@@ -184,13 +184,13 @@ export default function ProgramsPageClient() {
           </div>
         </section>
 
-        <section className="border-t-2 border-[#111111] bg-[#FAF8FF] px-6 py-16 lg:py-20">
-          <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border-2 border-[#111111] bg-[#111111] p-6 text-white shadow-[8px_8px_0_#C9B3FF] md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
+        <section className="border-t border-[#EDE9FF] bg-[#FAF9FF] px-6 py-16 lg:py-20">
+          <div className="mx-auto grid max-w-7xl gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1226] via-[#172a4d] to-[#0e2b26] p-6 text-white shadow-[0_30px_70px_-34px_rgba(2,10,25,0.7)] md:p-8 lg:grid-cols-[0.9fr_1.1fr] lg:p-10">
             <div className="flex flex-col justify-center">
-              <p className="font-y2k-mono inline-block w-fit rounded-full bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
+              <p className="inline-block w-fit rounded-full bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#0b1226]">
                 Program Guidance
               </p>
-              <h2 className="font-jakarta mt-4 text-3xl font-extrabold tracking-tight text-white md:text-5xl">
+              <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-white md:text-5xl">
                 Not sure where to begin?
               </h2>
               <p className="mt-4 text-base leading-8 text-white/80">
@@ -222,10 +222,10 @@ export default function ProgramsPageClient() {
                 return (
                   <div
                     key={item.title}
-                    className="rounded-xl border border-white/20 bg-white/10 p-5"
+                    className="rounded-xl border border-white/15 bg-white/10 p-5"
                   >
                     <Icon size={22} className="text-[#7CFF00]" />
-                    <h3 className="font-jakarta mt-5 text-lg font-bold text-white">{item.title}</h3>
+                    <h3 className="mt-5 text-lg font-bold text-white">{item.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-white/80">
                       {item.desc}
                     </p>

@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   const role = String(data?.user?.role || "USER");
   const isStaff = STAFF_ROLES.has(role);
   const encoded = encodeSession(buildSession(data.access_token, data.user.email, role));
-  const opts = sessionCookieOptions();
+  const opts = sessionCookieOptions(request);
 
   const response = NextResponse.json({
     success: true,
@@ -85,7 +85,7 @@ export async function GET() {
   return NextResponse.json({ success: true, user: { email: session.email, role: session.role } });
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const session = (await currentUser()) ?? (await currentAdmin());
   if (session) {
     try {
@@ -99,7 +99,7 @@ export async function DELETE() {
     }
   }
   const response = NextResponse.json({ success: true });
-  const clearOpts = { ...sessionCookieOptions(), maxAge: 0 };
+  const clearOpts = { ...sessionCookieOptions(request), maxAge: 0 };
   response.cookies.set(USER_COOKIE, "", clearOpts);
   response.cookies.set(ADMIN_COOKIE, "", clearOpts);
   return response;

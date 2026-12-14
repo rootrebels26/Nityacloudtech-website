@@ -7,7 +7,7 @@ import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 import { useToast } from "@/Components/ui";
 import { ToastProvider } from "@/Components/ui/toast";
-import SkeletonImage from "@/Components/SkeletonImage";
+import AuthProductShowcase, { AuthProductsMini } from "@/Components/auth/AuthProductShowcase";
 
 function strength(password: string): { score: number; label: string } {
   let score = 0;
@@ -118,14 +118,9 @@ function SignupForm() {
 
         {/* Main 2-column split matching reference */}
         <div className="my-auto grid items-center gap-10 py-6 lg:grid-cols-[1.05fr_0.95fr]">
-          {/* Left: 3D Desk Character Illustration */}
+          {/* Left: premium 3D product showcase (replaces the static illustration) */}
           <div className="hidden items-center justify-center lg:flex">
-            <SkeletonImage
-              src="/images/login-desk-character.jpg"
-              alt="Student working at desk"
-              wrapperClassName="relative flex max-h-[500px] min-h-[380px] w-full items-center justify-center overflow-hidden rounded-2xl"
-              className="max-h-[500px] w-auto max-w-full select-none object-contain mix-blend-multiply"
-            />
+            <AuthProductShowcase />
           </div>
 
           {/* Right: Frosted Glass Create Account Card */}
@@ -137,6 +132,7 @@ function SignupForm() {
               <p className="mt-1.5 text-sm text-white/85">
                 Join Nitya CloudTech today
               </p>
+              <AuthProductsMini />
 
               {error ? (
                 <div

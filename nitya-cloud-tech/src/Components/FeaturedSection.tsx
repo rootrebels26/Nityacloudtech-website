@@ -81,7 +81,7 @@ export default function FeaturedPrograms() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.35, delay: index * 0.06 }}
-                className={`flex flex-col justify-between rounded-[16px] border border-[#E5E7EB] bg-gradient-to-bl ${track.cornerGradient} p-6 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(32,38,88,0.08)]`}
+                className={`interactive-card flex flex-col justify-between rounded-[16px] border border-[#E5E7EB] bg-gradient-to-bl ${track.cornerGradient} p-6 shadow-[0_4px_20px_rgba(15,23,42,0.04)]`}
               >
                 <div>
                   {/* Top Badges */}
@@ -149,7 +149,7 @@ export default function FeaturedPrograms() {
                   className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#4361EE] bg-white px-5 py-2.5 text-sm font-semibold text-[#4361EE] transition hover:bg-[#4361EE] hover:text-white"
                 >
                   Explore Course
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="card-arrow h-4 w-4" />
                 </Link>
               </motion.div>
             );

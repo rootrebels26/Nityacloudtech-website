@@ -63,10 +63,31 @@ export function buildSession(token: string, email: string, role: string): AdminS
   return { token, email, role, expiresAt: Date.now() + MAX_AGE_SECONDS * 1000 };
 }
 
-export function sessionCookieOptions() {
+export function sessionCookieOptions(request?: Request) {
+  // Only mark the cookie `Secure` when the request actually arrived over HTTPS
+  // (directly or via a proxy's x-forwarded-proto). Marking it Secure on a plain
+  // HTTP origin — e.g. the LAN URL in `next start` or a local deployment —
+  // makes browsers silently drop the cookie, which logs staff out of the admin
+  // console and breaks instructor/admin actions such as creating a course.
+  let isHttps = false;
+  if (request) {
+    const forwarded = (request.headers.get("x-forwarded-proto") || "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    if (forwarded === "https") {
+      isHttps = true;
+    } else if (!forwarded) {
+      try {
+        isHttps = new URL(request.url).protocol === "https:";
+      } catch {
+        isHttps = false;
+      }
+    }
+  }
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     sameSite: "lax" as const,
     path: "/",
     maxAge: MAX_AGE_SECONDS,

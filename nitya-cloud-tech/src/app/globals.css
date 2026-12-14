@@ -2,10 +2,12 @@
 @import "react-phone-input-2/lib/style.css";
 
 :root {
-  color-scheme: dark;
-  /* Base */
-  --background: #020617;          /* slate-950 */
-  --foreground: #e2e8f0;          /* slate-200 */
+  color-scheme: light;
+  /* Base — the public marketing/auth site is a fixed LIGHT surface (white,
+     dark navy text). Dark mode is scoped to the product portals via
+     [data-theme="dark"] + .product-scope, so the document base stays light. */
+  --background: #ffffff;
+  --foreground: #0b1526;
 
   /* Brand Gradients */
   --primary-start: #2563eb;       /* blue-600 */
@@ -737,6 +739,8 @@ html {
 }
 
 [data-theme="dark"] {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
   --ui-bg: #0b1220;
   --ui-surface: #111a2b;
   --ui-surface-muted: #172033;
@@ -1092,3 +1096,395 @@ h1, h2, h3, h4, .font-display {
   background-size: 200% 100%;
   animation: skeleton-sweep 1.4s ease-in-out infinite;
 }
+
+/* ============================================================================
+   PREMIUM MOTION & INTERACTION SYSTEM
+   ----------------------------------------------------------------------------
+   One coherent timing/easing language for the whole public site. All entrance
+   animations are CSS-driven so content is visible even if JavaScript fails, and
+   every effect is neutralised under prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 560ms;
+  --nct-accent: #4361ee;
+  --nct-accent-soft: rgba(67, 97, 238, 0.45);
+  --nct-lime: #7cff00;
+}
+
+/* --- Entrance keyframes (CSS-only => no-JS safe) --------------------------- */
+@keyframes nct-rise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes nct-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes nct-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -10px, 0); }
+}
+
+.hero-rise {
+  opacity: 0;
+  animation: nct-rise var(--dur-slow) var(--ease-premium) forwards;
+  will-change: transform, opacity;
+}
+.hero-fade {
+  opacity: 0;
+  animation: nct-fade 700ms ease-out forwards;
+}
+.hero-float {
+  animation: nct-float 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise,
+  .hero-fade {
+    opacity: 1 !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .hero-float { animation: none !important; }
+}
+
+/* --- Hero architectural grid (slow, restrained drift) ---------------------- */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(32, 38, 88, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(32, 38, 88, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 45%, transparent 80%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, #000 45%, transparent 80%);
+  animation: nct-grid-drift 26s linear infinite;
+}
+@keyframes nct-grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 56px 56px, 56px 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-grid { animation: none !important; }
+}
+
+/* Soft radial light that follows the pointer (desktop only, set via CSS vars) */
+.hero-pointer-glow {
+  background: radial-gradient(
+    420px circle at var(--mx-pct, 50%) var(--my-pct, 32%),
+    rgba(67, 97, 238, 0.10),
+    rgba(124, 107, 255, 0.06) 35%,
+    transparent 62%
+  );
+}
+
+/* Gradient highlight for a single brand-accent word inside the hero headline */
+.hero-accent {
+  background: linear-gradient(90deg, #4f6df5 0%, #7c6bff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #4f6df5;
+}
+
+/* --- Reusable interactive surface ----------------------------------------- */
+.interactive-card {
+  position: relative;
+  transition:
+    transform var(--dur-base) var(--ease-premium),
+    box-shadow var(--dur-base) var(--ease-premium),
+    border-color var(--dur-base) var(--ease-premium);
+  will-change: transform;
+}
+.interactive-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 26px 50px -30px rgba(32, 38, 88, 0.30);
+  border-color: var(--nct-accent-soft);
+}
+.interactive-card:focus-within {
+  border-color: var(--nct-accent-soft);
+}
+.interactive-card .card-arrow {
+  transition: transform var(--dur-fast) var(--ease-premium);
+}
+.interactive-card:hover .card-arrow {
+  transform: translate(3px, -3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-card,
+  .interactive-card:hover,
+  .interactive-card .card-arrow {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* --- Button / link micro-interactions ------------------------------------- */
+.btn-arrow {
+  transition: transform var(--dur-fast) var(--ease-premium);
+}
+a:hover .btn-arrow,
+button:hover .btn-arrow,
+a:focus-visible .btn-arrow,
+button:focus-visible .btn-arrow {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-arrow { transition: none !important; transform: none !important; }
+}
+
+/* --- Consistent, visible keyboard focus everywhere on the public site ----- */
+.marketing-surface a:focus-visible,
+.marketing-surface button:focus-visible,
+.marketing-surface [role="button"]:focus-visible,
+.marketing-surface input:focus-visible,
+.marketing-surface select:focus-visible,
+.marketing-surface textarea:focus-visible,
+.marketing-surface summary:focus-visible {
+  outline: 2px solid var(--nct-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* --- Image zoom inside interactive media cards (tasteful, clipped) -------- */
+.media-zoom img,
+.media-zoom .media-zoom-target {
+  transition: transform 600ms var(--ease-premium);
+}
+.interactive-card:hover .media-zoom img,
+.interactive-card:hover .media-zoom .media-zoom-target {
+  transform: scale(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-zoom img,
+  .media-zoom .media-zoom-target { transition: none !important; }
+  .interactive-card:hover .media-zoom img,
+  .interactive-card:hover .media-zoom .media-zoom-target { transform: none !important; }
+}
+
+/* ============================================================================
+   PREMIUM 3D WEB BACKGROUND (hero)
+   ----------------------------------------------------------------------------
+   Layered aurora gradient + a receding perspective floor grid + floating brand
+   orbs. Purely decorative, GPU-friendly (transform/opacity), clipped, and
+   neutralised under prefers-reduced-motion. Kept faint so dark navy marketing
+   text always keeps very high contrast on the white base.
+   ========================================================================== */
+.hero-3d {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 620px at 68% -12%, rgba(124, 107, 255, 0.20), transparent 60%),
+    radial-gradient(900px 520px at 6% 4%, rgba(67, 97, 238, 0.16), transparent 58%),
+    radial-gradient(760px 520px at 96% 96%, rgba(124, 255, 0, 0.14), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #fbfbff 60%, #ffffff 100%);
+}
+
+.hero-3d-floor {
+  position: absolute;
+  left: 50%;
+  bottom: -18%;
+  width: 190%;
+  height: 120%;
+  transform: translateX(-50%) perspective(680px) rotateX(63deg);
+  transform-origin: center bottom;
+  background-image:
+    linear-gradient(to right, rgba(67, 97, 238, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(67, 97, 238, 0.16) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 55% 70% at 50% 100%, #000 20%, transparent 72%);
+  mask-image: radial-gradient(ellipse 55% 70% at 50% 100%, #000 20%, transparent 72%);
+  opacity: 0.55;
+  animation: hero-floor 20s linear infinite;
+  will-change: background-position;
+}
+@keyframes hero-floor {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 0 64px, 0 64px; }
+}
+
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(38px);
+  opacity: 0.55;
+  will-change: transform;
+  animation: hero-orb-float 14s ease-in-out infinite;
+}
+.hero-orb--lav {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  right: 8%;
+  background: radial-gradient(circle, rgba(124, 107, 255, 0.55), transparent 70%);
+}
+.hero-orb--blue {
+  width: 300px;
+  height: 300px;
+  top: 30%;
+  left: -60px;
+  animation-delay: -5s;
+  background: radial-gradient(circle, rgba(67, 97, 238, 0.5), transparent 70%);
+}
+.hero-orb--lime {
+  width: 260px;
+  height: 260px;
+  bottom: -90px;
+  right: 22%;
+  animation-delay: -9s;
+  background: radial-gradient(circle, rgba(124, 255, 0, 0.42), transparent 70%);
+}
+@keyframes hero-orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -26px, 0) scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-3d-floor { animation: none !important; }
+  .hero-orb { animation: none !important; }
+}
+
+/* ============================================================================
+   PREMIUM COLOUR SYSTEM — applied site-wide to every public page
+   ----------------------------------------------------------------------------
+   A single cohesive "super premium" palette layered through the shared shell,
+   buttons, cards and light surfaces. Brand stays: white, near-black ink,
+   lavender, indigo and lime. Kept low-incidence so text contrast stays AA+.
+   ========================================================================== */
+:root {
+  --premium-ink: #10142e;
+  --premium-indigo: #3b4be0;
+  --premium-violet: #6f5bff;
+  --premium-lavender: #f3f0ff;
+  --premium-lime: #7cff00;
+}
+
+/* The page canvas under every public route (home, programs, pricing, etc.) */
+.premium-canvas {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1100px 620px at 84% -6%, rgba(111, 91, 255, 0.10), transparent 60%),
+    radial-gradient(900px 520px at -6% 4%, rgba(59, 75, 224, 0.08), transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #fbfaff 52%, #ffffff 100%);
+}
+.premium-canvas::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 470px at 100% 0%, rgba(124, 255, 0, 0.05), transparent 60%),
+    radial-gradient(740px 540px at 0% 100%, rgba(111, 91, 255, 0.05), transparent 60%);
+}
+
+/* Subtle premium lavender wash on every light section/card of the public site */
+.marketing-surface .bg-white {
+  background-image: linear-gradient(180deg, #ffffff 0%, #fbf9ff 100%);
+}
+
+/* --- Premium primary button: deep navy -> indigo, with a soft sheen --------- */
+.y2k-btn-primary {
+  background-color: #1b2049;
+  background-image: linear-gradient(135deg, #1b2049 0%, #3b4be0 100%);
+  border-color: #2a2f63;
+  color: #ffffff;
+  box-shadow:
+    0 10px 24px -12px rgba(59, 75, 224, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.y2k-btn-primary:hover {
+  background-color: #151a3e;
+  background-image: linear-gradient(135deg, #151a3e 0%, #3341cf 100%);
+  box-shadow:
+    0 14px 30px -14px rgba(59, 75, 224, 0.60),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* --- Premium secondary accent button --------------------------------------- */
+.y2k-btn-accent {
+  background-color: #f2eeff;
+  background-image: linear-gradient(135deg, #f6f3ff 0%, #e9e3ff 100%);
+  border-color: #d3c9ff;
+  color: #3b3bd6;
+}
+.y2k-btn-accent:hover {
+  background-image: linear-gradient(135deg, #efeaff 0%, #ddd5ff 100%);
+  border-color: #b7a8ff;
+  color: #2f2fb8;
+}
+
+/* --- Premium card surface -------------------------------------------------- */
+.y2k-card:not(.y2k-card-lavender) {
+  border-color: rgba(59, 75, 224, 0.14);
+  background-image: linear-gradient(180deg, #ffffff 0%, #fbfaff 100%);
+  box-shadow: 0 10px 30px -18px rgba(32, 38, 88, 0.22);
+}
+.y2k-card:not(.y2k-card-lavender):hover {
+  border-color: rgba(59, 75, 224, 0.30);
+  box-shadow: 0 22px 44px -24px rgba(59, 75, 224, 0.35);
+}
+
+/* Premium text selection across the public site */
+.marketing-surface ::selection {
+  background: #e6e0ff;
+  color: #14163a;
+}
+
+/* ============================================================================
+   AUTH PRODUCT SHOWCASE — premium 3D stage used on sign-in / register pages
+   ========================================================================== */
+.auth-stage {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(620px 400px at 82% -12%, rgba(124, 107, 255, 0.38), transparent 60%),
+    radial-gradient(540px 380px at 8% 108%, rgba(124, 255, 0, 0.20), transparent 60%),
+    linear-gradient(155deg, #0b1226 0%, #172a4d 55%, #0e2b26 100%);
+  box-shadow:
+    0 34px 80px -34px rgba(2, 10, 20, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.auth-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 28%, #000 42%, transparent 82%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 28%, #000 42%, transparent 82%);
+}
+.auth-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(30px);
+  pointer-events: none;
+  will-change: transform;
+  animation: hero-orb-float 12s ease-in-out infinite;
+}
+.auth-orb--a {
+  width: 220px;
+  height: 220px;
+  top: -60px;
+  right: -50px;
+  background: radial-gradient(circle, rgba(124, 107, 255, 0.55), transparent 70%);
+}
+.auth-orb--b {
+  width: 210px;
+  height: 210px;
+  bottom: -70px;
+  left: -50px;
+  animation-delay: -6s;
+  background: radial-gradient(circle, rgba(124, 255, 0, 0.38), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-orb { animation: none !important; }
+}
+

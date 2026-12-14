@@ -29,7 +29,7 @@ type Plan = {
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 120; // cached pricing HTML; admin edits appear within ~2 min
 
 /**
  * Pricing comes from the database (admin-editable), never from this file.
@@ -39,7 +39,7 @@ export const dynamic = "force-dynamic";
 async function loadPlans(): Promise<{ plans: Plan[]; error: string | null }> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/v1/public/plans`, {
-      cache: "no-store",
+      next: { revalidate: 120 },
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {

@@ -9,8 +9,11 @@ import FeaturedPrograms from "@/Components/FeaturedSection";
 import FinalCTA from "@/Components/FinalCTA";
 import Footer from "@/Components/Footer";
 import HomeHero from "@/Components/HomeHero";
+import { Reveal } from "@/Components/motion/Reveal";
 import MentorsAndOutcomesSection from "@/Components/MentorsAndOutcomesSection";
-import ProductShowcase3D from "@/Components/ProductShowcase3D";
+// NOTE: The public homepage no longer renders the AI Resume Builder / AI Interview
+// Coach product showcase. Those products remain fully functional inside the
+// authenticated learner and admin portals; only public promotion was removed.
 import WorkflowDashboard from "@/Components/WorkflowDashboard";
 import PlacedStudentsSection from "@/Components/PlacedStudentsSection";
 import ServicesSection from "@/Components/ServicesSection";
@@ -19,13 +22,15 @@ import TrainingToDeployment from "@/Components/TrainingDeployment";
 import TrustedPartnersStrip from "@/Components/TrustedPartnerStrips";
 import WhatWeDo from "@/Components/WhatWeDo";
 
-export const dynamic = "force-dynamic";
+// Cache the rendered homepage (ISR). Revalidates every 60s so admin-edited
+// banner copy still appears quickly, while repeat visits are served instantly.
+export const revalidate = 60;
 
 async function loadHomepageBanner(): Promise<HomepageBannerConfig> {
   const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
   try {
     const res = await fetch(`${backendUrl}/api/v1/public/homepage-banner`, {
-      cache: "no-store",
+      next: { revalidate: 60 },
       signal: AbortSignal.timeout(1500),
     });
     if (!res.ok) return DEFAULT_HOMEPAGE_BANNER;
@@ -43,20 +48,35 @@ export default async function Home() {
     <div>
       <AnnouncementBanner banner={banner} />
       <HomeHero />
-      <ProductShowcase3D />
       <WorkflowDashboard />
-      <TrustedPartnersStrip />
-      <WhatWeDo />
+      <Reveal>
+        <TrustedPartnersStrip />
+      </Reveal>
+      <Reveal>
+        <WhatWeDo />
+      </Reveal>
       <FeaturedPrograms />
-      <MentorsAndOutcomesSection />
+      <Reveal>
+        <MentorsAndOutcomesSection />
+      </Reveal>
       <TrainingToDeployment />
       <ServicesSection />
-      <PlacedStudentsSection />
+      <Reveal>
+        <PlacedStudentsSection />
+      </Reveal>
       <TestimonialsSection />
-      <AboutOverviewSection />
-      <FaqSection />
-      <CertificateShowcaseSection />
-      <FinalCTA />
+      <Reveal>
+        <AboutOverviewSection />
+      </Reveal>
+      <Reveal>
+        <FaqSection />
+      </Reveal>
+      <Reveal>
+        <CertificateShowcaseSection />
+      </Reveal>
+      <Reveal>
+        <FinalCTA />
+      </Reveal>
       <Footer />
     </div>
   );

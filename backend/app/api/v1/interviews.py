@@ -37,6 +37,7 @@ from app.services.ai import conversation_service, dialogue_guards, interview_ser
 from app.services.ai.live_scraper import ensure_role_questions_scraped
 from app.services.ai.question_bank import LocalQuestionBankRetriever
 from app.services.ai.resume_service import compact_resume_for_ai
+from app.services.ai import interview_personalization
 from app.services.ai.telemetry import record_ai_usage
 
 router = APIRouter(prefix="/interviews", tags=["AI Interview Coach"])
@@ -413,8 +414,12 @@ def start_interview(
         ]
     else:
         started = time.perf_counter()
+        resume_project_q = interview_personalization.first_project_question(resume_snapshot)
         # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
-        if not resume_snapshot and not session.job_description and sources:
+        if resume_project_q is not None:
+            question = resume_project_q
+            raw_res = {"provider": "resume", "model": "resume-project", "local_fallback": False}
+        elif not resume_snapshot and not session.job_description and sources:
             question = {
                 "question": sources[0]["question"],
                 "category": sources[0]["category"],
@@ -658,6 +663,76 @@ def converse_interview(
     # If the session opened with the personalized welcome turn, candidate's first reply advances smoothly into Q1!
     meta = _billing_meta(session)
     if meta.get("awaiting_welcome_feedback"):
+        # A mic check / greeting / meta question is NOT interview feedback. React
+        # conversationally and stay in the welcome instead of dumping the opening
+        # question - exactly like a real interviewer would.
+        welcome_chatter = (
+            dialogue_guards.is_audio_check(msg)
+            or dialogue_guards.is_meta_inquiry(msg)
+            or dialogue_guards.is_greeting_only(msg)
+            or dialogue_guards.is_acknowledgement(msg)
+        )
+        if welcome_chatter and not dialogue_guards.is_explicit_move_on(msg):
+            proj = interview_personalization.first_project_question(session.resume_snapshot_json)
+            proj_name = str((proj or {}).get("project_name") or "")
+            if dialogue_guards.is_audio_check(msg):
+                lead = "Yes - you're coming through loud and clear."
+            elif dialogue_guards.is_meta_inquiry(msg):
+                lead = "I have your resume and profile in front of me."
+            elif dialogue_guards.is_greeting_only(msg):
+                lead = "Hi, good to meet you."
+            else:
+                lead = "Great."
+            if proj_name:
+                nudge = (
+                    f' Whenever you are ready, give me a two-sentence background and '
+                    f'we\'ll jump straight into your project "{proj_name}".'
+                )
+            else:
+                nudge = (
+                    " Whenever you are ready, share a two-sentence overview of your "
+                    "background and we'll begin."
+                )
+            reply_text = lead + nudge
+            history.append({"role": "candidate", "text": msg, "is_welcome": True, "at": now_iso})
+            history.append(
+                {
+                    "role": "interviewer",
+                    "text": reply_text,
+                    "intent": "welcome_greeting",
+                    "at": utcnow().isoformat() + "Z",
+                }
+            )
+            current.dialogue_json = history
+            current.last_intent = "welcome_greeting"
+            session.last_activity_at = utcnow()
+            db.commit()
+            usage = quota.get_usage_summary(db, user, PRODUCT_INTERVIEW)
+            return {
+                "turn": {
+                    "seq": current.seq,
+                    "turn_count": 0,
+                    "max_turns": conversation_service.MAX_TURNS_PER_QUESTION,
+                    "interviewer_reply": reply_text,
+                    "intent": "welcome_greeting",
+                    "hint": None,
+                    "praised_concept": None,
+                    "should_advance": False,
+                    "hint_used": False,
+                    "dialogue": history,
+                    "local_fallback": False,
+                },
+                "active_question": {
+                    "seq": current.seq,
+                    "question": current.question,
+                    "category": current.category,
+                    "focus": "",
+                },
+                "evaluation": None,
+                "next_question": None,
+                "session": _session_payload(session),
+                "usage": usage,
+            }
         meta["awaiting_welcome_feedback"] = False
         session.billing_meta_json = meta
         session.context_summary = f"Candidate intro: {msg[:240]}"[:500]
@@ -669,7 +744,12 @@ def converse_interview(
             scraped_sources=sources,
             asked_questions=set(),
         )
-        if matched_q is not None:
+        resume_project_q = interview_personalization.first_project_question(
+            session.resume_snapshot_json
+        )
+        if resume_project_q is not None:
+            q1 = resume_project_q
+        elif matched_q is not None:
             q1 = matched_q
         elif not session.resume_snapshot_json and not session.job_description and sources:
             q1 = {
@@ -696,9 +776,15 @@ def converse_interview(
                 )
 
         first_name = (user.full_name or "there").strip().split()[0]
-        reply_text = (
-            f"Great to meet you, {first_name}! Let's begin with your first question: {q1['question']}"
-        )
+        if resume_project_q is not None:
+            reply_text = (
+                "Thanks for that - I've noted your background. Let's start with your "
+                f"project: {q1['question']}"
+            )
+        else:
+            reply_text = (
+                f"Great to meet you, {first_name}! Let's begin with your first question: {q1['question']}"
+            )
         history.append({"role": "candidate", "text": msg, "is_welcome": True, "at": now_iso})
         history.append(
             {
@@ -763,6 +849,7 @@ def converse_interview(
         turn_index=turn_index,
         request_hint=payload.request_hint,
         candidate_name=user.full_name or "",
+        resume_snapshot=session.resume_snapshot_json,
     )
 
     history.append({"role": "candidate", "text": msg, "at": now_iso})

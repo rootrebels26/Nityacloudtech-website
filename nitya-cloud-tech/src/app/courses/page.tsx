@@ -11,12 +11,12 @@ export const metadata = {
     "Explore Nitya CloudTech training programs in data engineering, analytics, cloud, AI and application development.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 120; // cached catalogue, refreshed every 2 min
 
 async function loadCourses(): Promise<{ items: PublicCourse[]; error: boolean }> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/v1/public/courses`, {
-      cache: "no-store",
+      next: { revalidate: 120 },
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return { items: [], error: true };

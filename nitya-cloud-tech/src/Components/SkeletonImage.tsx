@@ -13,13 +13,19 @@ export default function SkeletonImage({
   className = "",
   wrapperClassName = "relative overflow-hidden",
   skeletonClassName = "",
+  loading = "lazy",
+  decoding = "async",
   ...rest
 }: SkeletonImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setLoaded(Boolean(imgRef.current?.complete && imgRef.current.naturalWidth > 0));
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      const id = requestAnimationFrame(() => setLoaded(true));
+      return () => cancelAnimationFrame(id);
+    }
   }, [src]);
 
   return (
@@ -39,6 +45,8 @@ export default function SkeletonImage({
         className={`${className} transition-opacity duration-300 ${
           loaded ? "opacity-100" : "opacity-0"
         }`}
+        loading={loading}
+        decoding={decoding}
         {...rest}
       />
     </div>

@@ -20,7 +20,7 @@ export default function Y2KCanvasShell({
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#111827]">
+    <div className="premium-canvas min-h-screen text-[#111827]">
       {navbar}
       {children}
     </div>

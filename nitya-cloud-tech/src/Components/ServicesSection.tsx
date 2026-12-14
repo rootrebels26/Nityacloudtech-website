@@ -120,7 +120,7 @@ export default function ServicesSection() {
             })}
           </div>
 
-          <div className="y2k-card overflow-hidden p-5">
+          <div className="y2k-card interactive-card overflow-hidden p-5">
             <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
               <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
                 {activeService.tag}
@@ -153,7 +153,7 @@ export default function ServicesSection() {
                 className="y2k-btn-primary w-full shrink-0 justify-center px-4 py-2 text-xs sm:w-auto"
               >
                 Explore
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="btn-arrow h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

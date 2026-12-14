@@ -74,6 +74,6 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({ user }, { status: 201 });
   const session = buildSession(token, user.email, user.role ?? "USER");
-  response.cookies.set(USER_COOKIE, encodeSession(session), sessionCookieOptions());
+  response.cookies.set(USER_COOKIE, encodeSession(session), sessionCookieOptions(request));
   return response;
 }

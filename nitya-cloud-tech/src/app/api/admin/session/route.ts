@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     },
   });
   const encoded = encodeSession(buildSession(data.access_token, data.user.email, role));
-  const opts = sessionCookieOptions();
+  const opts = sessionCookieOptions(request);
   response.cookies.set(ADMIN_COOKIE, encoded, opts);
   response.cookies.set(USER_COOKIE, encoded, opts);
   return response;
@@ -94,7 +94,7 @@ export async function GET() {
 }
 
 /** DELETE /api/admin/session → clear the cookie and revoke rotation. */
-export async function DELETE() {
+export async function DELETE(request: Request) {
   const session = await currentAdmin();
   if (session) {
     try {
@@ -108,7 +108,7 @@ export async function DELETE() {
     }
   }
   const response = NextResponse.json({ success: true });
-  const clearOpts = { ...sessionCookieOptions(), maxAge: 0 };
+  const clearOpts = { ...sessionCookieOptions(request), maxAge: 0 };
   response.cookies.set(ADMIN_COOKIE, "", clearOpts);
   response.cookies.set(USER_COOKIE, "", clearOpts);
   return response;

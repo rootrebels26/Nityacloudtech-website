@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Calendar, ChevronRight, Star } from "lucide-react";
 import SkeletonImage from "@/Components/SkeletonImage";
+import { AnimatedHeading } from "@/Components/motion/AnimatedHeading";
+import { AnimatedCounter } from "@/Components/motion/AnimatedCounter";
 
 const HERO_PHRASES = [
   "that turns into real outcomes.",
@@ -43,7 +45,9 @@ export default function HomeHero() {
   const [storyIdx, setStoryIdx] = useState(0);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [rating, setRating] = useState(0);
-  const [learners, setLearners] = useState(0);
+  const [tilt, setTilt] = useState<{ x: number; y: number } | null>(null);
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const tiltRef = useRef<HTMLDivElement | null>(null);
   const story = outcomeStories[storyIdx];
 
   useEffect(() => {
@@ -65,9 +69,8 @@ export default function HomeHero() {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setRating(4.9);
-      setLearners(500);
-      return;
+      const id = requestAnimationFrame(() => setRating(4.9));
+      return () => cancelAnimationFrame(id);
     }
 
     const duration = 1800;
@@ -78,7 +81,6 @@ export default function HomeHero() {
       const progress = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       setRating(Number((4.9 * eased).toFixed(1)));
-      setLearners(Math.round(500 * eased));
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       }
@@ -88,37 +90,80 @@ export default function HomeHero() {
     return () => cancelAnimationFrame(rafId);
   }, []);
 
+  // Pointer-following ambient light (desktop, fine pointer, reduced-motion safe).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fine || reduced) return;
+
+    let raf = 0;
+    const onMove = (event: PointerEvent) => {
+      const el = glowRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const nx = ((event.clientX - rect.left) / rect.width) * 100;
+      const ny = ((event.clientY - rect.top) / rect.height) * 100;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        el.style.setProperty("--mx-pct", `${nx}%`);
+        el.style.setProperty("--my-pct", `${ny}%`);
+      });
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const handleTilt = (event: React.PointerEvent) => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const el = tiltRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width - 0.5;
+    const py = (event.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ x: Number((-py * 6).toFixed(2)), y: Number((px * 6).toFixed(2)) });
+  };
+
   return (
     <section className="relative overflow-hidden bg-white px-4 pb-14 pt-10 sm:px-6 lg:pb-20 lg:pt-16">
-      {/* Subtle Bosscoder top-right ambient radial wash */}
+      {/* Premium 3D background: aurora gradient + receding perspective grid + floating orbs */}
+      <div aria-hidden="true" className="hero-3d">
+        <div className="hero-3d-floor" />
+        <div className="hero-orb hero-orb--lav" />
+        <div className="hero-orb hero-orb--blue" />
+        <div className="hero-orb hero-orb--lime" />
+      </div>
+      {/* Pointer-following ambient light */}
       <div
+        ref={glowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[#EEF2FF] blur-3xl"
+        className="hero-pointer-glow pointer-events-none absolute inset-0"
       />
 
       <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-        {/* Left Column: Bosscoder Asymmetric Value Prop */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#C27838]">
+        {/* Left Column */}
+        <div>
+          <p
+            className="hero-fade text-xs font-semibold uppercase tracking-[0.12em] text-[#C27838]"
+            style={{ animationDelay: "60ms" }}
+          >
             LEARN WHAT INDUSTRY DEMANDS
           </p>
 
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-[#202658] sm:text-5xl lg:text-[54px] lg:leading-[1.1]">
-            {HERO_LEAD_WORDS.map((word, idx) => (
-              <motion.span
-                key={`${word}-${idx}`}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: idx * 0.05 }}
-                className="mr-[0.26em] inline-block"
-              >
-                {word}
-              </motion.span>
-            ))}
+            <AnimatedHeading
+              words={HERO_LEAD_WORDS}
+              highlight={["Capability"]}
+              baseDelayMs={120}
+              wordDelayMs={80}
+            />
             <span className="mt-1 block min-h-[1.2em] overflow-hidden text-[#4F6DF5]">
               <AnimatePresence mode="wait">
                 <motion.span
@@ -135,20 +180,20 @@ export default function HomeHero() {
             </span>
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4B5563] sm:text-lg">
+          <p className="hero-fade mt-5 max-w-xl text-base leading-relaxed text-[#4B5563] sm:text-lg" style={{ animationDelay: "260ms" }}>
             Nitya CloudTech helps learners become project-ready and helps
             businesses move faster with training, consulting, implementation,
             and hiring support under one connected ecosystem.
           </p>
 
           {/* CTA Row */}
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
+          <div className="hero-fade mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5" style={{ animationDelay: "360ms" }}>
             <Link
               href="/programs/live"
               className="y2k-btn-primary h-[50px] w-full justify-center px-7 text-sm sm:h-[52px] sm:w-auto"
             >
               Explore Live Programs
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="btn-arrow h-4 w-4" />
             </Link>
 
             <Link
@@ -164,12 +209,12 @@ export default function HomeHero() {
               className="inline-flex h-[44px] w-full items-center justify-center gap-1.5 px-3 text-sm font-semibold text-[#202658] transition hover:text-[#4F6DF5] sm:h-[52px] sm:w-auto"
             >
               Hire Talent
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="btn-arrow h-4 w-4" />
             </Link>
           </div>
 
           {/* Bosscoder-style Rating & Trust Strip with Left Blue Accent Bar */}
-          <div className="mt-8 flex flex-wrap items-center gap-6 border-l-4 border-[#4361EE] pl-4">
+          <div className="hero-fade mt-8 flex flex-wrap items-center gap-6 border-l-4 border-[#4361EE] pl-4" style={{ animationDelay: "460ms" }}>
             <div>
               <div className="inline-flex flex-wrap items-center gap-2.5 rounded-lg bg-gradient-to-r from-[#EEF2FF] via-[#EEF2FF]/70 to-transparent px-3 py-1.5">
                 <span className="text-base font-bold tabular-nums text-[#202658] sm:text-lg">
@@ -196,7 +241,7 @@ export default function HomeHero() {
                 </div>
               </div>
               <p className="mt-1 text-xs font-medium tabular-nums text-[#64748B]">
-                {learners}+ Learners Trained • Live Architecture Reviews
+                <AnimatedCounter value={500} suffix="+" /> Learners Trained • Live Architecture Reviews
               </p>
             </div>
 
@@ -209,15 +254,27 @@ export default function HomeHero() {
               DP-700 • Databricks • SnowPro • AWS
             </div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Right Column: Bosscoder Rounded Outcome Story Card */}
+        {/* Right Column: Rounded Outcome Story Card */}
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.08 }}
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
           className="relative mx-auto w-full max-w-[440px]"
         >
+          <div
+            ref={tiltRef}
+            onPointerMove={handleTilt}
+            onPointerLeave={() => setTilt(null)}
+            className="hero-float rounded-[20px] [transform-style:preserve-3d]"
+            style={{
+              transform: tilt
+                ? `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`
+                : undefined,
+              transition: tilt ? "transform 120ms ease-out" : "transform 400ms ease-out",
+            }}
+          >
           <div className="relative overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-[#14183B] shadow-[0_20px_50px_rgba(32,38,88,0.16)]">
             {/* Story-style progress bars */}
             <div className="absolute left-4 right-4 top-4 z-20 flex gap-1.5">
@@ -242,6 +299,7 @@ export default function HomeHero() {
             <SkeletonImage
               src={story.avatar}
               alt={story.name}
+              loading="eager"
               wrapperClassName="relative h-[300px] w-full sm:h-[420px]"
               className="h-full w-full object-cover object-top"
             />
@@ -266,6 +324,7 @@ export default function HomeHero() {
                 <ArrowRight className="h-3.5 w-3.5" />
               </div>
             </div>
+          </div>
           </div>
         </motion.div>
       </div>

@@ -11,10 +11,15 @@ RESUME_SYSTEM = (
 )
 
 INTERVIEW_SYSTEM = (
-    "You are a strict but fair technical interviewer for the Indian IT industry. "
-    "You ask realistic questions calibrated to the stated role, company and seniority. "
-    "You evaluate answers honestly: an empty or irrelevant answer scores near zero. "
-    "Always reply with a single valid JSON object and nothing else."
+    "You are a warm, sharp senior technical interviewer running a live, spoken mock "
+    "interview for a real company. You behave like a human: you react to exactly what "
+    "the candidate just said and you build on it. You use the candidate's real resume "
+    "(their projects, tools and experience) by name and never invent facts. You ask "
+    "exactly one focused question at a time. Handle small talk, mic checks and meta "
+    "questions naturally (e.g. 'Am I audible?' -> confirm it and re-invite them) "
+    "instead of forcing a new question. For projects you dig into architecture, "
+    "trade-offs, failure modes and scale. Keep every reply to 1-2 sentences plus one "
+    "question. Always reply with a single valid JSON object and nothing else."
 )
 
 
@@ -101,6 +106,26 @@ def questions_prompt(
         summary = compact_profile_summary(resume_context)
         if summary:
             parts.append(f"Profile: {summary}")
+        projects = [
+            item for item in (resume_context.get("projects") or []) if isinstance(item, dict)
+        ]
+        if projects:
+            proj_bits = []
+            for item in projects[:4]:
+                name = str(item.get("name") or "").strip()
+                if not name:
+                    continue
+                bullet = ""
+                for b in item.get("bullets") or []:
+                    bullet = str(b).strip()[:80]
+                    if bullet:
+                        break
+                proj_bits.append(f"{name} ({bullet})" if bullet else name)
+            if proj_bits:
+                parts.append(f"Candidate projects: {truncate(' | '.join(proj_bits), 500)}")
+        skills = [str(s).strip() for s in (resume_context.get("skills") or []) if str(s).strip()]
+        if skills:
+            parts.append(f"Candidate skills: {truncate(', '.join(skills[:16]), 300)}")
     if job_description:
         parts.append(f"JD: {truncate(job_description, 900)}")
     if rolling_summary:
@@ -200,26 +225,43 @@ def converse_turn_prompt(
     dialogue_lines: str,
     turn_index: int,
     is_hesitant: bool,
+    resume_block: str = "",
+    last_question: str = "",
+    is_meta: bool = False,
 ) -> str:
     """One conversational turn: react, then probe exactly one layer deeper."""
     parts = [
         f"Company: {company} | Role: {role} ({difficulty}) | Question #{question_number}",
-        f"The question being discussed: {truncate(question_text, 350)}",
-        f"Turn #{turn_index} — candidate just said: {truncate(candidate_message, 1600)}",
     ]
+    if resume_block:
+        parts.append(f"Candidate resume (real facts): {truncate(resume_block, 1100)}")
+    if last_question:
+        parts.append(f"Previous question: {truncate(last_question, 220)}")
+    parts.append(f"The question being discussed: {truncate(question_text, 350)}")
+    parts.append(
+        f"Turn #{turn_index} — candidate just said: {truncate(candidate_message, 1600)}"
+    )
     if dialogue_lines:
         parts.append(f"Conversation so far:\n{truncate(dialogue_lines, 1200)}")
+    if is_meta:
+        parts.append(
+            "This message is small talk or a mic/status check, not an answer. Acknowledge "
+            "it naturally in one short sentence, then re-invite them to continue the "
+            "current question. NEVER dump a new question for a mic check."
+        )
     if is_hesitant:
         parts.append(
             "The candidate is hesitant. Offer one concrete scenario or mental model "
             "so they have somewhere to start."
         )
     parts.append(
-        "React naturally to what they actually said and ask ONE sharper follow-up that "
-        "probes production edge cases, failure modes or scaling. Do not restate the "
-        "original question, do not preview the next one, and do not address the "
-        "candidate by name. Set should_advance to false unless the topic has been "
-        "explored across several substantive turns."
+        "Behave like a real human interviewer having a conversation. First react to the "
+        "exact words they used (quote a concrete term), then ask ONE sharper follow-up "
+        "that builds directly on that answer and, where relevant, on a real project or "
+        "skill from their resume. Probe production edge cases, failure modes, trade-offs "
+        "or scaling. Do not restate the original question, do not preview the next one, "
+        "and do not address the candidate by name. Set should_advance to false unless the "
+        "topic has been explored across several substantive turns."
     )
     parts.append(
         'Return JSON: {"interviewer_reply": "<1-2 sentences + one focused question, '
