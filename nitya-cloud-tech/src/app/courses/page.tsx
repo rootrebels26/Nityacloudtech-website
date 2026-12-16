@@ -49,8 +49,7 @@ export default async function CoursesPage() {
             Training programs built around real projects
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-[#4A4A5A]">
-            Mentor-led live cohorts and self-paced recorded programs. Browse the catalogue without
-            an account — enrolment uses your student login so we grant the right access.
+            Browse all Nitya CloudTech courses without an account — enrollment uses your student login so we grant the right access.
           </p>
         </div>
       </section>

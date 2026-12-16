@@ -30,7 +30,6 @@ const field =
 
 export default function CourseExplorer({ courses }: { courses: PublicCourse[] }) {
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<"all" | "live" | "recorded">("all");
   const [level, setLevel] = useState("all");
   const [sort, setSort] = useState<Sort>("recommended");
   const [visible, setVisible] = useState(9);
@@ -43,7 +42,6 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = courses.filter((course) => {
-      if (mode !== "all" && course.type !== mode) return false;
       if (level !== "all" && course.level !== level) return false;
       if (!needle) return true;
       return `${course.title} ${course.short_description ?? ""} ${course.level ?? ""}`
@@ -56,7 +54,7 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
     if (sort === "price_high") sorted.sort((a, b) => b.charge_price - a.charge_price);
     if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title));
     return sorted;
-  }, [courses, level, mode, query, sort]);
+  }, [courses, level, query, sort]);
 
   return (
     <>
@@ -78,17 +76,6 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <select
-            aria-label="Delivery mode"
-            value={mode}
-            onChange={(event) => setMode(event.target.value as typeof mode)}
-            className={field}
-          >
-            <option value="all">All modes</option>
-            <option value="live">Live cohort</option>
-            <option value="recorded">Recorded</option>
-          </select>
-
           <select
             aria-label="Level"
             value={level}
@@ -159,7 +146,7 @@ function CourseCard({ course }: { course: PublicCourse }) {
     <article className="y2k-card flex flex-col p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-full border border-[#111111] bg-[#F3ECFF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#111111]">
-          {course.type === "live" ? "Live cohort" : course.type}
+          Course
         </span>
         {course.enrollment_open ? (
           <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold text-[#111111]">
@@ -195,7 +182,7 @@ function CourseCard({ course }: { course: PublicCourse }) {
         ) : null}
         <li className="flex items-center gap-1.5">
           <Video size={13} />{" "}
-          {course.type === "live" ? "Instructor-led online" : "Recorded lessons"}
+          Hands-on curriculum &amp; projects
         </li>
       </ul>
 

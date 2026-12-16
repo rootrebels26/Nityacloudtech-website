@@ -71,15 +71,12 @@ export default function InstructorOverviewPage() {
             Instructor console
           </h1>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-            Scoped strictly to your assigned courses, cohorts, and learners.
+            Scoped strictly to your assigned courses and enrolled learners.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/instructor/courses" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+          <Link href="/instructor/courses" className={buttonClasses({ size: "sm" })}>
             <BookOpen size={14} /> My courses
-          </Link>
-          <Link href="/instructor/batches" className={buttonClasses({ size: "sm" })}>
-            <ClipboardList size={14} /> Manage batches &amp; LMS
           </Link>
         </div>
       </header>
@@ -96,19 +93,14 @@ export default function InstructorOverviewPage() {
         />
       ) : (
         <div className="space-y-4">
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-3">
             <StatCard
               label="Assigned courses"
               value={data.courses_count}
               icon={<BookOpen size={16} />}
             />
             <StatCard
-              label="Assigned batches"
-              value={data.batches_count}
-              icon={<ClipboardList size={16} />}
-            />
-            <StatCard
-              label="Batch students"
+              label="Course students"
               value={data.students_count}
               icon={<Users size={16} />}
             />
@@ -120,34 +112,33 @@ export default function InstructorOverviewPage() {
           </section>
           <Card>
             <CardHeader
-              title="My assigned batches"
-              description="Strictly scoped to the batches and students assigned to you."
+              title="My assigned courses"
+              description="Strictly scoped to the courses and students assigned to you."
               actions={
                 <div className="flex gap-2">
-                  <Link href="/instructor/batches" className={buttonClasses({ size: "sm" })}>
-                    <ClipboardList size={14} /> Manage batches &amp; LMS
+                  <Link href="/instructor/courses" className={buttonClasses({ size: "sm" })}>
+                    <BookOpen size={14} /> Manage courses
                   </Link>
                   <Link
                     href="/instructor/chat"
                     className={buttonClasses({ variant: "secondary", size: "sm" })}
                   >
-                    <MessageSquare size={14} /> Batch chat
+                    <MessageSquare size={14} /> Course chat
                   </Link>
                 </div>
               }
             />
             {data.batches.length === 0 ? (
               <EmptyState
-                title="No batches assigned yet"
-                description="Ask an administrator to assign you to a course batch."
+                title="No courses assigned yet"
+                description="Ask an administrator to assign you to a course."
               />
             ) : (
               <div className="divide-y divide-[var(--ui-border)] text-sm">
                 {data.batches.map((b) => (
                   <div key={b.id} className="flex items-center justify-between py-2.5">
                     <div>
-                      <p className="font-medium text-[var(--ui-text)]">{b.name}</p>
-                      <p className="text-xs text-[var(--ui-text-muted)]">{b.course_title}</p>
+                      <p className="font-medium text-[var(--ui-text)]">{b.course_title || b.name}</p>
                     </div>
                     <Badge tone="neutral">{b.enrolled_students} students</Badge>
                   </div>

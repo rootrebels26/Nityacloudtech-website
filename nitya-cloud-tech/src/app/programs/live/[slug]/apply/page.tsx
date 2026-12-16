@@ -1,18 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { programs } from "../../data/programData";
 import Script from "next/script";
 import { motion } from "framer-motion";
 import {
-  User,
-  Mail,
   BookOpen,
   Sparkles,
   X,
   Tag,
   CheckCircle,
+  Lock,
+  ArrowRight,
 } from "lucide-react";
 import PhoneInput from "react-phone-input-2";
 import "./PhoneInput.css";
@@ -67,6 +68,39 @@ export default function ApplyPage() {
     college: "",
   });
 
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [loggedInStudent, setLoggedInStudent] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { success?: boolean; user?: { email?: string; full_name?: string; phone?: string } } | null) => {
+        if (!active || !json?.success || !json.user?.email) return;
+        const email = json.user.email;
+        const name = (json.user.full_name || email.split("@")[0] || "Student").trim();
+        const phone = (json.user.phone || "").trim();
+        setLoggedInStudent({ name, email, phone });
+        setForm((prev) => ({
+          name,
+          email,
+          phone: phone || prev.phone,
+          college: prev.college || "Registered Student",
+        }));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSessionLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [loading, setLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
 
@@ -115,8 +149,13 @@ export default function ApplyPage() {
       return;
     }
 
-    if (!form.name || !form.email || !form.phone || !form.college) {
-      alert("Please fill all fields");
+    const effectiveName = (loggedInStudent?.name || form.name).trim();
+    const effectiveEmail = (loggedInStudent?.email || form.email).trim();
+    const effectivePhone = (form.phone || loggedInStudent?.phone || "").trim();
+    const effectiveCollege = (form.college || (loggedInStudent ? "Registered Student" : "")).trim();
+
+    if (!effectiveName || !effectiveEmail || !effectivePhone || !effectiveCollege) {
+      alert(loggedInStudent ? "Please enter your phone number for payment confirmation" : "Please fill all fields");
       return;
     }
 
@@ -176,11 +215,11 @@ export default function ApplyPage() {
                 "Content-Type": "application/json",
               },
               body: JSON.stringify({
-                name: form.name,
-                email: form.email,
-                phone: form.phone,
+                name: effectiveName,
+                email: effectiveEmail,
+                phone: effectivePhone,
                 courseSlug: slug,
-                college: form.college,
+                college: effectiveCollege,
                 paymentId: response.razorpay_payment_id,
                 orderId: response.razorpay_order_id,
                 razorpaySignature: response.razorpay_signature,
@@ -209,10 +248,9 @@ export default function ApplyPage() {
         },
 
         prefill: {
-          name: form.name,
-          email: form.email,
-          contact: form.phone,
-         
+          name: effectiveName,
+          email: effectiveEmail,
+          contact: effectivePhone,
         },
 
         theme: {
@@ -298,132 +336,156 @@ export default function ApplyPage() {
             </p>
 
             <div className="space-y-5">
-              <div className="relative">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
-                <input
-                  placeholder="Full Name"
-                  value={form.name}
-                  onChange={(e) =>
-                    setForm({ ...form, name: e.target.value })
-                  }
-                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
-                />
-              </div>
-
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
-                <input
-                  type="email"
-                  placeholder="Email Address"
-                  value={form.email}
-                  onChange={(e) =>
-                    setForm({ ...form, email: e.target.value })
-                  }
-                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
-                />
-              </div>
-
-              <div className="relative">
-                <PhoneInput
-                  country={"in"}
-                  value={form.phone}
-                  onChange={(phone) => setForm({ ...form, phone })}
-                  inputClass="!w-full !pl-12 !py-4 !bg-transparent !text-[#111111] !border-none !outline-none"
-                  buttonClass="!bg-transparent !border-none !left-2"
-                  containerClass="!w-full !bg-[#FAF8FF] !border-[1.5px] !border-[#111111] !rounded-xl"
-                />
-              </div>
-              <div className="relative">
-                <BookOpen className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" />
-                <input
-                  placeholder="College Name"
-                  value={form.college}
-                  onChange={(e) =>
-                    setForm({ ...form, college: e.target.value })
-                  }
-                  className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 text-[#111111] outline-none focus:ring-2 focus:ring-[#C9B3FF]"
-                />
-              </div>
-
-              <div className="relative flex items-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] py-3.5 pl-12 font-semibold text-[#111111]">
-                <BookOpen className="absolute left-4 text-[#6D28D9]" />
-                {program.title}
-              </div>
-
-              {/* Coupon Code Input */}
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" size={18} />
-                    <input
-                      type="text"
-                      placeholder="Enter Coupon Code"
-                      value={couponInput}
-                      disabled={!!appliedCoupon}
-                      onChange={(e) => {
-                        setCouponInput(e.target.value);
-                        setCouponMessage("");
-                      }}
-                      className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 uppercase text-[#111111] outline-none placeholder:normal-case placeholder:text-[#6B6B7A] focus:ring-2 focus:ring-[#C9B3FF] disabled:opacity-60"
-                    />
+              {sessionLoading ? (
+                <div className="rounded-xl border-[1.5px] border-[#111111]/20 bg-[#FAF8FF] p-4 text-center text-sm text-[#4A4A5A]">
+                  Checking your account details...
+                </div>
+              ) : !loggedInStudent ? (
+                <div className="space-y-5 rounded-2xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-6 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#111111] bg-[#7CFF00] text-[#111111]">
+                    <Lock size={20} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h2 className="font-jakarta text-xl font-extrabold text-[#111111]">
+                      Sign in required to apply
+                    </h2>
+                    <p className="text-sm text-[#4A4A5A]">
+                      Sign in with your student account or register first. Your account details will be fetched automatically—only your coupon code is needed here.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Link
+                      href={`/login?next=${encodeURIComponent(`/programs/live/${slug}/apply`)}`}
+                      className="y2k-btn-accent flex flex-1 items-center justify-center gap-2 py-3.5 text-sm font-bold"
+                    >
+                      <span>Sign In to Apply</span>
+                      <ArrowRight size={16} />
+                    </Link>
+                    <Link
+                      href={`/signup?next=${encodeURIComponent(`/programs/live/${slug}/apply`)}`}
+                      className="y2k-btn-secondary flex flex-1 items-center justify-center py-3.5 text-sm font-bold"
+                    >
+                      Register Student
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                          Registered Student Details
+                        </p>
+                        <p className="mt-1 text-base font-bold text-[#111111]">
+                          {loggedInStudent.name}
+                        </p>
+                        <p className="text-sm text-[#4A4A5A]">
+                          {loggedInStudent.email}
+                          {loggedInStudent.phone ? ` · ${loggedInStudent.phone}` : ""}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A] bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">
+                        <CheckCircle size={13} />
+                        Verified Account
+                      </span>
+                    </div>
                   </div>
 
-                  {appliedCoupon ? (
-                    <button
-                      type="button"
-                      onClick={handleRemoveCoupon}
-                      className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 font-bold text-[#991B1B] transition-colors"
-                    >
-                      Remove
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleApplyCoupon}
-                      className="y2k-btn-secondary px-6 text-sm"
-                    >
-                      Apply
-                    </button>
+                  {!loggedInStudent.phone && (
+                    <div className="relative">
+                      <PhoneInput
+                        country={"in"}
+                        value={form.phone}
+                        onChange={(phone) => setForm({ ...form, phone })}
+                        inputClass="!w-full !pl-12 !py-4 !bg-transparent !text-[#111111] !border-none !outline-none"
+                        buttonClass="!bg-transparent !border-none !left-2"
+                        containerClass="!w-full !bg-[#FAF8FF] !border-[1.5px] !border-[#111111] !rounded-xl"
+                      />
+                    </div>
                   )}
-                </div>
 
-                {couponMessage && (
-                  <p
-                    className={`flex items-center gap-1.5 text-sm font-medium ${
-                      couponStatus === "success" ? "text-[#16A34A]" : "text-[#DC2626]"
-                    }`}
-                  >
-                    {couponStatus === "success" && <CheckCircle size={16} />}
-                    {couponMessage}
-                  </p>
-                )}
-              </div>
+                  <div className="relative flex items-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] py-3.5 pl-12 font-semibold text-[#111111]">
+                    <BookOpen className="absolute left-4 text-[#6D28D9]" />
+                    {program.title}
+                  </div>
 
-              {appliedCoupon && (
-                <div className="flex items-center justify-between rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#166534]">
-                  <span>Discount Applied ({appliedCoupon}):</span>
-                  <span className="font-bold">-₹{(baseAmount - finalAmount).toLocaleString()}</span>
-                </div>
-              )}
+                  {/* Coupon Code Input */}
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" size={18} />
+                        <input
+                          type="text"
+                          placeholder="Enter Coupon Code"
+                          value={couponInput}
+                          disabled={!!appliedCoupon}
+                          onChange={(e) => {
+                            setCouponInput(e.target.value);
+                            setCouponMessage("");
+                          }}
+                          className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 uppercase text-[#111111] outline-none placeholder:normal-case placeholder:text-[#6B6B7A] focus:ring-2 focus:ring-[#C9B3FF] disabled:opacity-60"
+                        />
+                      </div>
 
-              <motion.button
-                onClick={handlePayment}
-                disabled={loading || redirecting}
-                className="y2k-btn-accent flex w-full items-center justify-center gap-3 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {loading ? (
-                  "Processing..."
-                ) : (
-                  <>
-                    <span>Pay ₹{finalAmount.toLocaleString()}</span>
-                    {appliedCoupon && (
-                      <span className="text-sm line-through text-[#111111]/60">
-                        ₹{baseAmount.toLocaleString()}
-                      </span>
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={handleRemoveCoupon}
+                          className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 font-bold text-[#991B1B] transition-colors"
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="y2k-btn-secondary px-6 text-sm"
+                        >
+                          Apply
+                        </button>
+                      )}
+                    </div>
+
+                    {couponMessage && (
+                      <p
+                        className={`flex items-center gap-1.5 text-sm font-medium ${
+                          couponStatus === "success" ? "text-[#16A34A]" : "text-[#DC2626]"
+                        }`}
+                      >
+                        {couponStatus === "success" && <CheckCircle size={16} />}
+                        {couponMessage}
+                      </p>
                     )}
-                  </>
-                )}
-              </motion.button>
+                  </div>
+
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#166534]">
+                      <span>Discount Applied ({appliedCoupon}):</span>
+                      <span className="font-bold">-₹{(baseAmount - finalAmount).toLocaleString()}</span>
+                    </div>
+                  )}
+
+                  <motion.button
+                    onClick={handlePayment}
+                    disabled={loading || redirecting}
+                    className="y2k-btn-accent flex w-full items-center justify-center gap-3 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {loading ? (
+                      "Processing..."
+                    ) : (
+                      <>
+                        <span>Pay ₹{finalAmount.toLocaleString()}</span>
+                        {appliedCoupon && (
+                          <span className="text-sm line-through text-[#111111]/60">
+                            ₹{baseAmount.toLocaleString()}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </motion.button>
+                </>
+              )}
             </div>
           </div>
         </motion.div>

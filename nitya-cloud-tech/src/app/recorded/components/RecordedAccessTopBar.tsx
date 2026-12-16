@@ -1,15 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { CheckCircle2, MessageCircle } from "lucide-react";
 
 type RecordedAccessTopBarProps = {
-  whatsappLink: string;
+  whatsappLink?: string;
   onRemoveAccess: () => void;
 };
 
 export default function RecordedAccessTopBar({
-  whatsappLink,
   onRemoveAccess,
 }: RecordedAccessTopBarProps) {
   return (
@@ -30,15 +30,13 @@ export default function RecordedAccessTopBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <a
-            href={whatsappLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2 rounded-xl bg-green-500/15 border border-green-400/20 text-green-300 hover:bg-green-500/20 transition text-sm font-medium flex items-center gap-2"
+          <Link
+            href="/dashboard/chat"
+            className="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/20 text-emerald-200 hover:bg-emerald-500/20 transition text-sm font-medium flex items-center gap-2"
           >
             <MessageCircle size={16} />
-            Join Community
-          </a>
+            Open Course Chat
+          </Link>
 
           <button
             onClick={onRemoveAccess}

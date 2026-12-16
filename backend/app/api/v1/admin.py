@@ -631,8 +631,9 @@ def update_admin_profile(
 
 _ENV_CONFIG_SPEC = [
     ("AI_PROVIDER", "AI Provider", False),
-    ("DEEPSEEK_MODEL", "DeepSeek Model", False),
-    ("DEEPSEEK_API_KEY", "DeepSeek API Key", True),
+    ("AI_MODEL", "AI Model", False),
+    ("AI_BASE_URL", "AI Base URL", False),
+    ("AI_API_KEY", "AI API Key", True),
     ("RAZORPAY_KEY_ID", "Razorpay Key ID", False),
     ("RAZORPAY_KEY_SECRET", "Razorpay Key Secret", True),
     ("SMTP_HOST", "SMTP Host", False),
@@ -1385,8 +1386,10 @@ def admin_assign_course(
         )
     )
     admin_ids = db.execute(
-        select(User.id).where(
-            User.role_code.in_(("ADMIN", ROLE_SUPER_ADMIN)),
+        select(User.id)
+        .join(Role, User.role_id == Role.id)
+        .where(
+            Role.code.in_(("ADMIN", ROLE_SUPER_ADMIN)),
             User.is_active.is_(True),
             User.deleted_at.is_(None),
         )
@@ -1689,7 +1692,7 @@ def admin_system_health(
         "runtime": {
             "env": settings.APP_ENV,
             "ai_provider": settings.AI_PROVIDER,
-            "ai_model": settings.DEEPSEEK_MODEL,
+            "ai_model": settings.AI_MODEL,
             "websocket_active_rooms": len(hub._rooms),
         },
     }
@@ -1752,7 +1755,15 @@ def admin_background_jobs(
                     {
                         "id": w.id,
                         "event": w.event_type,
-                        "status": w.status,
+                        "status": (
+                            "failed"
+                            if w.processing_error
+                            else (
+                                "processed"
+                                if w.processed_at
+                                else ("valid" if w.signature_valid else "invalid")
+                            )
+                        ),
                         "received_at": w.received_at.isoformat() + "Z",
                     }
                     for w in webhooks

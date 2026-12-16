@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, Calendar, ChevronRight, Star } from "lucide-react";
+import { ArrowRight, Calendar, ChevronRight, FileText, Mic, Star } from "lucide-react";
 import SkeletonImage from "@/Components/SkeletonImage";
 import { AnimatedHeading } from "@/Components/motion/AnimatedHeading";
 import { AnimatedCounter } from "@/Components/motion/AnimatedCounter";
@@ -210,6 +210,49 @@ export default function HomeHero() {
             >
               Hire Talent
               <ChevronRight className="btn-arrow h-4 w-4" />
+            </Link>
+          </div>
+
+          {/* 2 Compact AI Career Product Quick-Cards */}
+          <div className="hero-fade mt-5 grid max-w-xl grid-cols-1 gap-2.5 sm:grid-cols-2" style={{ animationDelay: "410ms" }}>
+            <Link
+              href="/dashboard/ai-resume-builder"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[#4F6DF5]/50 hover:bg-white hover:shadow-sm"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F6DF5]">
+                  <FileText className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold text-[#202658]">
+                    AI Resume Builder
+                  </div>
+                  <div className="truncate text-[11px] text-[#64748B]">
+                    ATS Check · Canva Studio · PDF/DOCX
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4F6DF5]" />
+            </Link>
+
+            <Link
+              href="/dashboard/interview"
+              className="group flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5 transition-all hover:-translate-y-0.5 hover:border-[#10B981]/50 hover:bg-white hover:shadow-sm"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ECFDF5] text-[#059669]">
+                  <Mic className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-bold text-[#202658]">
+                    AI Interview Coach
+                  </div>
+                  <div className="truncate text-[11px] text-[#64748B]">
+                    Live Mock · Voice + Camera Proctor
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#059669]" />
             </Link>
           </div>
 

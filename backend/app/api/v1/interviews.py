@@ -420,7 +420,7 @@ def start_interview(
         # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
         if resume_project_q is not None:
             question = resume_project_q
-            raw_res = {"provider": "resume", "model": "resume-project", "local_fallback": False}
+            raw_res = {"provider": "resume", "model": "resume-project", "local_fallback": True}
         elif not resume_snapshot and not session.job_description and sources:
             question = {
                 "question": sources[0]["question"],
@@ -439,7 +439,7 @@ def start_interview(
                     product="interview_coach",
                     operation="start_question",
                     provider=settings.AI_PROVIDER,
-                    model=settings.DEEPSEEK_MODEL,
+                    model=settings.AI_MODEL,
                     latency_ms=int((time.perf_counter() - started) * 1000),
                     status="error",
                     error_message=str(exc),
@@ -515,7 +515,7 @@ def _finalize_evaluated_turn(
             product="interview_coach",
             operation="evaluate_and_next",
             provider=settings.AI_PROVIDER,
-            model=settings.DEEPSEEK_MODEL,
+            model=settings.AI_MODEL,
             latency_ms=int((time.perf_counter() - started) * 1000),
             status="error",
             error_message=str(exc),
@@ -1108,7 +1108,7 @@ def finish_interview(
                 product="interview_coach",
                 operation="build_report",
                 provider=settings.AI_PROVIDER,
-                model=settings.DEEPSEEK_MODEL,
+                model=settings.AI_MODEL,
                 latency_ms=int((time.perf_counter() - started) * 1000),
                 status="error",
                 error_message=str(exc),

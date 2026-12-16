@@ -211,36 +211,34 @@ export default function AdminOverviewPage() {
         </Card>
       ) : error && instructorData ? (
         <div className="space-y-4">
-          <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-3 sm:grid-cols-3">
             <StatCard label="Assigned courses" value={instructorData.courses_count} icon={<BookOpen size={16} />} />
-            <StatCard label="Assigned batches" value={instructorData.batches_count} icon={<ClipboardList size={16} />} />
-            <StatCard label="Batch students" value={instructorData.students_count} icon={<Users size={16} />} />
+            <StatCard label="Course students" value={instructorData.students_count} icon={<Users size={16} />} />
             <StatCard label="Pending grading" value={instructorData.pending_submissions} icon={<TrendingUp size={16} />} />
           </section>
           <Card>
             <CardHeader
-              title="My assigned batches"
-              description="Strictly scoped to the batches and students assigned to you."
+              title="My assigned courses"
+              description="Strictly scoped to the courses and students assigned to you."
               actions={
                 <div className="flex gap-2">
-                  <Link href="/admin/batches" className={buttonClasses({ size: "sm" })}>
-                    <ClipboardList size={14} /> Manage batches &amp; LMS
+                  <Link href="/admin/courses" className={buttonClasses({ size: "sm" })}>
+                    <BookOpen size={14} /> Manage courses
                   </Link>
                   <Link href="/admin/chat" className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                    <MessageSquare size={14} /> Batch chat
+                    <MessageSquare size={14} /> Course chat
                   </Link>
                 </div>
               }
             />
             {instructorData.batches.length === 0 ? (
-              <EmptyState title="No batches assigned yet" description="Ask an administrator to assign you to a course batch." />
+              <EmptyState title="No courses assigned yet" description="Ask an administrator to assign you to a course." />
             ) : (
               <div className="divide-y divide-[var(--ui-border)] text-sm">
                 {instructorData.batches.map((b) => (
                   <div key={b.id} className="flex items-center justify-between py-2.5">
                     <div>
-                      <p className="font-medium text-[var(--ui-text)]">{b.name}</p>
-                      <p className="text-xs text-[var(--ui-text-muted)]">{b.course_title}</p>
+                      <p className="font-medium text-[var(--ui-text)]">{b.course_title || b.name}</p>
                     </div>
                     <Badge tone="neutral">{b.enrolled_students} students</Badge>
                   </div>
@@ -294,9 +292,9 @@ export default function AdminOverviewPage() {
               icon={<Users size={16} />}
             />
             <StatCard
-              label="Instructors & Batches"
+              label="Instructors & Courses"
               value={`${m.total_instructors} instructors`}
-              hint={`${m.active_courses} live courses · ${m.active_batches} open batches`}
+              hint={`${m.active_courses} active courses`}
               icon={<GraduationCap size={16} />}
             />
             <StatCard

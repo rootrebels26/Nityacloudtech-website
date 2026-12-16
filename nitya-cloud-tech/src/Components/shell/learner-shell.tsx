@@ -25,10 +25,10 @@ const NAV: NavGroup[] = [
     title: "Learning",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { href: "/dashboard/courses", label: "My courses & batches", icon: BookOpen },
+      { href: "/dashboard/courses", label: "My courses", icon: BookOpen },
       { href: "/dashboard/assignments", label: "Assignments", icon: ClipboardList },
       { href: "/dashboard/attendance", label: "Attendance", icon: CalendarCheck },
-      { href: "/dashboard/chat", label: "Batch group chat", icon: MessageSquare },
+      { href: "/dashboard/chat", label: "Course group chat", icon: MessageSquare },
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
     ],
   },
@@ -54,9 +54,8 @@ const INSTRUCTOR_NAV: NavGroup[] = [
     title: "Teaching",
     items: [
       { href: "/instructor", label: "Instructor console", icon: LayoutDashboard, exact: true },
-      { href: "/instructor/batches", label: "My batches & LMS", icon: ClipboardList },
       { href: "/instructor/courses", label: "My courses", icon: BookOpen },
-      { href: "/instructor/chat", label: "Batch chat", icon: MessageSquare },
+      { href: "/instructor/chat", label: "Course group chat", icon: MessageSquare },
     ],
   },
 ];
@@ -107,11 +106,16 @@ export default function LearnerShell({
 
   useEffect(() => {
     if (isStaff) return;
-    void loadNotifications();
+    const initTimer = setTimeout(() => {
+      void loadNotifications();
+    }, 0);
     const timer = setInterval(() => {
       void loadNotifications();
     }, 20000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [isStaff, loadNotifications]);
 
   const markAllRead = async () => {
@@ -123,7 +127,8 @@ export default function LearnerShell({
 
   const signOut = async () => {
     await fetch("/api/session", { method: "DELETE" });
-    router.push("/login");
+    router.push("/");
+    router.refresh();
   };
 
   return (

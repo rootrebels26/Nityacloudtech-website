@@ -70,6 +70,40 @@ function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
+function isBenignTfliteInfoLog(args: unknown[]): boolean {
+  const first = typeof args[0] === "string" ? args[0] : "";
+  return (
+    first.includes("Created TensorFlow Lite XNNPACK delegate") ||
+    first.startsWith("INFO: Created TensorFlow Lite")
+  );
+}
+
+function runSyncMutedTfliteInfo<T>(fn: () => T): T {
+  const origError = console.error;
+  console.error = (...args: unknown[]) => {
+    if (isBenignTfliteInfoLog(args)) return;
+    origError.apply(console, args);
+  };
+  try {
+    return fn();
+  } finally {
+    console.error = origError;
+  }
+}
+
+async function runAsyncMutedTfliteInfo<T>(fn: () => Promise<T>): Promise<T> {
+  const origError = console.error;
+  console.error = (...args: unknown[]) => {
+    if (isBenignTfliteInfoLog(args)) return;
+    origError.apply(console, args);
+  };
+  try {
+    return await fn();
+  } finally {
+    console.error = origError;
+  }
+}
+
 /**
  * Production scalable client-side webcam proctor:
  * 1. Primary engine: MediaPipe `@mediapipe/tasks-vision` BlazeFace WASM (local assets in `/public/mediapipe`)
@@ -207,14 +241,16 @@ export function CameraProctorMonitor({
       try {
         const mp = await import("@mediapipe/tasks-vision");
         const vision = await mp.FilesetResolver.forVisionTasks("/mediapipe/wasm");
-        const created = await mp.FaceDetector.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
-            delegate: "CPU",
-          },
-          runningMode: "VIDEO",
-          minDetectionConfidence: 0.48,
-        });
+        const created = await runAsyncMutedTfliteInfo(() =>
+          mp.FaceDetector.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
+              delegate: "CPU",
+            },
+            runningMode: "VIDEO",
+            minDetectionConfidence: 0.48,
+          }),
+        );
         if (cancelled) {
           created.close();
           return;
@@ -361,7 +397,9 @@ export function CameraProctorMonitor({
 
       if (mpDetector && avgLuma >= 14) {
         try {
-          const result = mpDetector.detectForVideo(video, performance.now());
+          const result = runSyncMutedTfliteInfo(() =>
+            mpDetector!.detectForVideo(video, performance.now()),
+          );
           faces = (result.detections ?? [])
             .filter((d) => {
               const bb = d.boundingBox;

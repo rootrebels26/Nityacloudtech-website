@@ -76,6 +76,7 @@ class Course(Base):
     is_free_override: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     thumbnail_path: Mapped[Optional[str]] = mapped_column(String(255))
+    logo_key: Mapped[Optional[str]] = mapped_column(String(60))
     syllabus_path: Mapped[Optional[str]] = mapped_column(String(255))
     overview: Mapped[Optional[str]] = mapped_column(Text)
     prerequisites: Mapped[Optional[str]] = mapped_column(Text)
@@ -87,6 +88,7 @@ class Course(Base):
     sale_ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     curriculum_json: Mapped[Optional[list]] = mapped_column(JSON)
+    roadmap_json: Mapped[Optional[list]] = mapped_column(JSON)
     highlights_json: Mapped[Optional[list]] = mapped_column(JSON)
     outcomes_json: Mapped[Optional[list]] = mapped_column(JSON)
     internship_json: Mapped[Optional[list]] = mapped_column(JSON)

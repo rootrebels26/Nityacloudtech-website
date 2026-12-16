@@ -20,8 +20,8 @@ os.environ.update(
         "RAZORPAY_KEY_ID": "rzp_test_key",
         "RAZORPAY_KEY_SECRET": "rzp_test_secret",
         "RAZORPAY_WEBHOOK_SECRET": "rzp_test_webhook_secret",
-        "AI_PROVIDER": "deepseek",
-        "DEEPSEEK_API_KEY": "test-deepseek-key",
+        "AI_PROVIDER": "gemma",
+        "AI_API_KEY": "test-gemma-key",
         "BUSINESS_TIMEZONE": "Asia/Kolkata",
     }
 )

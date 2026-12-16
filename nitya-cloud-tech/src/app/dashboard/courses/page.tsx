@@ -96,7 +96,7 @@ export default function MyCoursesPage() {
                   )}
                 </div>
                 <p className="mt-1 text-xs text-[var(--ui-text-subtle)]">
-                  {course.type} · {course.duration || "self-paced"}
+                  {course.duration || "Course"}
                 </p>
                 {course.next_class ? (
                   <p className="mt-2 text-xs text-[var(--ui-text-muted)]">

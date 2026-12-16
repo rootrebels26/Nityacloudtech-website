@@ -8,7 +8,7 @@ from __future__ import annotations
 from app.core.config import settings
 from app.services.ai.base import AIProvider, AIProviderError, AIResult, extract_json, truncate
 from app.services.ai.cache_service import ai_cache
-from app.services.ai.deepseek import DeepSeekProvider
+from app.services.ai.gemma import GemmaProvider
 from app.services.ai.local_fallback import LocalFallbackProvider
 
 _override: AIProvider | None = None
@@ -17,16 +17,15 @@ _override: AIProvider | None = None
 def get_provider() -> AIProvider:
     if _override is not None:
         return _override
-    provider_name = (settings.AI_PROVIDER or "deepseek").strip().lower()
+    provider_name = (settings.AI_PROVIDER or "gemma").strip().lower()
     if provider_name == "local_offline":
         return LocalFallbackProvider()
-    if provider_name == "deepseek":
-        if settings.DEEPSEEK_API_KEY.strip():
-            return DeepSeekProvider()
+    if provider_name in ("gemma", "gemini", "yantra", "openai_compatible"):
+        if settings.AI_API_KEY.strip():
+            return GemmaProvider()
         if settings.use_local_ai_fallback:
             return LocalFallbackProvider()
-        return DeepSeekProvider()
-    # Unknown provider names fail loudly rather than silently degrading.
+        return GemmaProvider()
     raise AIProviderError(f"Unsupported AI provider: {settings.AI_PROVIDER}")
 
 
@@ -41,7 +40,7 @@ __all__ = [
     "AIProvider",
     "AIProviderError",
     "AIResult",
-    "DeepSeekProvider",
+    "GemmaProvider",
     "LocalFallbackProvider",
     "extract_json",
     "get_provider",

@@ -76,6 +76,7 @@ def _course_payload(course: Course, *, detail: bool = False) -> dict:
         "discounted_price": _money(course.discounted_price_inr),
         "charge_price": _money(course.charge_price),
         "thumbnail": course.thumbnail_path,
+        "logo_key": course.logo_key,
         "start_date": course.start_date.isoformat() if course.start_date else None,
         "end_date": course.end_date.isoformat() if course.end_date else None,
         "enrollment_open": course.enrollment_open,
@@ -89,6 +90,7 @@ def _course_payload(course: Course, *, detail: bool = False) -> dict:
                 "description": course.description,
                 "overview": course.overview,
                 "curriculum": course.curriculum_json or [],
+                "roadmap": course.roadmap_json or course.curriculum_json or [],
                 "highlights": course.highlights_json or [],
                 "outcomes": course.outcomes_json or [],
                 "internship": course.internship_json or [],
@@ -113,11 +115,8 @@ def _course_payload(course: Course, *, detail: bool = False) -> dict:
 
 
 def _ai_configured() -> bool:
-    """True only when DeepSeek has an API key configured."""
-    provider = (settings.AI_PROVIDER or "").strip().lower()
-    if provider == "deepseek":
-        return bool(settings.DEEPSEEK_API_KEY.strip())
-    return False
+    """True only when the configured AI provider has an API key set."""
+    return settings.ai_configured
 
 
 @router.get("/ai-health")
@@ -129,7 +128,7 @@ def ai_health() -> dict:
     return {
         "status": "healthy" if (configured or local_fallback) else "degraded",
         "provider": settings.AI_PROVIDER,
-        "model": settings.DEEPSEEK_MODEL if configured else ("local-offline" if local_fallback else None),
+        "model": settings.AI_MODEL if configured else ("local-offline" if local_fallback else None),
         "configured": configured,
         "local_fallback": local_fallback,
         "mode": mode,
@@ -204,7 +203,7 @@ def public_chatbot(
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Public website assistant routed through the DeepSeek/local-fallback abstraction."""
+    """Public website assistant routed through the Yantra Gemma 4 / local-fallback abstraction."""
     check_and_hit(
         db, "pub_chat", throttle_key("pub_chat", client_ip(request)), limit=25, window_minutes=1, block_minutes=2
     )
@@ -244,7 +243,7 @@ def public_chatbot(
     user_msg = f"Category: {payload.selected_interest or 'General'}\nQuestion: {q}"
     try:
         res = get_provider().complete(system, user_msg, temperature=0.3, max_tokens=260, json_mode=False)
-        return {"success": True, "answer": res.text.strip(), "mode": "deepseek"}
+        return {"success": True, "answer": res.text.strip(), "mode": settings.AI_PROVIDER}
     except AIProviderError:
         return {
             "success": False,

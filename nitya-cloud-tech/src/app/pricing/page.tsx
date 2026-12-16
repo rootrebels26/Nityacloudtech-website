@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Footer from "@/Components/Footer";
+import PlanActionButton from "@/app/ai-interview-kit/PlanActionButton";
 
 type Plan = {
   slug: string;
@@ -29,7 +30,7 @@ type Plan = {
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
-export const revalidate = 120; // cached pricing HTML; admin edits appear within ~2 min
+export const dynamic = "force-dynamic";
 
 /**
  * Pricing comes from the database (admin-editable), never from this file.
@@ -39,7 +40,7 @@ export const revalidate = 120; // cached pricing HTML; admin edits appear within
 async function loadPlans(): Promise<{ plans: Plan[]; error: string | null }> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/v1/public/plans`, {
-      next: { revalidate: 120 },
+      cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) {
@@ -160,12 +161,7 @@ export default async function PricingPage() {
                   </p>
                 ) : null}
 
-                <Link
-                  href={`/login?next=${encodeURIComponent(`/dashboard?plan=${plan.slug}`)}`}
-                  className="y2k-btn-accent mt-6 inline-block px-4 py-2.5 text-center text-sm"
-                >
-                  Choose {plan.name}
-                </Link>
+                <PlanActionButton planSlug={plan.slug} planName={plan.name} />
               </article>
             );
           })}

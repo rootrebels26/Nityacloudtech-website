@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Pin, Send, UserCheck } from "lucide-react";
+import { ExternalLink, Pin, PlayCircle, Send, UserCheck } from "lucide-react";
 
 import { Badge, Button, Card, CardHeader, ErrorState, Input } from "@/Components/ui";
+import { CourseVideoPlayer } from "@/Components/courses/CourseVideoPlayer";
 
 type Resource = {
   id: number;
@@ -284,16 +285,11 @@ export default function CourseRoomPage() {
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2">
         {linkCard(
           "Recordings folder (Google Drive)",
           room.access.recording_drive_link,
           "Your Drive folder appears once recordings are shared.",
-        )}
-        {linkCard(
-          "Course community / WhatsApp",
-          room.access.whatsapp_link,
-          "Group link will be shared by your instructor.",
         )}
         {linkCard(
           "Next live meeting",
@@ -323,12 +319,13 @@ export default function CourseRoomPage() {
       {(room.course_materials ?? []).length > 0 ? (
         <Card>
           <CardHeader
-            title="Shared Google Drive recordings & course materials"
+            title="Video Lectures (Bunny Stream) &amp; Course Materials"
             description={room.access.sharing_note ?? undefined}
           />
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {(room.course_materials ?? []).map((mat) => {
               const ext = safeHref(mat.external_url);
+              const isVideo = mat.kind === "recording" && Boolean(ext);
               return (
                 <li
                   key={mat.id}
@@ -338,19 +335,19 @@ export default function CourseRoomPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-[var(--ui-text)]">{mat.title}</p>
                       <Badge tone={mat.is_pinned ? "brand" : "neutral"}>
-                        {mat.is_pinned ? "Pinned" : RESOURCE_LABELS[mat.kind] ?? mat.kind}
+                        {mat.is_pinned ? `Pinned · ${mat.kind}` : mat.kind}
                       </Badge>
                     </div>
-                    {ext ? (
+                    {ext && !isVideo ? (
                       <a
                         href={ext}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-brand)] hover:underline"
                       >
-                        Open Drive link <ExternalLink size={12} />
+                        Open link <ExternalLink size={12} />
                       </a>
-                    ) : mat.download_url ? (
+                    ) : !ext && mat.download_url ? (
                       <a
                         href={`/api/user/proxy/courses/${room.course.slug}/materials/${mat.id}`}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-brand)] hover:underline"
@@ -360,7 +357,14 @@ export default function CourseRoomPage() {
                     ) : null}
                   </div>
                   {mat.description ? (
-                    <p className="mt-1 text-xs text-[var(--ui-text-muted)]">{mat.description}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-xs text-[var(--ui-text-muted)]">
+                      {mat.description}
+                    </p>
+                  ) : null}
+                  {isVideo && ext ? (
+                    <div className="mt-3">
+                      <CourseVideoPlayer url={ext} title={mat.title} description={mat.description} />
+                    </div>
                   ) : null}
                 </li>
               );
@@ -383,14 +387,24 @@ export default function CourseRoomPage() {
                   <button
                     type="button"
                     onClick={() => setActiveClass(item.id)}
-                    className={`w-full rounded-[var(--ui-radius-sm)] px-3 py-2 text-left text-xs transition-colors ${
+                    className={`w-full rounded-[var(--ui-radius-sm)] px-3 py-2.5 text-left text-xs transition-colors ${
                       selected?.id === item.id
                         ? "bg-[var(--ui-brand-soft)] text-[var(--ui-brand)]"
                         : "text-[var(--ui-text)] hover:bg-[var(--ui-surface-muted)]"
                     }`}
                   >
-                    <span className="block font-semibold">{item.title}</span>
-                    <span className="block text-[11px] text-[var(--ui-text-subtle)]">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      {(item.resources ?? []).some((r) => r.type === "recording" && r.url) ? (
+                        <PlayCircle size={13} className="shrink-0" />
+                      ) : null}
+                      <span className="truncate">{item.title}</span>
+                    </span>
+                    {item.description ? (
+                      <span className="mt-0.5 line-clamp-2 block text-[11px] text-[var(--ui-text-muted)]">
+                        {item.description}
+                      </span>
+                    ) : null}
+                    <span className="mt-1 block text-[10px] text-[var(--ui-text-subtle)]">
                       {new Date(item.starts_at).toLocaleDateString("en-IN")} ·{" "}
                       {item.resources?.length ?? 0} materials
                     </span>
@@ -432,8 +446,20 @@ export default function CourseRoomPage() {
                 </p>
               ) : null}
 
+              {(selected.resources ?? [])
+                .filter((r) => r.type === "recording" && Boolean(safeHref(r.url)))
+                .map((videoRes) => (
+                  <div key={videoRes.id} className="mt-4">
+                    <CourseVideoPlayer
+                      url={videoRes.url}
+                      title={videoRes.title}
+                      description={videoRes.description}
+                    />
+                  </div>
+                ))}
+
               <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
-                Study materials &amp; Drive links
+                Lecture Videos, Notes &amp; Resources
               </h3>
               {(selected.resources ?? []).length === 0 ? (
                 <p className="mt-2 text-xs text-[var(--ui-text-muted)]">

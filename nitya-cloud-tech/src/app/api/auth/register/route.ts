@@ -21,12 +21,12 @@ const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
  */
 export async function POST(request: Request) {
   const payload = (await request.json().catch(() => null)) as
-    | { full_name?: string; email?: string; password?: string; phone?: string }
+    | { full_name?: string; email?: string; password?: string; phone?: string; college_name?: string }
     | null;
 
-  if (!payload?.full_name || !payload?.email || !payload?.password) {
+  if (!payload?.full_name || !payload?.email || !payload?.password || !payload?.phone?.trim()) {
     return NextResponse.json(
-      { error: { code: "VALIDATION_ERROR", message: "Name, email and password are required." } },
+      { error: { code: "VALIDATION_ERROR", message: "Name, email, phone number and password are required." } },
       { status: 422 },
     );
   }

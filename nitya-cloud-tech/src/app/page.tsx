@@ -11,9 +11,7 @@ import Footer from "@/Components/Footer";
 import HomeHero from "@/Components/HomeHero";
 import { Reveal } from "@/Components/motion/Reveal";
 import MentorsAndOutcomesSection from "@/Components/MentorsAndOutcomesSection";
-// NOTE: The public homepage no longer renders the AI Resume Builder / AI Interview
-// Coach product showcase. Those products remain fully functional inside the
-// authenticated learner and admin portals; only public promotion was removed.
+import ProductShowcase3D from "@/Components/ProductShowcase3D";
 import WorkflowDashboard from "@/Components/WorkflowDashboard";
 import PlacedStudentsSection from "@/Components/PlacedStudentsSection";
 import ServicesSection from "@/Components/ServicesSection";
@@ -56,6 +54,7 @@ export default async function Home() {
         <WhatWeDo />
       </Reveal>
       <FeaturedPrograms />
+      <ProductShowcase3D />
       <Reveal>
         <MentorsAndOutcomesSection />
       </Reveal>

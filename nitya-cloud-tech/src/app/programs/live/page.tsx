@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { programs } from "../live/data/programData";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, Clock } from "lucide-react";
@@ -11,10 +12,41 @@ type Program = {
   title: string;
   description: string;
   duration: string;
+  logo_key?: string | null;
 };
 
 export default function ProgramsLiveClient() {
-  const programEntries = Object.entries(programs as Record<string, Program>);
+  const [mergedPrograms, setMergedPrograms] = useState<Record<string, Program>>(
+    () => programs as Record<string, Program>,
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/courses", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { items?: Array<{ slug: string; title: string; short_description?: string; duration?: string; logo_key?: string | null }> } | null) => {
+        if (!active || !data?.items) return;
+        setMergedPrograms((prev) => {
+          const next = { ...prev };
+          for (const c of data.items ?? []) {
+            const existing = next[c.slug];
+            next[c.slug] = {
+              title: c.title || existing?.title || c.slug,
+              description: c.short_description || existing?.description || "",
+              duration: c.duration || existing?.duration || "Instructor-Led Program",
+              logo_key: c.logo_key ?? existing?.logo_key ?? null,
+            };
+          }
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const programEntries = Object.entries(mergedPrograms);
 
   return (
     <>
@@ -61,7 +93,7 @@ export default function ProgramsLiveClient() {
                 className="y2k-card group flex h-full flex-col p-8 transition-all duration-300"
               >
                 <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-2 shadow-sm transition-transform duration-300 group-hover:scale-105">
-                  <TechLogo nameOrSlug={slug} className="h-full w-full" />
+                  <TechLogo nameOrSlug={program.logo_key || slug} className="h-full w-full" />
                 </div>
 
                 <h2 className="mb-4 text-2xl font-bold tracking-tight text-[#202658]">

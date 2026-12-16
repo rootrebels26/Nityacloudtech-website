@@ -7,7 +7,15 @@ const ME_SUBROUTES = new Set([
   "classes",
   "courses",
 ]);
-const TOP_LEVEL_USER_ROUTES = new Set(["resumes", "interviews", "me", "chat", "lms"]);
+const TOP_LEVEL_USER_ROUTES = new Set([
+  "resumes",
+  "interviews",
+  "me",
+  "chat",
+  "lms",
+  "orders",
+  "payments",
+]);
 const SAFE_SEGMENT = /^[a-zA-Z0-9._-]+$/;
 
 export function sanitizeHttpsUrl(raw: string | null | undefined): string | null {

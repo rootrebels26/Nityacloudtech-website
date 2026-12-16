@@ -21,7 +21,7 @@ from app.services.ai.telemetry import estimate_cost_inr
 def local_ai(monkeypatch):
     set_provider(None)
     ai_cache.clear()
-    monkeypatch.setattr(settings, "DEEPSEEK_API_KEY", "")
+    monkeypatch.setattr(settings, "AI_API_KEY", "")
     monkeypatch.setattr(settings, "AI_LOCAL_FALLBACK", True)
     yield
     set_provider(None)

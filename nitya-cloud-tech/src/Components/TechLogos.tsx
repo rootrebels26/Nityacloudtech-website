@@ -123,6 +123,44 @@ export function CloudAzureLogo({ className = "" }: { className?: string }) {
   );
 }
 
+export function DevOpsLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+      <rect x="8" y="14" width="14" height="14" rx="3" fill="#0EA5E9" />
+      <rect x="24" y="14" width="14" height="14" rx="3" fill="#0284C7" />
+      <path d="M10 31H38C38 35.5 33 39 24 39C15 39 10 35.5 10 31Z" fill="#0369A1" />
+    </svg>
+  );
+}
+
+export function FullStackLogo({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+      <ellipse cx="24" cy="24" rx="17" ry="7" stroke="#06B6D4" strokeWidth="2.6" />
+      <ellipse cx="24" cy="24" rx="17" ry="7" transform="rotate(60 24 24)" stroke="#06B6D4" strokeWidth="2.6" />
+      <ellipse cx="24" cy="24" rx="17" ry="7" transform="rotate(120 24 24)" stroke="#06B6D4" strokeWidth="2.6" />
+      <circle cx="24" cy="24" r="3.5" fill="#0891B2" />
+    </svg>
+  );
+}
+
+export const TECH_LOGO_OPTIONS = [
+  { key: "fabric", label: "Microsoft Fabric" },
+  { key: "powerbi", label: "Power BI / Analytics" },
+  { key: "databricks", label: "Databricks / Lakehouse" },
+  { key: "python", label: "Python / Data Science" },
+  { key: "snowflake", label: "Snowflake Cloud" },
+  { key: "aws", label: "AWS Cloud" },
+  { key: "agentic-ai", label: "Agentic AI / LLM" },
+  { key: "sql", label: "SQL & Databases" },
+  { key: "spark", label: "Apache Spark" },
+  { key: "azure", label: "Microsoft Azure" },
+  { key: "devops", label: "DevOps & Containers" },
+  { key: "fullstack", label: "Full-Stack / React" },
+] as const;
+
+export type TechLogoKey = (typeof TECH_LOGO_OPTIONS)[number]["key"];
+
 export function TechLogo({
   nameOrSlug,
   className = "h-8 w-8",
@@ -130,15 +168,17 @@ export function TechLogo({
   nameOrSlug: string;
   className?: string;
 }) {
-  const key = nameOrSlug.toLowerCase();
+  const key = (nameOrSlug || "").toLowerCase();
   if (key.includes("fabric")) return <FabricLogo className={className} />;
   if (key.includes("databricks") || key.includes("combo")) return <DatabricksLogo className={className} />;
   if (key.includes("snowflake")) return <SnowflakeLogo className={className} />;
   if (key.includes("aws")) return <AwsLogo className={className} />;
   if (key.includes("agentic")) return <AgenticAiLogo className={className} />;
-  if (key.includes("power") || key.includes("analyst")) return <PowerBILogo className={className} />;
+  if (key.includes("power") || key.includes("analyst") || key.includes("bi")) return <PowerBILogo className={className} />;
   if (key.includes("spark")) return <SparkLogo className={className} />;
-  if (key.includes("sql")) return <SqlDatabaseLogo className={className} />;
+  if (key.includes("sql") || key.includes("database")) return <SqlDatabaseLogo className={className} />;
+  if (key.includes("devops") || key.includes("docker") || key.includes("kubernetes")) return <DevOpsLogo className={className} />;
+  if (key.includes("fullstack") || key.includes("react") || key.includes("next")) return <FullStackLogo className={className} />;
   if (key.includes("python") || key.includes("ai") || key.includes("science") || key.includes("ml")) {
     return <PythonAiLogo className={className} />;
   }

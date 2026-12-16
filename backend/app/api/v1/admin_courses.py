@@ -97,6 +97,7 @@ class CourseUpsert(BaseModel):
     is_featured: Optional[bool] = None
     visibility: Optional[str] = Field(default=None, pattern="^(public|unlisted|enrolled_only)$")
     thumbnail_path: Optional[str] = Field(default=None, max_length=255)
+    logo_key: Optional[str] = Field(default=None, max_length=60)
     whatsapp_link: Optional[str] = Field(default=None, max_length=255)
     batch_whatsapp_link: Optional[str] = Field(default=None, max_length=255)
     zoom_meeting_link: Optional[str] = Field(default=None, max_length=255)
@@ -111,8 +112,12 @@ class CourseUpsert(BaseModel):
     seo_title: Optional[str] = Field(default=None, max_length=255)
     seo_description: Optional[str] = Field(default=None, max_length=255)
     curriculum: Optional[List] = None
+    roadmap: Optional[List] = None
     highlights: Optional[List] = None
     outcomes: Optional[List] = None
+    internship: Optional[List] = None
+    career_support: Optional[List] = None
+    features: Optional[List] = None
 
 
 class CategoryUpsert(BaseModel):
@@ -153,6 +158,7 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "is_free_override": bool(getattr(course, "is_free_override", False)),
         "charge_price": float(course.charge_price),
         "thumbnail_path": course.thumbnail_path,
+        "logo_key": course.logo_key,
         "start_date": course.start_date.isoformat() if course.start_date else None,
         "end_date": course.end_date.isoformat() if course.end_date else None,
         "enrollment_open": course.enrollment_open,
@@ -189,8 +195,12 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
                 "sale_starts_at": course.sale_starts_at.isoformat() + "Z" if course.sale_starts_at else None,
                 "sale_ends_at": course.sale_ends_at.isoformat() + "Z" if course.sale_ends_at else None,
                 "curriculum": course.curriculum_json or [],
+                "roadmap": course.roadmap_json or course.curriculum_json or [],
                 "highlights": course.highlights_json or [],
                 "outcomes": course.outcomes_json or [],
+                "internship": course.internship_json or [],
+                "career_support": course.career_support_json or [],
+                "features": course.features_json or [],
                 "whatsapp_link": course.whatsapp_link,
                 "batch_whatsapp_link": course.batch_whatsapp_link,
                 "zoom_meeting_link": course.zoom_meeting_link,
@@ -331,6 +341,7 @@ def create_course(
         is_featured=bool(payload.is_featured),
         visibility=payload.visibility or "public",
         thumbnail_path=payload.thumbnail_path,
+        logo_key=payload.logo_key,
         whatsapp_link=payload.whatsapp_link,
         batch_whatsapp_link=payload.batch_whatsapp_link,
         zoom_meeting_link=payload.zoom_meeting_link,
@@ -343,8 +354,12 @@ def create_course(
         seo_title=payload.seo_title,
         seo_description=payload.seo_description,
         curriculum_json=payload.curriculum,
+        roadmap_json=payload.roadmap,
         highlights_json=payload.highlights,
         outcomes_json=payload.outcomes,
+        internship_json=payload.internship,
+        career_support_json=payload.career_support,
+        features_json=payload.features,
     )
     db.add(course)
     db.flush()
@@ -373,7 +388,7 @@ def update_course(
     simple = (
         "slug", "title", "short_description", "description", "type", "category_id",
         "instructor_name", "duration_label", "level", "overview", "prerequisites",
-        "thumbnail_path", "whatsapp_link", "batch_whatsapp_link", "zoom_meeting_link",
+        "thumbnail_path", "logo_key", "whatsapp_link", "batch_whatsapp_link", "zoom_meeting_link",
         "start_date", "end_date", "sale_starts_at", "sale_ends_at",
         "enrollment_open", "seats_total", "seats_available", "status",
         "is_featured", "visibility", "seo_title", "seo_description",
@@ -388,10 +403,18 @@ def update_course(
         course.discounted_price_inr = Decimal(str(payload.discounted_price_inr))
     if payload.curriculum is not None:
         course.curriculum_json = payload.curriculum
+    if payload.roadmap is not None:
+        course.roadmap_json = payload.roadmap
     if payload.highlights is not None:
         course.highlights_json = payload.highlights
     if payload.outcomes is not None:
         course.outcomes_json = payload.outcomes
+    if payload.internship is not None:
+        course.internship_json = payload.internship
+    if payload.career_support is not None:
+        course.career_support_json = payload.career_support
+    if payload.features is not None:
+        course.features_json = payload.features
     if payload.learning_objectives is not None:
         course.learning_objectives_json = payload.learning_objectives
     if payload.tags is not None:

@@ -40,29 +40,17 @@ export default function SuccessPage() {
           You will receive further details via email shortly.
         </p>
 
-        {/* WhatsApp Notice */}
+        {/* Course Group Chat Notice */}
         <div className="mt-6 rounded-xl border border-[#111111] bg-[#7CFF00]/25 px-4 py-3 text-sm font-semibold text-[#111111]">
-          Join WhatsApp group for updates &amp; meeting links
+          Check your Course Group Chat for pinned updates &amp; meeting links
         </div>
 
-        {/* WhatsApp Button */}
-        {workshop?.whatsappLink ? (
-          <a
-            href={workshop.whatsappLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 block"
-          >
-            <button className="y2k-btn-accent flex w-full items-center justify-center gap-2 py-3 text-sm">
-              <MessageCircle size={18} />
-              Join WhatsApp Group
-            </button>
-          </a>
-        ) : (
-          <p className="mt-4 text-sm font-medium text-[#B45309]">
-            WhatsApp group link will be shared shortly.
-          </p>
-        )}
+        <Link href="/dashboard/chat" className="mt-4 block">
+          <button className="y2k-btn-accent flex w-full items-center justify-center gap-2 py-3 text-sm">
+            <MessageCircle size={18} />
+            Open Course Group Chat
+          </button>
+        </Link>
 
         <Link
           href="/workshops"

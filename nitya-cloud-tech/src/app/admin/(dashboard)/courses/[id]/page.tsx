@@ -19,17 +19,15 @@ import {
   Trash2,
 } from "lucide-react";
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  Input,
-  Textarea,
-  useToast,
-} from "@/Components/ui";
+import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea, useToast } from "@/Components/ui";
+import { TECH_LOGO_OPTIONS, TechLogo } from "@/Components/TechLogos";
+import { CourseVideoPlayer } from "@/Components/courses/CourseVideoPlayer";
 import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
+
+type RoadmapPhase = {
+  phase: string;
+  topics: string[];
+};
 
 type Material = {
   id: number;
@@ -46,6 +44,18 @@ type Course = {
   slug: string;
   title: string;
   short_description: string | null;
+  description?: string | null;
+  overview?: string | null;
+  prerequisites?: string | null;
+  duration?: string | null;
+  level?: string | null;
+  logo_key?: string | null;
+  tags?: string[];
+  learning_objectives?: string[];
+  highlights?: string[];
+  outcomes?: string[];
+  roadmap?: RoadmapPhase[];
+  curriculum?: RoadmapPhase[];
   type: string;
   price_inr: number;
   discounted_price_inr: number | null;
@@ -76,6 +86,8 @@ type Resource = {
   class_id: number;
   title: string;
   type: string;
+  url?: string | null;
+  description?: string | null;
   visibility_from: string | null;
 };
 
@@ -128,12 +140,24 @@ export default function CourseRoomAdminPage() {
   // Course editing + pricing state
   const derivedCourse = {
     title: course?.title ?? "",
+    slug: course?.slug ?? "",
+    logo_key: course?.logo_key ?? "",
+    duration_label: course?.duration ?? "",
+    level: course?.level ?? "",
     short_description: course?.short_description ?? "",
+    description: course?.description ?? "",
+    overview: course?.overview ?? "",
+    prerequisites: course?.prerequisites ?? "",
+    tags: (course?.tags ?? []).join(", "),
+    highlights: (course?.highlights ?? []).join("\n"),
+    outcomes: (course?.outcomes ?? []).join("\n"),
+    learning_objectives: (course?.learning_objectives ?? []).join("\n"),
     price_inr: String(course?.price_inr ?? 0),
     discounted_price_inr:
       course?.discounted_price_inr !== null && course?.discounted_price_inr !== undefined
         ? String(course.discounted_price_inr)
         : "",
+    status: course?.status ?? "published",
     visibility: course?.visibility ?? "public",
     is_featured: Boolean(course?.is_featured),
   };
@@ -142,6 +166,15 @@ export default function CourseRoomAdminPage() {
   const setEditCourse = (updater: (prev: typeof derivedCourse) => typeof derivedCourse) =>
     setEditCourseDraft((prev) => updater(prev ?? derivedCourse));
   const [savingCourse, setSavingCourse] = useState(false);
+
+  // Learning Roadmap editing state
+  const derivedRoadmap: RoadmapPhase[] =
+    (course?.roadmap && course.roadmap.length > 0
+      ? course.roadmap
+      : course?.curriculum) ?? [];
+  const [roadmapDraft, setRoadmapDraft] = useState<RoadmapPhase[] | null>(null);
+  const roadmapPhases = roadmapDraft ?? derivedRoadmap;
+  const [savingRoadmap, setSavingRoadmap] = useState(false);
 
   // Syllabus editing state
   const [syllabusForm, setSyllabusForm] = useState({
@@ -169,8 +202,10 @@ export default function CourseRoomAdminPage() {
     title: "",
     type: "recording",
     url: "",
+    description: "",
     visibility_from: "",
   });
+  const [previewVideo, setPreviewVideo] = useState<{ title: string; url: string; description?: string | null } | null>(null);
   const [materialLinkForm, setMaterialLinkForm] = useState({
     title: "",
     external_url: "",
@@ -188,12 +223,33 @@ export default function CourseRoomAdminPage() {
   const saveCourseMetadata = async (event: React.FormEvent) => {
     event.preventDefault();
     setSavingCourse(true);
+    const lines = (text: string) =>
+      text
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const tags = editCourse.tags
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     const res = await adminRequest(`courses/${courseId}`, "PATCH", {
       title: editCourse.title.trim(),
+      slug: editCourse.slug.trim() || undefined,
+      logo_key: editCourse.logo_key || undefined,
+      duration_label: editCourse.duration_label.trim() || null,
+      level: editCourse.level.trim() || null,
       short_description: editCourse.short_description.trim() || null,
+      description: editCourse.description.trim() || null,
+      overview: editCourse.overview.trim() || null,
+      prerequisites: editCourse.prerequisites.trim() || null,
+      tags,
+      highlights: lines(editCourse.highlights),
+      outcomes: lines(editCourse.outcomes),
+      learning_objectives: lines(editCourse.learning_objectives),
       price_inr: Number(editCourse.price_inr) || 0,
       discounted_price_inr:
         editCourse.discounted_price_inr === "" ? null : Number(editCourse.discounted_price_inr),
+      status: editCourse.status,
       visibility: editCourse.visibility,
       is_featured: editCourse.is_featured,
     });
@@ -203,7 +259,30 @@ export default function CourseRoomAdminPage() {
       return;
     }
     setEditCourseDraft(null);
-    toast({ tone: "success", title: "Course details & pricing updated" });
+    toast({ tone: "success", title: "All course details & pricing updated" });
+    await courses.reload();
+  };
+
+  const saveRoadmap = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const cleaned = roadmapPhases
+      .map((p) => ({
+        phase: p.phase.trim(),
+        topics: p.topics.map((t) => t.trim()).filter(Boolean),
+      }))
+      .filter((p) => p.phase.length > 0);
+    setSavingRoadmap(true);
+    const res = await adminRequest(`courses/${courseId}`, "PATCH", {
+      roadmap: cleaned,
+      curriculum: cleaned,
+    });
+    setSavingRoadmap(false);
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not save learning roadmap", description: res.message });
+      return;
+    }
+    setRoadmapDraft(null);
+    toast({ tone: "success", title: "Learning roadmap saved" });
     await courses.reload();
   };
 
@@ -274,6 +353,7 @@ export default function CourseRoomAdminPage() {
         title: resourceForm.title.trim(),
         resource_type: resourceForm.type,
         url: resourceForm.url.trim() || undefined,
+        description: resourceForm.description.trim() || undefined,
         visibility_from: resourceForm.visibility_from
           ? new Date(resourceForm.visibility_from).toISOString()
           : undefined,
@@ -283,7 +363,7 @@ export default function CourseRoomAdminPage() {
       toast({ tone: "error", title: "Could not save resource", description: result.message });
       return;
     }
-    setResourceForm({ ...resourceForm, title: "", url: "", visibility_from: "" });
+    setResourceForm({ ...resourceForm, title: "", url: "", description: "", visibility_from: "" });
     toast({ tone: "success", title: "Resource added & encrypted at rest" });
     await load();
   };
@@ -501,13 +581,29 @@ export default function CourseRoomAdminPage() {
               : "Update title, pricing, visibility, or toggle non-destructive free course access."
           }
         />
-        <form onSubmit={saveCourseMetadata} className="space-y-3">
+        <form onSubmit={saveCourseMetadata} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Input
               placeholder="Course title"
               value={editCourse.title}
               onChange={(e) => setEditCourse((s) => ({ ...s, title: e.target.value }))}
               required
+            />
+            <Input
+              placeholder="Course slug"
+              value={editCourse.slug}
+              onChange={(e) => setEditCourse((s) => ({ ...s, slug: e.target.value }))}
+              required
+            />
+            <Input
+              placeholder="Duration (e.g. 6 Weeks Enterprise Training)"
+              value={editCourse.duration_label}
+              onChange={(e) => setEditCourse((s) => ({ ...s, duration_label: e.target.value }))}
+            />
+            <Input
+              placeholder="Level (e.g. Intermediate)"
+              value={editCourse.level}
+              onChange={(e) => setEditCourse((s) => ({ ...s, level: e.target.value }))}
             />
             <Input
               type="number"
@@ -526,6 +622,15 @@ export default function CourseRoomAdminPage() {
               }
             />
             <select
+              value={editCourse.status}
+              onChange={(e) => setEditCourse((s) => ({ ...s, status: e.target.value }))}
+              className={SELECT_CLS}
+            >
+              <option value="published">Status: Published</option>
+              <option value="draft">Status: Draft</option>
+              <option value="archived">Status: Archived</option>
+            </select>
+            <select
               value={editCourse.visibility}
               onChange={(e) => setEditCourse((s) => ({ ...s, visibility: e.target.value }))}
               className={SELECT_CLS}
@@ -535,11 +640,84 @@ export default function CourseRoomAdminPage() {
               <option value="private">Visibility: Private</option>
             </select>
           </div>
-          <Input
-            placeholder="Short summary for course cards"
-            value={editCourse.short_description}
-            onChange={(e) => setEditCourse((s) => ({ ...s, short_description: e.target.value }))}
-          />
+
+          <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
+              Technical Course Logo (shown on Live Programs &amp; Catalog cards)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {TECH_LOGO_OPTIONS.map((opt) => {
+                const selected = (editCourse.logo_key || course?.slug || "").toLowerCase() === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setEditCourse((s) => ({ ...s, logo_key: opt.key }))}
+                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      selected
+                        ? "border-[var(--ui-brand)] bg-[var(--ui-brand-soft)] text-[var(--ui-brand)]"
+                        : "border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text-muted)] hover:border-[var(--ui-border-strong)]"
+                    }`}
+                  >
+                    <TechLogo nameOrSlug={opt.key} className="h-4 w-4 shrink-0" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              placeholder="Short summary for course cards"
+              value={editCourse.short_description}
+              onChange={(e) => setEditCourse((s) => ({ ...s, short_description: e.target.value }))}
+            />
+            <Input
+              placeholder="Tags (comma-separated, e.g. fabric, spark, lakehouse)"
+              value={editCourse.tags}
+              onChange={(e) => setEditCourse((s) => ({ ...s, tags: e.target.value }))}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Textarea
+              rows={3}
+              placeholder="Program overview (shown in Overview section)"
+              value={editCourse.overview}
+              onChange={(e) => setEditCourse((s) => ({ ...s, overview: e.target.value }))}
+            />
+            <Textarea
+              rows={3}
+              placeholder="Full description & prerequisites"
+              value={editCourse.description}
+              onChange={(e) => setEditCourse((s) => ({ ...s, description: e.target.value }))}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Textarea
+              rows={3}
+              placeholder="Highlights (one per line)"
+              value={editCourse.highlights}
+              onChange={(e) => setEditCourse((s) => ({ ...s, highlights: e.target.value }))}
+            />
+            <Textarea
+              rows={3}
+              placeholder="Career outcomes / target roles (one per line)"
+              value={editCourse.outcomes}
+              onChange={(e) => setEditCourse((s) => ({ ...s, outcomes: e.target.value }))}
+            />
+            <Textarea
+              rows={3}
+              placeholder="Learning objectives (one per line)"
+              value={editCourse.learning_objectives}
+              onChange={(e) =>
+                setEditCourse((s) => ({ ...s, learning_objectives: e.target.value }))
+              }
+            />
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
               <input
@@ -550,7 +728,118 @@ export default function CourseRoomAdminPage() {
               Featured on homepage &amp; catalog
             </label>
             <Button type="submit" size="sm" loading={savingCourse}>
-              Save course &amp; pricing
+              Save all course details
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Learning Roadmap Editor */}
+      <Card>
+        <CardHeader
+          title="Learning Roadmap Editor"
+          description="Edit the alternating phase-by-phase Learning Roadmap shown on the public course page."
+          actions={
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                setRoadmapDraft([
+                  ...roadmapPhases,
+                  { phase: `Phase ${roadmapPhases.length + 1}`, topics: [""] },
+                ])
+              }
+            >
+              <Plus size={14} /> Add Roadmap Phase
+            </Button>
+          }
+        />
+        <form onSubmit={saveRoadmap} className="space-y-3">
+          {roadmapPhases.length === 0 ? (
+            <p className="text-xs text-[var(--ui-text-muted)]">
+              No roadmap phases configured yet. Click &ldquo;Add Roadmap Phase&rdquo; to build this course&apos;s Learning Roadmap.
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {roadmapPhases.map((phase, idx) => (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ui-brand)]">
+                      Phase {idx + 1}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          const next = [...roadmapPhases];
+                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                          setRoadmapDraft(next);
+                        }}
+                      >
+                        <ArrowUp size={12} />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        disabled={idx === roadmapPhases.length - 1}
+                        onClick={() => {
+                          const next = [...roadmapPhases];
+                          [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                          setRoadmapDraft(next);
+                        }}
+                      >
+                        <ArrowDown size={12} />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          setRoadmapDraft(roadmapPhases.filter((_, i) => i !== idx))
+                        }
+                      >
+                        <Trash2 size={12} />
+                      </Button>
+                    </div>
+                  </div>
+                  <Input
+                    placeholder="Phase title (e.g. Fabric Foundations)"
+                    value={phase.phase}
+                    onChange={(e) => {
+                      const next = [...roadmapPhases];
+                      next[idx] = { ...next[idx], phase: e.target.value };
+                      setRoadmapDraft(next);
+                    }}
+                    required
+                  />
+                  <Textarea
+                    rows={4}
+                    placeholder="Topics in this phase (one per line)"
+                    value={phase.topics.join("\n")}
+                    onChange={(e) => {
+                      const next = [...roadmapPhases];
+                      next[idx] = {
+                        ...next[idx],
+                        topics: e.target.value.split(/\r?\n/),
+                      };
+                      setRoadmapDraft(next);
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end">
+            <Button type="submit" size="sm" loading={savingRoadmap}>
+              Save Learning Roadmap
             </Button>
           </div>
         </form>
@@ -781,13 +1070,13 @@ export default function CourseRoomAdminPage() {
 
         <Card>
           <CardHeader
-            title="Share &amp; Pin Course Google Drive Links"
-            description="Attach Drive recordings, slides, PDFs, or assignments directly by HTTPS link."
+            title="Share Bunny Stream Videos &amp; Course Links"
+            description="Add a Bunny Stream embed/play URL (https://iframe.mediadelivery.net/embed/...) or Google Drive link with description."
           />
           <form onSubmit={addDriveMaterial} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
-                placeholder="Material title (e.g. Week 1 Recording)"
+                placeholder="Lecture / material title (e.g. Module 1: Lakehouse)"
                 value={materialLinkForm.title}
                 onChange={(e) =>
                   setMaterialLinkForm({ ...materialLinkForm, title: e.target.value })
@@ -800,14 +1089,14 @@ export default function CourseRoomAdminPage() {
                   setMaterialLinkForm({ ...materialLinkForm, kind: e.target.value })
                 }
               >
-                <option value="recording">Drive Video / Recording</option>
-                <option value="link">Drive Folder / Link</option>
-                <option value="pdf">Drive PDF / Notes</option>
-                <option value="assignment">Drive Assignment</option>
+                <option value="recording">Bunny Stream / Video Lecture</option>
+                <option value="link">Drive Folder / External Link</option>
+                <option value="pdf">PDF / Slides</option>
+                <option value="assignment">Assignment</option>
               </select>
             </div>
             <Input
-              placeholder="https://drive.google.com/file/d/…"
+              placeholder="https://iframe.mediadelivery.net/embed/... or https://drive.google.com/..."
               value={materialLinkForm.external_url}
               onChange={(e) =>
                 setMaterialLinkForm({ ...materialLinkForm, external_url: e.target.value })
@@ -815,7 +1104,7 @@ export default function CourseRoomAdminPage() {
             />
             <Textarea
               rows={2}
-              placeholder="Description / instructions (optional)"
+              placeholder="Lecture description / topics covered for students..."
               value={materialLinkForm.description}
               onChange={(e) =>
                 setMaterialLinkForm({ ...materialLinkForm, description: e.target.value })
@@ -830,13 +1119,33 @@ export default function CourseRoomAdminPage() {
                     setMaterialLinkForm({ ...materialLinkForm, is_pinned: e.target.checked })
                   }
                 />
-                Pin at top of student materials
+                Pin at top of student lectures
               </label>
               <Button type="submit" size="sm">
-                Share Drive Link
+                Save Video / Material Link
               </Button>
             </div>
           </form>
+
+          {previewVideo ? (
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--ui-text)]">Lecture Preview</span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewVideo(null)}
+                  className="text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                >
+                  Close preview
+                </button>
+              </div>
+              <CourseVideoPlayer
+                url={previewVideo.url}
+                title={previewVideo.title}
+                description={previewVideo.description}
+              />
+            </div>
+          ) : null}
 
           {(course?.materials ?? []).length > 0 ? (
             <ul className="mt-4 divide-y divide-[var(--ui-border)] text-xs">
@@ -853,6 +1162,21 @@ export default function CourseRoomAdminPage() {
                     ) : null}
                   </div>
                   <div className="flex items-center gap-3">
+                    {mat.external_url ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewVideo({
+                            title: mat.title,
+                            url: mat.external_url!,
+                            description: mat.description,
+                          })
+                        }
+                        className="text-[var(--ui-brand)] hover:underline"
+                      >
+                        Preview
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => void toggleMaterialPin(mat.id)}
@@ -931,8 +1255,8 @@ export default function CourseRoomAdminPage() {
 
         <Card>
           <CardHeader
-            title="Class Resources (Google Drive, PDF, Notes)"
-            description="Drive links are validated and encrypted at rest."
+            title="Class Lectures &amp; Resources (Bunny Stream, Drive, PDF)"
+            description="Attach a Bunny Stream video link and lecture description per topic. Links are encrypted at rest."
           />
           <form onSubmit={addResource} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -951,7 +1275,7 @@ export default function CourseRoomAdminPage() {
                 ))}
               </select>
               <Input
-                placeholder="Resource title"
+                placeholder="Lecture / resource title"
                 value={resourceForm.title}
                 onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
               />
@@ -960,7 +1284,7 @@ export default function CourseRoomAdminPage() {
                 value={resourceForm.type}
                 onChange={(e) => setResourceForm({ ...resourceForm, type: e.target.value })}
               >
-                <option value="recording">Recording</option>
+                <option value="recording">Bunny Stream / Video Lecture</option>
                 <option value="pdf">PDF</option>
                 <option value="document">Document</option>
                 <option value="notes">Notes (text only)</option>
@@ -977,12 +1301,18 @@ export default function CourseRoomAdminPage() {
               />
             </div>
             <Input
-              placeholder="https://drive.google.com/file/d/…"
+              placeholder="https://iframe.mediadelivery.net/embed/... or https://drive.google.com/..."
               value={resourceForm.url}
               onChange={(e) => setResourceForm({ ...resourceForm, url: e.target.value })}
             />
+            <Textarea
+              rows={2}
+              placeholder="Lecture description (topics covered, prerequisites, timestamps)..."
+              value={resourceForm.description}
+              onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
+            />
             <Button type="submit" size="sm">
-              Add Resource
+              Add Lecture / Resource
             </Button>
           </form>
 
@@ -992,6 +1322,9 @@ export default function CourseRoomAdminPage() {
                 <li key={resource.id} className="flex items-center justify-between gap-2 py-2">
                   <div>
                     <p className="font-medium text-[var(--ui-text)]">{resource.title}</p>
+                    {resource.description ? (
+                      <p className="text-[var(--ui-text-muted)]">{resource.description}</p>
+                    ) : null}
                     <p className="text-[11px] text-[var(--ui-text-subtle)]">
                       {resource.type} · {item.title}
                       {resource.visibility_from
@@ -999,13 +1332,30 @@ export default function CourseRoomAdminPage() {
                         : " · visible now"}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void deleteResource(resource)}
-                    className="text-[var(--ui-danger)] hover:underline"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {resource.url ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewVideo({
+                            title: resource.title,
+                            url: resource.url!,
+                            description: resource.description,
+                          })
+                        }
+                        className="text-[var(--ui-brand)] hover:underline"
+                      >
+                        Preview
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void deleteResource(resource)}
+                      className="text-[var(--ui-danger)] hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </li>
               )),
             )}
@@ -1020,7 +1370,7 @@ export default function CourseRoomAdminPage() {
           <Textarea
             rows={3}
             value={announcement}
-            placeholder="Post an announcement, batch update, or WhatsApp link…"
+            placeholder="Post an announcement, batch update, or pinned resource link…"
             onChange={(e) => setAnnouncement(e.target.value)}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">

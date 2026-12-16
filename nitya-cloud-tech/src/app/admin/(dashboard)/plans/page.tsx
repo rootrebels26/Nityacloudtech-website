@@ -117,7 +117,14 @@ export default function AdminPlansPage() {
         plan.trial_resume_limit === null ? "" : String(plan.trial_resume_limit),
       trial_interview_minutes:
         plan.trial_interview_minutes === null ? "" : String(plan.trial_interview_minutes),
-      products: plan.products.join(","),
+      products: (() => {
+        const set = new Set(plan.products.map((p) => p.toUpperCase()));
+        const hasResume = set.has("RESUME_BUILDER");
+        const hasInterview = set.has("INTERVIEW_COACH");
+        if (set.has("COMBO") || (hasResume && hasInterview)) return "RESUME_BUILDER,INTERVIEW_COACH";
+        if (hasInterview) return "INTERVIEW_COACH";
+        return "RESUME_BUILDER";
+      })(),
       status: plan.status,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });

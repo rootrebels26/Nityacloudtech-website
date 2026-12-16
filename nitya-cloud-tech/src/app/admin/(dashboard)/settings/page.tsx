@@ -62,13 +62,15 @@ export default function AdminSettingsPage() {
   const [envBusy, setEnvBusy] = useState(false);
 
   useEffect(() => {
-    if (profile.data) {
+    if (!profile.data) return;
+    const rafId = requestAnimationFrame(() => {
       setProfileForm({
-        full_name: profile.data.full_name || "",
-        email: profile.data.email || "",
-        phone: profile.data.phone || "",
+        full_name: profile.data?.full_name || "",
+        email: profile.data?.email || "",
+        phone: profile.data?.phone || "",
       });
-    }
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [profile.data]);
 
   const saveProfile = async (e: React.FormEvent) => {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Clock, GraduationCap, Video } from "lucide-react";
+import { Clock, GraduationCap, Video } from "lucide-react";
 
 import Footer from "@/Components/Footer";
+import CourseEnrollAction from "./CourseEnrollAction";
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 export const dynamic = "force-dynamic";
@@ -98,7 +99,7 @@ export default async function CoursePage({
           ) : null}
           <li className="flex items-center gap-1.5">
             <Video size={14} />
-            {course.type === "live" ? "Instructor-led online" : "Recorded lessons"}
+            Hands-on curriculum &amp; projects
           </li>
         </ul>
 
@@ -174,18 +175,7 @@ export default async function CoursePage({
                   <s>{inr(course.price)}</s> launch price
                 </p>
               ) : null}
-              <Link
-                href={`/signup?course=${encodeURIComponent(course.slug)}`}
-                className="y2k-btn-accent mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm"
-              >
-                Enrol now <ArrowRight size={15} />
-              </Link>
-              <Link
-                href={`/login?next=${encodeURIComponent("/dashboard")}`}
-                className="mt-3 block text-center text-xs font-bold text-[#6D28D9] hover:underline"
-              >
-                Already enrolled? Sign in
-              </Link>
+              <CourseEnrollAction courseSlug={course.slug} courseType={course.type} />
               <p className="mt-3 border-t border-[#111111]/15 pt-3 text-[11px] leading-5 text-[#4A4A5A]">
                 Fees come from the course database. Access is granted only after server-side payment
                 verification.

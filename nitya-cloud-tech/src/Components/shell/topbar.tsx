@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { Bell, ChevronRight, LogOut, Menu, Search, UserRound } from "lucide-react";
+import { Bell, ChevronRight, Home, LogOut, Menu, Search, UserRound } from "lucide-react";
 
 import { Avatar, Badge, DropdownMenu, IconButton, MenuItem } from "@/Components/ui";
 import { ThemeToggle } from "@/Components/theme/theme-toggle";
@@ -71,7 +71,11 @@ export default function Topbar({
             <Menu size={18} />
           </button>
 
-          <Link href={homeHref} className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            title="Return to Nitya CloudTech Home"
+            className="flex items-center gap-2.5 rounded-lg px-1 py-0.5 transition-colors hover:bg-[#FFFFFF]/10"
+          >
             <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#FFFFFF] p-0.5">
               <img
                 src="/images/nityacloudtech.webp"
@@ -85,14 +89,25 @@ export default function Topbar({
           </Link>
 
           {productTagline ? (
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/10 px-3 py-1 text-xs font-medium text-[#FFFFFF]/90 sm:inline-flex">
+            <Link
+              href={homeHref}
+              className="hidden items-center gap-1.5 rounded-full border border-[#FFFFFF]/15 bg-[#FFFFFF]/10 px-3 py-1 text-xs font-medium text-[#FFFFFF]/90 transition-colors hover:bg-[#FFFFFF]/20 sm:inline-flex"
+            >
               <span className="h-2 w-2 rounded-full bg-[#7C6BFF] ring-2 ring-[#7C6BFF]/30" />
               {productTagline}
               <ChevronRight size={12} className="text-[#FFFFFF]/65" />
-            </span>
+            </Link>
           ) : null}
 
           <div className="ml-auto flex items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#FFFFFF]/15 bg-[#FFFFFF]/10 px-2.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#FFFFFF]/20"
+              title="Back to Home"
+            >
+              <Home size={14} />
+              <span className="hidden sm:inline">Back to Home</span>
+            </Link>
             <ThemeToggle className="border-transparent bg-[#FFFFFF]/10 text-[#FFFFFF] hover:bg-[#FFFFFF]/20 hover:text-[#FFFFFF]" />
 
             <div className="relative">

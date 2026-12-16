@@ -60,11 +60,11 @@ class Settings(BaseSettings):
     RAZORPAY_API_BASE: str = "https://api.razorpay.com/v1"
 
     # --- ai --------------------------------------------------------------
-    AI_PROVIDER: str = "deepseek"
-    DEEPSEEK_API_KEY: str = ""
-    DEEPSEEK_MODEL: str = "deepseek-chat"
-    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
-    AI_TIMEOUT_SECONDS: int = 45
+    AI_PROVIDER: str = "gemma"
+    AI_API_KEY: str = ""
+    AI_MODEL: str = "gemini/gemma-4-26b-a4b-it"
+    AI_BASE_URL: str = "https://api.aitklabs.in/v1"
+    AI_TIMEOUT_SECONDS: int = 60
     AI_MAX_RETRIES: int = 2
     # In local dev without an API key, allow deterministic offline fallback
     # (never enabled silently in production unless explicitly set).
@@ -126,7 +126,9 @@ class Settings(BaseSettings):
 
     @property
     def ai_configured(self) -> bool:
-        return self.AI_PROVIDER.lower() == "deepseek" and bool(self.DEEPSEEK_API_KEY.strip())
+        return self.AI_PROVIDER.lower() in ("yantra", "openai_compatible", "gemini", "gemma") and bool(
+            self.AI_API_KEY.strip()
+        )
 
     @property
     def use_local_ai_fallback(self) -> bool:
@@ -163,8 +165,8 @@ class Settings(BaseSettings):
                 problems.append("ALLOWED_ORIGINS must not contain '*' in production")
             if self.APP_DEBUG:
                 problems.append("APP_DEBUG must be false in production")
-        if self.AI_PROVIDER == "deepseek" and not self.DEEPSEEK_API_KEY:
-            problems.append("DEEPSEEK_API_KEY is empty (AI endpoints will return 503)")
+        if self.AI_PROVIDER.lower() != "local_offline" and not self.AI_API_KEY.strip():
+            problems.append("AI_API_KEY is empty (AI endpoints will return 503)")
         return problems
 
 

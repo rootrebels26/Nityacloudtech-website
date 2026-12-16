@@ -30,7 +30,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     title: "Overview",
     items: [
-      { href: "/admin", label: "Business Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/admin/dashboard", label: "Business Dashboard", icon: LayoutDashboard, exact: true },
       { href: "/admin/analytics", label: "Revenue & Reports", icon: TrendingUp },
       { href: "/admin/audit-logs", label: "Activity & Audit Logs", icon: History },
     ],
@@ -39,7 +39,6 @@ const ADMIN_NAV: NavGroup[] = [
     title: "Education",
     items: [
       { href: "/admin/courses", label: "Courses & Syllabus", icon: BookOpen },
-      { href: "/admin/batches", label: "Batches & LMS", icon: ClipboardList },
       { href: "/admin/instructors", label: "Instructors", icon: GraduationCap },
       { href: "/admin/users", label: "Students & Users", icon: Users },
       { href: "/admin/enrollments", label: "Enrollments", icon: Award },
@@ -131,11 +130,16 @@ export default function AdminShell({
 
   useEffect(() => {
     if (!isAdmin) return;
-    void loadNotifications();
+    const initTimer = setTimeout(() => {
+      void loadNotifications();
+    }, 0);
     const timer = setInterval(() => {
       void loadNotifications();
     }, 20000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [isAdmin, loadNotifications]);
 
   const markAllRead = async () => {
@@ -147,7 +151,7 @@ export default function AdminShell({
 
   const signOut = async () => {
     await fetch("/api/session", { method: "DELETE" });
-    router.push("/login");
+    router.push("/");
     router.refresh();
   };
 

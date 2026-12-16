@@ -15,12 +15,16 @@ import {
   useToast,
 } from "@/Components/ui";
 import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
+import { TECH_LOGO_OPTIONS, TechLogo } from "@/Components/TechLogos";
 
 type Course = {
   id: number;
   slug: string;
   title: string;
   type: string;
+  logo_key?: string | null;
+  duration?: string | null;
+  level?: string | null;
   category_id?: number | null;
   is_featured?: boolean;
   visibility?: string;
@@ -42,11 +46,14 @@ const BLANK = {
   slug: "",
   title: "",
   short_description: "",
-  type: "recorded",
+  type: "live",
+  logo_key: "fabric",
+  duration_label: "",
+  level: "",
   category_id: "",
   price_inr: 0,
   discounted_price_inr: "",
-  status: "draft",
+  status: "published",
   visibility: "public",
   is_featured: false,
   tags: "",
@@ -109,6 +116,9 @@ export default function AdminCoursesPage() {
       title: form.title.trim(),
       short_description: form.short_description.trim() || undefined,
       type: form.type,
+      logo_key: form.logo_key || undefined,
+      duration_label: form.duration_label.trim() || undefined,
+      level: form.level.trim() || undefined,
       category_id: form.category_id ? Number(form.category_id) : undefined,
       price_inr: Number(form.price_inr) || 0,
       discounted_price_inr:
@@ -228,15 +238,6 @@ export default function AdminCoursesPage() {
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               required
             />
-            <select
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="recorded">recorded</option>
-              <option value="live">live</option>
-              <option value="workshop">workshop</option>
-            </select>
             <Input
               type="number"
               min={0}
@@ -287,6 +288,33 @@ export default function AdminCoursesPage() {
               value={form.tags}
               onChange={(e) => setForm({ ...form, tags: e.target.value })}
             />
+            <Input
+              placeholder="Duration (e.g. 6 Weeks Enterprise Training)"
+              value={form.duration_label}
+              onChange={(e) => setForm({ ...form, duration_label: e.target.value })}
+            />
+            <Input
+              placeholder="Level (e.g. Beginner to Pro)"
+              value={form.level}
+              onChange={(e) => setForm({ ...form, level: e.target.value })}
+            />
+            <div className="flex items-center gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1">
+                <TechLogo nameOrSlug={form.logo_key || form.slug || "fabric"} className="h-full w-full" />
+              </div>
+              <select
+                aria-label="Course technical logo"
+                value={form.logo_key}
+                onChange={(e) => setForm({ ...form, logo_key: e.target.value })}
+                className="h-10 w-full bg-transparent text-sm text-[var(--ui-text)] outline-none"
+              >
+                {TECH_LOGO_OPTIONS.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    Logo: {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <Input
             placeholder="Short summary (shown on course cards)"
@@ -399,10 +427,17 @@ export default function AdminCoursesPage() {
                 {(data?.items ?? []).map((course) => (
                   <tr key={course.id} className="align-top hover:bg-[var(--ui-surface-muted)]">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-[var(--ui-text)]">{course.title}</p>
-                      <p className="text-xs text-[var(--ui-text-subtle)]">
-                        {course.type} · {course.slug}
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1.5">
+                          <TechLogo nameOrSlug={course.logo_key || course.slug} className="h-full w-full" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-[var(--ui-text)]">{course.title}</p>
+                          <p className="text-xs text-[var(--ui-text-subtle)]">
+                            {course.slug}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-[var(--ui-text)]">
                       {course.is_free_override ? (

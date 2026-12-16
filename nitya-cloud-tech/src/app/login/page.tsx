@@ -48,7 +48,7 @@ function UnifiedLoginForm() {
       const role: string = data?.user?.role ?? "USER";
       const isAdmin = role === "SUPER_ADMIN" || role === "ADMIN";
       const isInstructor = role === "INSTRUCTOR";
-      const fallback = "/";
+      const fallback = isInstructor ? "/instructor/dashboard" : "/";
 
       // Enforce role-matched ?next= redirects so each role lands in its own portal.
       const safeExplicit =

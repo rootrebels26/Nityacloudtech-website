@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -57,3 +57,13 @@ def create_all() -> None:
     from app import models  # noqa: F401  (register metadata)
 
     Base.metadata.create_all(bind=engine)
+    # Safely add new optional columns to existing SQLite/MySQL tables without destructive migrations.
+    insp = inspect(engine)
+    if "courses" in insp.get_table_names():
+        existing_cols = {c["name"] for c in insp.get_columns("courses")}
+        with engine.begin() as conn:
+            if "logo_key" not in existing_cols:
+                conn.execute(text("ALTER TABLE courses ADD COLUMN logo_key VARCHAR(60)"))
+            if "roadmap_json" not in existing_cols:
+                col_type = "JSON" if not settings.DATABASE_URL.startswith("sqlite") else "TEXT"
+                conn.execute(text(f"ALTER TABLE courses ADD COLUMN roadmap_json {col_type}"))

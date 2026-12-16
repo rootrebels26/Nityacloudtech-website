@@ -479,57 +479,6 @@ export default function AdminPopupsAndAnnouncementsPage() {
           ))}
         </div>
       </Card>
-
-      {/* Homepage Modal Popups */}
-      <Card className="space-y-4">
-        <CardHeader title="Homepage marketing popups" />
-        <form onSubmit={createPopup} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Input
-            required
-            placeholder="Popup title"
-            value={popupForm.title}
-            onChange={(e) => setPopupForm({ ...popupForm, title: e.target.value })}
-          />
-          <Input
-            placeholder="Button URL"
-            value={popupForm.button_url}
-            onChange={(e) => setPopupForm({ ...popupForm, button_url: e.target.value })}
-          />
-          <select
-            value={popupForm.frequency}
-            onChange={(e) => setPopupForm({ ...popupForm, frequency: e.target.value })}
-            className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
-          >
-            <option value="once_per_session">Once per session</option>
-            <option value="once_per_day">Once per day</option>
-            <option value="always">Always</option>
-          </select>
-          <Button type="submit" size="sm" loading={busy}>
-            Create Popup
-          </Button>
-        </form>
-
-        {popups.data ? (
-          <div className="divide-y divide-[var(--ui-border)] text-xs">
-            {popups.data.items.map((popup) => (
-              <div key={popup.id} className="flex items-center justify-between py-2.5">
-                <div>
-                  <span className="font-semibold text-[var(--ui-text)]">{popup.title}</span>
-                  <span className="ml-2 text-[var(--ui-text-muted)]">({popup.frequency})</span>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => void togglePopup(popup)}>
-                    {popup.is_active ? "Pause" : "Activate"}
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => void removePopup(popup)}>
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </Card>
     </div>
   );
 }

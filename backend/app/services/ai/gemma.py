@@ -1,7 +1,10 @@
-"""DeepSeek chat-completions provider.
+"""Gemma 4 OpenAI-compatible chat-completions provider.
 
-OpenAI-compatible protocol, so the same class works for any compatible
-endpoint by changing AI_PROVIDER settings (base URL + model).
+Tuned for ``gemini/gemma-4-26b-a4b-it`` over ``https://api.aitklabs.in/v1``:
+- Reserves headroom for Gemma 4 internal thinking tokens so JSON responses
+  are never truncated mid-object.
+- Uses bounded retries only for transient transport/HTTP statuses.
+- Never logs API keys or full request/response bodies.
 """
 from __future__ import annotations
 
@@ -13,13 +16,13 @@ import httpx
 from app.core.config import settings
 from app.services.ai.base import AIProviderError, AIResult
 
-logger = logging.getLogger("nitya.ai.deepseek")
+logger = logging.getLogger("nitya.ai.gemma")
 
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
 
 
-class DeepSeekProvider:
-    name = "deepseek"
+class GemmaProvider:
+    name = "gemma"
 
     def __init__(
         self,
@@ -29,9 +32,9 @@ class DeepSeekProvider:
         timeout: int | None = None,
         max_retries: int | None = None,
     ) -> None:
-        self.api_key = api_key if api_key is not None else settings.DEEPSEEK_API_KEY
-        self.model = model or settings.DEEPSEEK_MODEL
-        self.base_url = (base_url or settings.DEEPSEEK_BASE_URL).rstrip("/")
+        self.api_key = (api_key if api_key is not None else settings.AI_API_KEY).strip()
+        self.model = model or settings.AI_MODEL
+        self.base_url = (base_url or settings.AI_BASE_URL).rstrip("/")
         self.timeout = timeout or settings.AI_TIMEOUT_SECONDS
         self.max_retries = settings.AI_MAX_RETRIES if max_retries is None else max_retries
 
@@ -48,6 +51,16 @@ class DeepSeekProvider:
         if not self.api_key:
             raise AIProviderError("AI provider is not configured.")
 
+        # Gemma 4 26B uses ~250-400 internal thinking tokens before emitting final content.
+        # Enforce safe output headroom so structured JSON is never truncated.
+        effective_max_tokens = max(int(max_tokens or 1000), 1100 if json_mode else 700)
+
+        endpoint = (
+            f"{self.base_url}/chat/completions"
+            if self.base_url.endswith("/v1")
+            else f"{self.base_url}/v1/chat/completions"
+        )
+
         payload = {
             "model": self.model,
             "messages": [
@@ -55,7 +68,7 @@ class DeepSeekProvider:
                 {"role": "user", "content": user},
             ],
             "temperature": temperature,
-            "max_tokens": max_tokens,
+            "max_tokens": effective_max_tokens,
             "stream": False,
         }
         if json_mode:
@@ -66,7 +79,7 @@ class DeepSeekProvider:
             try:
                 with httpx.Client(timeout=self.timeout) as client:
                     response = client.post(
-                        f"{self.base_url}/chat/completions",
+                        endpoint,
                         json=payload,
                         headers={
                             "Authorization": f"Bearer {self.api_key}",
@@ -75,16 +88,15 @@ class DeepSeekProvider:
                     )
             except httpx.TimeoutException:
                 last_error = "timeout"
-                logger.warning("DeepSeek timeout (attempt %s)", attempt + 1)
+                logger.warning("Gemma timeout (attempt %s)", attempt + 1)
             except httpx.HTTPError as exc:
-                # Never log the response body or the key.
                 last_error = exc.__class__.__name__
-                logger.warning("DeepSeek transport error: %s", last_error)
+                logger.warning("Gemma transport error: %s", last_error)
             else:
                 if response.status_code < 400:
                     return self._parse(response)
                 last_error = f"http_{response.status_code}"
-                logger.warning("DeepSeek HTTP %s (attempt %s)", response.status_code, attempt + 1)
+                logger.warning("Gemma HTTP %s (attempt %s)", response.status_code, attempt + 1)
                 if response.status_code not in RETRYABLE_STATUS:
                     break
 
@@ -97,13 +109,14 @@ class DeepSeekProvider:
     def _parse(self, response: httpx.Response) -> AIResult:
         try:
             data = response.json()
-            choice = data["choices"][0]["message"]["content"]
+            msg = data["choices"][0]["message"]
+            choice = msg.get("content") or msg.get("reasoning_content") or ""
         except (ValueError, KeyError, IndexError, TypeError):
             raise AIProviderError("AI provider returned an unexpected payload.")
 
         usage = data.get("usage") or {}
         return AIResult(
-            text=choice or "",
+            text=choice,
             model=data.get("model", self.model),
             prompt_tokens=int(usage.get("prompt_tokens") or 0),
             completion_tokens=int(usage.get("completion_tokens") or 0),

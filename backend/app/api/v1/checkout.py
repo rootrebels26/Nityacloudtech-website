@@ -18,9 +18,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.db import get_db, utcnow
-from app.core.deps import get_optional_user
+from app.core.deps import client_ip, get_optional_user
 from app.core.errors import PaymentNotVerified, ValidationError
-from app.core.security import decrypt_field, razorpay_webhook_is_valid
+from app.core.security import check_and_hit, decrypt_field, razorpay_webhook_is_valid, throttle_key
 from app.models.commerce import (
     Enrollment,
     Order,
@@ -62,6 +62,79 @@ class VerifyRequest(BaseModel):
     razorpay_signature: str = Field(min_length=16, max_length=128)
 
 
+class PlanCouponPreviewRequest(BaseModel):
+    plan_slug: Optional[str] = Field(default=None, max_length=80)
+    course_slug: Optional[str] = Field(default=None, max_length=120)
+    course_type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
+    coupon_code: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/orders/preview-coupon")
+def preview_plan_coupon(
+    payload: PlanCouponPreviewRequest,
+    request: Request,
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Validate a coupon against a subscription plan or course using server-side pricing."""
+    from decimal import Decimal
+    from app.models.billing import SubscriptionPlan
+    from app.services.billing import _validate_coupon, money, price_courses
+
+    check_and_hit(
+        db,
+        "coupon_preview",
+        throttle_key("coupon_preview", client_ip(request)),
+        limit=25,
+        window_minutes=1,
+        block_minutes=2,
+    )
+
+    if payload.plan_slug:
+        plan = db.execute(
+            select(SubscriptionPlan).where(
+                SubscriptionPlan.slug == payload.plan_slug.strip(),
+                SubscriptionPlan.is_active.is_(True),
+            )
+        ).scalar_one_or_none()
+        if plan is None:
+            raise ValidationError("Selected plan was not found.")
+        subtotal = money(Decimal(plan.effective_price))
+        coupon, discount = _validate_coupon(
+            db,
+            payload.coupon_code,
+            subtotal,
+            [],
+            plan_id=plan.id,
+            user_id=user.id if user else None,
+        )
+    elif payload.course_slug:
+        ref = (
+            f"{payload.course_type}:{payload.course_slug.strip()}"
+            if payload.course_type
+            else payload.course_slug.strip()
+        )
+        courses, subtotal, _ = price_courses(db, [ref])
+        coupon, discount = _validate_coupon(
+            db,
+            payload.coupon_code,
+            subtotal,
+            [c.id for c in courses],
+            user_id=user.id if user else None,
+        )
+    else:
+        raise ValidationError("Specify a plan or course to validate this coupon.")
+
+    final_total = max(Decimal("0"), subtotal - discount)
+    return {
+        "valid": True,
+        "code": coupon.code if coupon else payload.coupon_code.strip().upper(),
+        "original_price": float(subtotal),
+        "discount": float(discount),
+        "final_price": float(final_total),
+    }
+
+
 def _whatsapp_links(db: Session, order_id: int) -> list[dict]:
     rows = db.execute(
         select(WhatsAppAccess)
@@ -79,9 +152,18 @@ def _whatsapp_links(db: Session, order_id: int) -> list[dict]:
 @router.post("/orders", status_code=201)
 def create_order(
     payload: OrderCreateRequest,
+    request: Request,
     user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    check_and_hit(
+        db,
+        "order_create",
+        throttle_key("order_create", client_ip(request)),
+        limit=20,
+        window_minutes=1,
+        block_minutes=2,
+    )
     if not payload.course_slugs and not payload.plan_slug:
         raise ValidationError("Select a course or a plan to continue.")
     if payload.plan_slug and user is None:

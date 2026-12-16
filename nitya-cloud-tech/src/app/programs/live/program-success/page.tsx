@@ -70,30 +70,19 @@ export default function ProgramSuccess() {
             </p>
           )}
 
-          {/* WhatsApp Notice */}
-          <div className="mb-6 rounded-2xl border border-green-500/20 bg-green-500/5 px-4 py-3 text-sm text-green-300">
-            👉 Join the WhatsApp group to get session links, updates, and class announcements.
+          {/* Course Group Chat Notice */}
+          <div className="mb-6 rounded-2xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-sm text-blue-200">
+            Session links, pinned resources, and class announcements are available inside your Course Group Chat.
           </div>
 
           {/* Buttons */}
           <div className="flex flex-col gap-4">
-            {selectedProgram?.whatsappLink ? (
-              <a
-                href={selectedProgram.whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full"
-              >
-                <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-600 py-3 font-medium text-white transition hover:bg-green-500">
-                  <MessageCircle size={18} />
-                  Join WhatsApp Group
-                </button>
-              </a>
-            ) : (
-              <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/5 px-4 py-3 text-sm text-yellow-300">
-                WhatsApp group link will be shared with you shortly.
-              </div>
-            )}
+            <Link href="/dashboard/chat">
+              <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-3 font-medium text-white transition hover:bg-emerald-500">
+                <MessageCircle size={18} />
+                Open Course Group Chat
+              </button>
+            </Link>
 
             <Link href="/">
               <button className="w-full rounded-lg bg-blue-600 py-3 text-white font-medium transition hover:bg-blue-500">

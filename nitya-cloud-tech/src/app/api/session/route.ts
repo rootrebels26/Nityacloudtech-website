@@ -82,7 +82,36 @@ export async function POST(request: Request) {
 export async function GET() {
   const session = (await currentUser()) ?? (await currentAdmin());
   if (!session) return NextResponse.json({ success: false }, { status: 401 });
-  return NextResponse.json({ success: true, user: { email: session.email, role: session.role } });
+
+  let fullName: string | undefined;
+  let phone: string | undefined;
+  try {
+    const upstream = await fetch(`${BACKEND_URL}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${session.token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (upstream.ok) {
+      const profile = (await upstream.json().catch(() => ({}))) as {
+        full_name?: string;
+        phone?: string | null;
+      };
+      fullName = profile.full_name || undefined;
+      phone = profile.phone || undefined;
+    }
+  } catch {
+    // Fall back to cookie identity when backend profile fetch fails.
+  }
+
+  return NextResponse.json({
+    success: true,
+    user: {
+      email: session.email,
+      role: session.role,
+      full_name: fullName,
+      phone,
+    },
+  });
 }
 
 export async function DELETE(request: Request) {

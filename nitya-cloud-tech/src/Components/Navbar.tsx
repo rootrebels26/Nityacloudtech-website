@@ -12,10 +12,18 @@ type SessionUser = {
 };
 
 function dashboardRouteForRole(role: string): string {
-  if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin";
-  if (role === "INSTRUCTOR") return "/instructor";
+  if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin/dashboard";
+  if (role === "INSTRUCTOR") return "/instructor/dashboard";
   return "/dashboard";
 }
+
+const programCourseLinks = [
+  { label: "All Courses", desc: "Browse all live, recorded & workshop programs", href: "/courses" },
+];
+
+const programProductLinks = [
+  { label: "AI Interview Kit", desc: "AI Interview, Resume & Combo plans", href: "/ai-interview-kit" },
+];
 
 const consultingLinks = [
   { label: "Consulting Overview", href: "/consulting" },
@@ -23,9 +31,8 @@ const consultingLinks = [
 ];
 
 const mobileLinks = [
-  { label: "Programs", href: "/programs" },
-  { label: "Workshops", href: "/workshops" },
-  { label: "Recorded Courses", href: "/recorded" },
+  { label: "All Courses", href: "/courses" },
+  { label: "AI Interview Kit", href: "/ai-interview-kit" },
   { label: "Consulting Overview", href: "/consulting" },
   { label: "Website Development", href: "/consulting/website-development" },
   { label: "Hire Talent", href: "/hire-talent" },
@@ -38,6 +45,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [programsOpen, setProgramsOpen] = useState(false);
   const [consultingOpen, setConsultingOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -64,6 +72,7 @@ export default function Navbar() {
     setOpen(false);
     await fetch("/api/session", { method: "DELETE" }).catch(() => {});
     setSessionUser(null);
+    router.push("/");
     router.refresh();
   };
 
@@ -120,16 +129,96 @@ export default function Navbar() {
 
         {/* Desktop Single-Row Navigation */}
         <div className="hidden items-center gap-1 lg:flex">
-          <Link
-            href="/programs"
-            className={`whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition ${
-              isActive("/programs")
-                ? "bg-[#EEF2FF] font-semibold text-[#4361EE]"
-                : "text-[#1F2937] hover:bg-[#F8FAFC] hover:text-[#202658]"
-            }`}
+          {/* Programs 2-Section Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setProgramsOpen(true)}
+            onMouseLeave={() => setProgramsOpen(false)}
           >
-            Programs
-          </Link>
+            <button
+              type="button"
+              onClick={(e) => {
+                if (e.detail === 0) {
+                  setProgramsOpen((prev) => !prev);
+                } else {
+                  setProgramsOpen((prev) => !prev);
+                }
+              }}
+              aria-expanded={programsOpen}
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition ${
+                isActive("/programs") || isActive("/courses") || isActive("/ai-interview-kit")
+                  ? "bg-[#EEF2FF] font-semibold text-[#4361EE]"
+                  : "text-[#1F2937] hover:bg-[#F8FAFC] hover:text-[#202658]"
+              }`}
+            >
+              Programs
+              {programsOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <AnimatePresence>
+              {programsOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-0 top-full z-50 w-[520px] pt-1.5"
+                >
+                  <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-3 shadow-xl">
+                    <div>
+                      <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        Our Courses
+                      </p>
+                      <div className="space-y-1">
+                        {programCourseLinks.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setProgramsOpen(false)}
+                            className={`block rounded-xl px-2.5 py-2 transition ${
+                              pathname === item.href
+                                ? "bg-[#EEF2FF] text-[#4361EE]"
+                                : "text-[#1F2937] hover:bg-[#F8FAFC]"
+                            }`}
+                          >
+                            <div className="text-sm font-semibold leading-tight">{item.label}</div>
+                            <div className="mt-0.5 text-[11px] text-[#64748B]">{item.desc}</div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="border-l border-[#F1F5F9] pl-3">
+                      <p className="px-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        AI Interview Kit
+                      </p>
+                      <div className="space-y-1">
+                        {programProductLinks.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setProgramsOpen(false)}
+                            className={`block rounded-xl px-2.5 py-2 transition ${
+                              pathname === item.href
+                                ? "bg-[#EEF2FF] text-[#4361EE]"
+                                : "text-[#1F2937] hover:bg-[#F8FAFC]"
+                            }`}
+                          >
+                            <div className="text-sm font-semibold leading-tight">{item.label}</div>
+                            <div className="mt-0.5 text-[11px] text-[#64748B]">{item.desc}</div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* Consulting Dropdown */}
           <div

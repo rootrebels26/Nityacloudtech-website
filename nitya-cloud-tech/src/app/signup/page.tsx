@@ -35,6 +35,7 @@ function SignupForm() {
     full_name: "",
     email: "",
     phone: "",
+    college_name: "",
     password: "",
     confirm: "",
     terms: false,
@@ -51,6 +52,7 @@ function SignupForm() {
     const next: Record<string, string> = {};
     if (form.full_name.trim().length < 2) next.full_name = "Enter your full name.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) next.email = "Enter a valid email address.";
+    if (form.phone.replace(/\D/g, "").length < 10) next.phone = "Enter a valid phone number (at least 10 digits).";
     if (form.password.length < 8) next.password = "Use at least 8 characters.";
     if (form.password !== form.confirm) next.confirm = "Passwords do not match.";
     if (!form.terms) next.terms = "Please accept the terms to continue.";
@@ -71,7 +73,8 @@ function SignupForm() {
           full_name: form.full_name.trim(),
           email: form.email.trim(),
           password: form.password,
-          phone: form.phone.trim() || undefined,
+          phone: form.phone.trim(),
+          college_name: form.college_name.trim() || undefined,
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -80,7 +83,13 @@ function SignupForm() {
         return;
       }
       toast({ tone: "success", title: "Account created", description: "Welcome to Nitya CloudTech." });
-      router.push("/dashboard");
+      const nextParam =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+      const safeNext =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/dashboard";
+      router.push(safeNext);
     } catch {
       setError("The account service is unreachable. Please try again.");
     } finally {
@@ -184,16 +193,34 @@ function SignupForm() {
 
                 <div>
                   <label htmlFor="phone" className="block text-xs font-semibold text-white/90">
-                    Phone (optional)
+                    Phone Number *
                   </label>
                   <input
                     id="phone"
                     name="tel"
                     type="tel"
+                    required
                     autoComplete="tel"
                     value={form.phone}
                     onChange={(event) => setForm({ ...form, phone: event.target.value })}
                     placeholder="+91 98765 43210"
+                    className="frosted-input mt-0.5 w-full border-b border-white/55 bg-transparent py-2 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
+                  />
+                  {fieldErrors.phone ? (
+                    <p className="mt-1 text-[11px] text-amber-200">{fieldErrors.phone}</p>
+                  ) : null}
+                </div>
+
+                <div>
+                  <label htmlFor="college_name" className="block text-xs font-semibold text-white/90">
+                    College Name (optional)
+                  </label>
+                  <input
+                    id="college_name"
+                    name="organization"
+                    value={form.college_name}
+                    onChange={(event) => setForm({ ...form, college_name: event.target.value })}
+                    placeholder="Your college or university (optional)"
                     className="frosted-input mt-0.5 w-full border-b border-white/55 bg-transparent py-2 text-sm text-white placeholder:text-white/55 focus:border-white focus:outline-none"
                   />
                 </div>

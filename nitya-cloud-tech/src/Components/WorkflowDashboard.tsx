@@ -35,9 +35,12 @@ function AnimatedMetricValue({ metric }: { metric: MetricItem }) {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = metric.target;
     if (reduced) {
-      setDisplay(`${metric.target.toFixed(metric.decimals ?? 0)}${metric.suffix ?? ""}`);
-      return;
+      const rafId = requestAnimationFrame(() => {
+        setDisplay(`${target.toFixed(metric.decimals ?? 0)}${metric.suffix ?? ""}`);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
 
     const duration = 1200;

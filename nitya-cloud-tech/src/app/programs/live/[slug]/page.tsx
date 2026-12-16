@@ -10,7 +10,6 @@ import Footer from "@/Components/Footer";
 import StructuredLearningSection from "./component/StructureLearningSection";
 import QuickCourseNavigator from "./component/QuickCourseNavigator";
 import ProgramFAQSection from "./component/ProgramFaqSection";
-import HypePopup from "./component/HypePopup";
 
 const CurriculumTimeline = dynamic(() => import("./component/CurriculumSection"));
 const CareerSection = dynamic(() => import("./component/CareerSection"));
@@ -26,13 +25,74 @@ interface PageProps {
   }>;
 }
 
+const API_BASE =
+  process.env.API_INTERNAL_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000";
+
+async function fetchDbCourse(slug: string) {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/public/courses/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as {
+      title?: string;
+      short_description?: string;
+      description?: string;
+      duration?: string;
+      overview?: string;
+      highlights?: (string | { title: string; desc: string })[];
+      outcomes?: string[];
+      roadmap?: { phase: string; topics: string[] }[];
+      curriculum?: { phase: string; topics: string[] }[];
+      internship?: string[];
+      career_support?: string[];
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default async function ProgramPage({ params }: PageProps) {
   const { slug } = await params;
-  const program = programs[slug as ProgramKey];
+  const staticProgram = programs[slug as ProgramKey];
+  const dbCourse = await fetchDbCourse(slug);
 
-  if (!program) {
+  if (!staticProgram && !dbCourse) {
     notFound();
   }
+
+  const program = {
+    title: dbCourse?.title || staticProgram?.title || slug,
+    description: dbCourse?.short_description || dbCourse?.description || staticProgram?.description || "",
+    duration: dbCourse?.duration || staticProgram?.duration || "Instructor-Led Program",
+    overview: dbCourse?.overview || staticProgram?.overview || "",
+    highlights:
+      dbCourse?.highlights && dbCourse.highlights.length > 0
+        ? dbCourse.highlights.map((item) =>
+            typeof item === "string" ? { title: item, desc: "" } : item,
+          )
+        : staticProgram?.highlights || [],
+    curriculum:
+      dbCourse?.roadmap && dbCourse.roadmap.length > 0
+        ? dbCourse.roadmap
+        : dbCourse?.curriculum && dbCourse.curriculum.length > 0
+          ? dbCourse.curriculum
+          : staticProgram?.curriculum || [],
+    outcomes:
+      dbCourse?.outcomes && dbCourse.outcomes.length > 0
+        ? dbCourse.outcomes
+        : staticProgram?.outcomes || [],
+    internship:
+      dbCourse?.internship && dbCourse.internship.length > 0
+        ? dbCourse.internship
+        : staticProgram?.internship || [],
+    careerSupport:
+      dbCourse?.career_support && dbCourse.career_support.length > 0
+        ? dbCourse.career_support
+        : staticProgram?.careerSupport || [],
+  };
 
   // const showLiveEnrollmentToast = slug === "microsoft-fabric-data-engineer";
 
@@ -45,7 +105,6 @@ export default async function ProgramPage({ params }: PageProps) {
           duration={program.duration}
           slug={slug}
         />
-        {slug === "microsoft-fabric-data-engineer" && <HypePopup />}
 
         <QuickCourseNavigator />
 

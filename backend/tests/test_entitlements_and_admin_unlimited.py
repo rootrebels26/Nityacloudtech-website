@@ -30,7 +30,7 @@ from app.services import quota
 def test_admin_has_unlimited_ai_without_deductions(
     client, db, make_user, auth_headers, monkeypatch
 ):
-    monkeypatch.setattr(settings, "DEEPSEEK_API_KEY", "")
+    monkeypatch.setattr(settings, "AI_API_KEY", "")
     monkeypatch.setattr(settings, "AI_LOCAL_FALLBACK", True)
     set_provider(None)
     admin = make_user("super.owner@example.com", role=ROLE_ADMIN)

@@ -21,6 +21,7 @@ from app.models.catalog import Course
 from app.models.commerce import (
     ORDER_PAID,
     Enrollment,
+    GuestCustomer,
     Invoice,
     Order,
     OrderItem,
@@ -28,7 +29,7 @@ from app.models.commerce import (
     WhatsAppAccess,
 )
 from app.models.content import Coupon, CouponRedemption
-from app.models.identity import ROLE_ADMIN, ROLE_SUPER_ADMIN, User
+from app.models.identity import ROLE_ADMIN, ROLE_SUPER_ADMIN, Role, User
 from app.models.lms import StudentNotification
 from app.core.security import encrypt_field
 from app.services.periods import business_now
@@ -378,15 +379,18 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
                     )
                 )
         student_user = db.get(User, order.user_id) if order.user_id else None
+        guest_user = db.get(GuestCustomer, order.guest_customer_id) if order.guest_customer_id else None
         student_label = (
             (student_user.full_name or student_user.email)
             if student_user
-            else (order.guest_customer.email if order.guest_customer else "New student")
+            else ((guest_user.full_name or guest_user.email) if guest_user else "New student")
         )
         course_title = item.title_snapshot or (enrollment.course.title if enrollment.course else f"Course #{item.course_id}")
         admin_ids = db.execute(
-            select(User.id).where(
-                User.role_code.in_((ROLE_ADMIN, ROLE_SUPER_ADMIN)),
+            select(User.id)
+            .join(Role, User.role_id == Role.id)
+            .where(
+                Role.code.in_((ROLE_ADMIN, ROLE_SUPER_ADMIN)),
                 User.is_active.is_(True),
                 User.deleted_at.is_(None),
             )

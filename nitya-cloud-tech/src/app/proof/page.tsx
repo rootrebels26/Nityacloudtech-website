@@ -121,8 +121,10 @@ export default function ProofPage() {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setCounts([500, 20, 4.9]);
-      return;
+      const rafId = requestAnimationFrame(() => {
+        setCounts([500, 20, 4.9]);
+      });
+      return () => cancelAnimationFrame(rafId);
     }
 
     const duration = 1400;

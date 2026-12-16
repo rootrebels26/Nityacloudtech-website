@@ -9,9 +9,9 @@ def test_public_config_exposes_ai_status(client):
 
     # The UI depends on this shape to render an honest "AI not configured" state.
     assert "ai" in body
-    assert body["ai"]["provider"] == "deepseek"
+    assert body["ai"]["provider"] == "gemma"
     assert isinstance(body["ai"]["configured"], bool)
-    # The test environment sets a dummy DeepSeek key, so it must report ready.
+    # The test environment sets a dummy Gemma key, so it must report ready.
     assert body["ai"]["configured"] is True
 
     for flag in ("resume_builder", "interview_coach", "whatsapp_access"):
