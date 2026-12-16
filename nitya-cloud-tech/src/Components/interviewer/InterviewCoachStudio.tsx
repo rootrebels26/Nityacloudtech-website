@@ -35,10 +35,12 @@ import {
 } from "lucide-react";
 
 import { AiStatusNotice } from "@/Components/ai/ai-status-notice";
+import AIAvatar1O, { type PersonaKey } from "@/Components/interviewer/AIAvatar1O";
 import {
   CameraProctorMonitor,
   type CameraProctorState,
 } from "@/Components/interviewer/CameraProctorMonitor";
+import { useTabDetection } from "@/Components/interviewer/useTabDetection";
 import {
   Alert,
   Badge,
@@ -245,6 +247,11 @@ export default function InterviewCoachStudio({
   const [paused, setPaused] = useState(false);
   const [activeSeconds, setActiveSeconds] = useState(0);
   const [micNote, setMicNote] = useState<string | null>(null);
+  const [avatarMode, setAvatarMode] = useState<"2d" | "3d">("2d");
+  const [personaKey, setPersonaKey] = useState<PersonaKey>("alex");
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const [scratchpadNotes, setScratchpadNotes] = useState("");
+  const tabDetection = useTabDetection(Boolean(sessionId) && !report && !paused);
 
   // Conversational UI state
   const [conversationalMode, setConversationalMode] = useState(true);
@@ -427,8 +434,9 @@ export default function InterviewCoachStudio({
     try {
       const form = new FormData();
       form.append("file", file);
-      form.append("title", file.name.replace(/\.[^.]+$/, ""));
-      const response = await fetch("/api/user/proxy/resumes/import", {
+      form.append("company", setup.company || "General");
+      form.append("role", setup.job_role || "Software Engineer");
+      const response = await fetch("/api/user/proxy/interviews/analyse-resume", {
         method: "POST",
         body: form,
       });
@@ -442,14 +450,28 @@ export default function InterviewCoachStudio({
         });
         return;
       }
-      const created = (body as { resume: ResumeSummary }).resume;
+      const parsed = body as {
+        resume_id: number;
+        filename: string;
+        resume_data?: { name?: string; skills?: string[] };
+      };
+      const created: ResumeSummary = {
+        id: parsed.resume_id,
+        title: parsed.filename || file.name.replace(/\.[^.]+$/, ""),
+        target_role: setup.job_role || null,
+      };
       setResumes((prev) => [created, ...prev]);
       setSetup((prev) => ({
         ...prev,
         resume_id: String(created.id),
-        job_role: created.target_role || prev.job_role,
       }));
-      toast({ tone: "success", title: "Resume ready for interview" });
+      toast({
+        tone: "success",
+        title: "Resume analysed & ready",
+        description: parsed.resume_data?.skills?.length
+          ? `Detected ${parsed.resume_data.skills.slice(0, 4).join(", ")}`
+          : undefined,
+      });
     } finally {
       setUploadingResume(false);
     }
@@ -1135,6 +1157,24 @@ export default function InterviewCoachStudio({
             </Alert>
           ) : null}
 
+          {tabDetection.showWarning ? (
+            <Alert tone="warning" title={`Tab switch detected (${tabDetection.tabSwitchCount})`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span>
+                  Stay on this interview studio tab during your session
+                  {tabDetection.lastSwitchTime ? ` (last switched at ${tabDetection.lastSwitchTime})` : ""}.
+                </span>
+                <button
+                  type="button"
+                  onClick={tabDetection.dismissWarning}
+                  className="font-semibold underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </Alert>
+          ) : null}
+
           <div className="grid gap-6 lg:grid-cols-12">
             {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor */}
             <div className="space-y-4 lg:col-span-5">
@@ -1156,26 +1196,62 @@ export default function InterviewCoachStudio({
                       Interviewer · {paused ? "Paused" : state}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowAudioSettings((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                  >
-                    <SlidersHorizontal size={11} /> Voice Settings
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setAvatarMode((m) => (m === "2d" ? "3d" : "2d"))}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                    >
+                      {avatarMode === "2d" ? "3D Stage" : "2D Studio"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAudioSettings((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                    >
+                      <SlidersHorizontal size={11} /> Voice Settings
+                    </button>
+                  </div>
                 </div>
 
-                <Interviewer3D
-                  text={spokenText || question?.question || ""}
-                  speakTrigger={speakTrigger}
-                  state={state}
-                  muted={muted}
-                  rate={rate}
-                  pitch={pitch}
-                  voiceName={voiceName || null}
-                  onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
-                  onVoicesLoaded={setVoiceOptions}
-                />
+                {avatarMode === "2d" ? (
+                  <AIAvatar1O
+                    isSpeaking={state === "speaking"}
+                    isListening={listening || state === "listening"}
+                    isAnalyzing={busy || state === "thinking"}
+                    company={setup.company || "Nitya CloudTech"}
+                    currentQuestionText={question?.question || ""}
+                    spokenPrompt={spokenText}
+                    partTitle={question?.category || ""}
+                    partProgress={question ? `Q${question.seq}` : ""}
+                    personaKey={personaKey}
+                    onPersonaChange={setPersonaKey}
+                    onReplay={() => {
+                      if (question) setSpokenText(question.question);
+                      setState("speaking");
+                      setSpeakTrigger((n) => n + 1);
+                    }}
+                    speakTrigger={speakTrigger}
+                    muted={muted}
+                    rate={rate}
+                    pitch={pitch}
+                    voiceName={voiceName || null}
+                    onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
+                    onVoicesLoaded={setVoiceOptions}
+                  />
+                ) : (
+                  <Interviewer3D
+                    text={spokenText || question?.question || ""}
+                    speakTrigger={speakTrigger}
+                    state={state}
+                    muted={muted}
+                    rate={rate}
+                    pitch={pitch}
+                    voiceName={voiceName || null}
+                    onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
+                    onVoicesLoaded={setVoiceOptions}
+                  />
+                )}
 
                 {spokenText ? (
                   <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--ui-text)]">
@@ -1207,6 +1283,14 @@ export default function InterviewCoachStudio({
                   >
                     <RotateCcw size={14} /> Replay
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setScratchpadOpen((v) => !v)}
+                  >
+                    <FileText size={14} /> {scratchpadOpen ? "Hide Scratchpad" : "Scratchpad"}
+                  </Button>
                   {sessionId ? (
                     <>
                       <Button
@@ -1231,6 +1315,30 @@ export default function InterviewCoachStudio({
                     </>
                   ) : null}
                 </div>
+
+                {scratchpadOpen ? (
+                  <div className="space-y-1.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ui-text-subtle)]">
+                        Candidate Scratchpad (Private Notes)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setScratchpadNotes("")}
+                        className="text-[11px] text-[var(--ui-text-muted)] hover:underline"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                    <Textarea
+                      rows={4}
+                      placeholder="Jot down pseudocode, complexity notes, or STAR points while answering..."
+                      value={scratchpadNotes}
+                      onChange={(e) => setScratchpadNotes(e.target.value)}
+                      className="font-mono text-xs"
+                    />
+                  </div>
+                ) : null}
 
                 {showAudioSettings ? (
                   <div className="grid gap-3 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 sm:grid-cols-3">

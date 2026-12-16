@@ -1,12 +1,14 @@
 """AI Interview Coach API — resume-adaptive, minute-metered, server-authoritative."""
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime
 from math import ceil
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+import httpx
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -1205,3 +1207,128 @@ def get_report(
     if not session.report_json:
         raise NotFound("This interview has no report yet. Finish the interview first.")
     return {"session": _session_payload(session), "report": session.report_json}
+
+
+@router.post("/analyse-resume")
+async def analyse_resume_for_interview(
+    file: UploadFile = File(...),
+    company: str = Form(default="General"),
+    role: str = Form(default="Software Engineer"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Parse an uploaded PDF/DOCX resume for Interview Coach setup and persist a ResumeDocument."""
+    from app.services.resume.extract import detect_kind as detect_resume_kind
+    from app.services.resume.extract import extract as extract_resume_text
+    from app.services.resume.parse import parse_resume
+
+    _ensure_interview_enabled(db, user)
+    filename = (file.filename or "resume.pdf").strip()
+    contents = await file.read()
+    await file.close()
+    if not contents:
+        raise ValidationError("The uploaded file appears to be empty.")
+    if len(contents) > 10 * 1024 * 1024:
+        raise ValidationError("File exceeds maximum allowed size of 10 MB.")
+
+    kind = detect_resume_kind(filename, contents)
+    if kind not in ("pdf", "docx"):
+        raise ValidationError("Only PDF and DOCX resumes are supported.")
+
+    extraction = extract_resume_text(filename, contents)
+    if not extraction.text.strip():
+        raise ValidationError("Could not extract readable text from this resume.")
+
+    parsed = parse_resume(extraction.text)
+    data = dict(parsed) if isinstance(parsed, dict) else {}
+    personal = data.get("personal") if isinstance(data.get("personal"), dict) else {}
+    skills_raw = data.get("skills") if isinstance(data.get("skills"), list) else []
+    prog_langs = [
+        s
+        for s in skills_raw
+        if isinstance(s, str)
+        and s.lower()
+        in {
+            "python",
+            "javascript",
+            "typescript",
+            "java",
+            "c++",
+            "c",
+            "c#",
+            "go",
+            "rust",
+            "sql",
+            "scala",
+            "r",
+            "kotlin",
+            "swift",
+            "bash",
+        }
+    ]
+
+    doc = ResumeDocument(
+        user_id=user.id,
+        title=filename[:160],
+        template_code="modern",
+        data_json={**data, "raw_text": extraction.text[:20_000]},
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+
+    return {
+        "success": True,
+        "resume_id": doc.id,
+        "filename": filename,
+        "file_type": kind.upper(),
+        "message": f"Resume parsed successfully for {role} at {company}.",
+        "resume_data": {
+            "name": personal.get("full_name") or user.full_name or "",
+            "summary": data.get("summary") or "",
+            "skills": skills_raw[:30],
+            "programming_languages": prog_langs[:15],
+            "education": data.get("education") or [],
+            "projects": data.get("projects") or [],
+            "experience": data.get("experience") or [],
+            "certifications": data.get("certifications") or [],
+            "achievements": data.get("achievements") or [],
+            "raw_text": extraction.text[:12_000],
+        },
+    }
+
+
+@router.post("/transcribe")
+async def transcribe_interview_audio(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+) -> dict:
+    """Optional Groq Whisper audio transcription fallback; discards audio bytes immediately."""
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not groq_key:
+        raise ProviderUnavailable(
+            "Whisper transcription service unavailable. Please use browser speech recognition or type your answer."
+        )
+
+    audio_bytes = await file.read()
+    filename = file.filename or "recording.webm"
+    await file.close()
+    if not audio_bytes:
+        raise ValidationError("Empty audio recording.")
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                data={"model": "whisper-large-v3-turbo", "response_format": "text", "temperature": "0"},
+                files={"file": (filename, audio_bytes, file.content_type or "audio/webm")},
+            )
+        del audio_bytes
+        if resp.status_code >= 400:
+            raise ProviderUnavailable("Audio transcription failed. Please type or use browser mic.")
+        return {"success": True, "transcript": resp.text.strip(), "confidence": 0.95}
+    except ProviderUnavailable:
+        raise
+    except Exception:
+        raise ProviderUnavailable("Audio transcription failed. Please type or use browser mic.")
