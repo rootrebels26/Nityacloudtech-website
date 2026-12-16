@@ -1,10 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronUp, Menu, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+
+type SessionUser = {
+  email: string;
+  role: string;
+};
+
+function dashboardRouteForRole(role: string): string {
+  if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin";
+  if (role === "INSTRUCTOR") return "/instructor";
+  return "/dashboard";
+}
 
 const consultingLinks = [
   { label: "Consulting Overview", href: "/consulting" },
@@ -25,9 +36,40 @@ const mobileLinks = [
 
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [consultingOpen, setConsultingOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { success?: boolean; user?: SessionUser } | null) => {
+        if (!active) return;
+        setSessionUser(json?.success && json.user ? json.user : null);
+      })
+      .catch(() => {
+        if (active) setSessionUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const handleSignOut = async () => {
+    setUserMenuOpen(false);
+    setOpen(false);
+    await fetch("/api/session", { method: "DELETE" }).catch(() => {});
+    setSessionUser(null);
+    router.refresh();
+  };
+
+  const dashboardHref = sessionUser ? dashboardRouteForRole(sessionUser.role) : "/dashboard";
+  const userName = sessionUser ? sessionUser.email.split("@")[0] : "";
+  const userInitial = userName ? userName[0].toUpperCase() : "U";
 
   useEffect(() => {
     let raf = 0;
@@ -204,21 +246,81 @@ export default function Navbar() {
             Book Consultation
           </Link>
 
-          <Link
-            href="/login"
-            onClick={() => setOpen(false)}
-            className="hidden whitespace-nowrap rounded-[6px] border border-[#202658] px-3.5 py-2 text-sm font-semibold text-[#202658] transition hover:bg-[#202658] hover:text-white sm:inline-flex"
-          >
-            Sign In
-          </Link>
+          {sessionUser ? (
+            <>
+              <Link
+                href={dashboardHref}
+                onClick={() => setOpen(false)}
+                className="hidden whitespace-nowrap items-center gap-1.5 rounded-[6px] bg-[#202658] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#161B42] sm:inline-flex"
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                My Dashboard
+              </Link>
 
-          <Link
-            href="/signup"
-            onClick={() => setOpen(false)}
-            className="hidden whitespace-nowrap rounded-[6px] bg-[#202658] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#161B42] sm:inline-flex"
-          >
-            Register
-          </Link>
+              <div className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  aria-expanded={userMenuOpen}
+                  aria-label="Account menu"
+                  className="flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white py-1 pl-1 pr-2.5 text-xs font-semibold text-[#202658] transition hover:border-[#4361EE]"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#4361EE] text-xs font-bold text-white">
+                    {userInitial}
+                  </span>
+                  <span className="max-w-[110px] truncate">{userName}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" />
+                </button>
+
+                {userMenuOpen ? (
+                  <div className="absolute right-0 top-11 z-50 w-56 rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-lg">
+                    <div className="border-b border-[#F1F5F9] px-3 py-2">
+                      <p className="truncate text-xs font-semibold text-[#111827]">
+                        {sessionUser.email}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4361EE]">
+                        {sessionUser.role}
+                      </p>
+                    </div>
+                    <Link
+                      href={dashboardHref}
+                      onClick={() => setUserMenuOpen(false)}
+                      className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#111827] hover:bg-[#EEF2FF] hover:text-[#4361EE]"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      My Dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="hidden whitespace-nowrap rounded-[6px] border border-[#202658] px-3.5 py-2 text-sm font-semibold text-[#202658] transition hover:bg-[#202658] hover:text-white sm:inline-flex"
+              >
+                Sign In
+              </Link>
+
+              <Link
+                href="/signup"
+                onClick={() => setOpen(false)}
+                className="hidden whitespace-nowrap rounded-[6px] bg-[#202658] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#161B42] sm:inline-flex"
+              >
+                Register
+              </Link>
+            </>
+          )}
 
           <button
             type="button"
@@ -250,22 +352,41 @@ export default function Navbar() {
             >
               Explore Live Programs
             </Link>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Link
-                href="/login"
-                onClick={() => setOpen(false)}
-                className="y2k-btn-secondary justify-center text-xs"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/signup"
-                onClick={() => setOpen(false)}
-                className="y2k-btn-primary justify-center text-xs"
-              >
-                Register
-              </Link>
-            </div>
+            {sessionUser ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setOpen(false)}
+                  className="y2k-btn-primary justify-center text-xs"
+                >
+                  My Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="y2k-btn-secondary justify-center text-xs"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="y2k-btn-secondary justify-center text-xs"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setOpen(false)}
+                  className="y2k-btn-primary justify-center text-xs"
+                >
+                  Register
+                </Link>
+              </div>
+            )}
           </div>
 
           <ul className="space-y-1">

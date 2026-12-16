@@ -182,41 +182,76 @@ export default function DashboardPage() {
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-[var(--ui-border)]">
-                {enrollments.map((course) => (
-                  <li key={course.enrollment_id}>
-                    <Link
-                      href={`/dashboard/courses/${course.slug}`}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[var(--ui-surface-muted)]"
+              <div className="grid gap-4 p-5 pt-2 md:grid-cols-2">
+                {enrollments.map((course, idx) => (
+                  <div
+                    key={course.enrollment_id}
+                    className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--ui-shadow)]"
+                  >
+                    <div
+                      className={`relative flex h-28 flex-col justify-between p-4 ${
+                        idx % 2 === 0
+                          ? "bg-gradient-to-br from-[#F3F4D8] via-[#E8ECD6] to-[#DCE5CE] text-[#1B1B1E]"
+                          : "bg-gradient-to-br from-[#F9DFDE] via-[#F4D3D2] to-[#EBC8C7] text-[#1B1B1E]"
+                      }`}
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[var(--ui-text)]">
-                          {course.title}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[var(--ui-text-subtle)]">
-                          {course.type} · {course.duration || "self-paced"}
-                          {course.next_class
-                            ? ` · next class ${new Date(
-                                course.next_class.starts_at,
-                              ).toLocaleString("en-IN")}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        {course.has_recording ? (
-                          <Badge tone="success">Recordings ready</Badge>
-                        ) : (
-                          <Badge tone="neutral">Recordings soon</Badge>
-                        )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md bg-white/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1B1B1E]">
+                          {course.type}
+                        </span>
                         {course.unread_messages ? (
-                          <Badge tone="brand">{course.unread_messages} new</Badge>
+                          <span className="rounded-full bg-[#5A4BDA] px-2 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                            {course.unread_messages} new msg
+                          </span>
                         ) : null}
-                        <ArrowRight size={16} className="text-[var(--ui-text-subtle)]" />
                       </div>
-                    </Link>
-                  </li>
+                      <p className="line-clamp-2 text-base font-extrabold tracking-tight text-[#1B1B1E]">
+                        {course.title}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#D97706]">
+                            {course.has_recording ? "Recordings Ready" : "Live Track"}
+                          </span>
+                          <span className="rounded border border-[var(--ui-border)] px-2 py-0.5 text-[10px] font-medium text-[var(--ui-text-muted)]">
+                            {course.duration || "Self-paced"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                          <span className="truncate">
+                            {course.next_class
+                              ? `Next class: ${new Date(
+                                  course.next_class.starts_at,
+                                ).toLocaleString("en-IN")}`
+                              : "Ongoing batch · Access materials & chat"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center gap-2 border-t border-[var(--ui-border)] pt-3">
+                        <Link
+                          href={`/dashboard/courses/${course.slug}`}
+                          className="flex h-9 flex-1 items-center justify-center rounded-lg bg-[#1B1B1E] px-4 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#2E2E33]"
+                        >
+                          Open Course
+                        </Link>
+                        <Link
+                          href={`/dashboard/courses/${course.slug}`}
+                          aria-label={`Open ${course.title}`}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] text-[var(--ui-text)] transition-colors hover:bg-[var(--ui-surface-muted)]"
+                        >
+                          <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </Card>
 
