@@ -46,21 +46,9 @@ export default function AdminSettingsPage() {
     phone: string;
     role: string;
   }>("me/profile");
-  const envConfig = useAdminApi<{
-    items: {
-      key: string;
-      label: string;
-      group?: string;
-      is_secret: boolean;
-      configured: boolean;
-      value: string;
-    }[];
-  }>("env-config");
 
   const [profileForm, setProfileForm] = useState({ full_name: "", email: "", phone: "" });
   const [profileBusy, setProfileBusy] = useState(false);
-  const [envDraft, setEnvDraft] = useState<Record<string, string>>({});
-  const [envBusy, setEnvBusy] = useState(false);
 
   useEffect(() => {
     if (!profile.data) return;
@@ -85,24 +73,6 @@ export default function AdminSettingsPage() {
     }
     toast({ tone: "success", title: "Admin profile updated" });
     await profile.reload();
-  };
-
-  const saveEnv = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (Object.keys(envDraft).length === 0) {
-      toast({ tone: "info", title: "No API key or environment changes to save" });
-      return;
-    }
-    setEnvBusy(true);
-    const res = await adminRequest("env-config", "PATCH", { updates: envDraft });
-    setEnvBusy(false);
-    if (!res.ok) {
-      toast({ tone: "error", title: "Could not save .env settings", description: res.message });
-      return;
-    }
-    toast({ tone: "success", title: "Environment keys updated" });
-    setEnvDraft({});
-    await envConfig.reload();
   };
 
   const text = (setting: Setting) =>
@@ -209,57 +179,16 @@ export default function AdminSettingsPage() {
 
         <Card>
           <CardHeader
-            title="API Keys &amp; Credentials (Gemma AI, SMTP, Bunny Stream)"
-            description="Configure Gemma AI API key, SMTP mail credentials, Bunny Stream API key, and Razorpay keys directly in backend/.env."
+            title="Environment &amp; Credentials"
+            description="All API keys (Gemma AI, SMTP Mail, Bunny Stream, Razorpay) are stored exclusively in backend/.env."
           />
-          {envConfig.loading ? (
-            <SkeletonTable rows={3} />
-          ) : (
-            <form onSubmit={saveEnv} className="space-y-5">
-              {["Gemma AI", "SMTP Mail", "Bunny Stream", "Razorpay & App"].map((groupName) => {
-                const groupItems = (envConfig.data?.items ?? []).filter(
-                  (i) => (i.group || "Razorpay & App") === groupName,
-                );
-                if (groupItems.length === 0) return null;
-                return (
-                  <div
-                    key={groupName}
-                    className="space-y-2.5 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3.5"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ui-brand)]">
-                      {groupName}
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {groupItems.map((item) => (
-                        <label
-                          key={item.key}
-                          className="block space-y-1 text-xs font-medium text-[var(--ui-text-muted)]"
-                        >
-                          <span className="flex items-center justify-between gap-2">
-                            <span>{item.label}</span>
-                            <Badge tone={item.configured ? "success" : "neutral"}>
-                              {item.configured ? "Set" : "Unset"}
-                            </Badge>
-                          </span>
-                          <Input
-                            type={item.is_secret ? "password" : "text"}
-                            placeholder={item.is_secret ? item.value || "Enter new key" : item.key}
-                            value={envDraft[item.key] ?? (item.is_secret ? "" : item.value)}
-                            onChange={(e) =>
-                              setEnvDraft((prev) => ({ ...prev, [item.key]: e.target.value }))
-                            }
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-              <Button type="submit" loading={envBusy}>
-                Save API Keys &amp; Credentials
-              </Button>
-            </form>
-          )}
+          <p className="text-xs leading-relaxed text-[var(--ui-text-muted)]">
+            For security, API keys and secrets are never stored or edited from the Admin UI. Update{" "}
+            <code className="rounded bg-[var(--ui-surface-muted)] px-1.5 py-0.5 text-[var(--ui-text)]">
+              backend/.env
+            </code>{" "}
+            on the server and restart the backend service to apply credential changes.
+          </p>
         </Card>
       </div>
 
