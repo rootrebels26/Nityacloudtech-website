@@ -237,20 +237,34 @@ export function CameraProctorMonitor({
       setPresenceStatus("initializing");
       setErrorMessage(null);
 
-      // Load self-hosted MediaPipe BlazeFace WASM first
+      // Load self-hosted MediaPipe BlazeFace WASM first (GPU -> CPU fallback like 1.O)
       try {
         const mp = await import("@mediapipe/tasks-vision");
         const vision = await mp.FilesetResolver.forVisionTasks("/mediapipe/wasm");
-        const created = await runAsyncMutedTfliteInfo(() =>
-          mp.FaceDetector.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
-              delegate: "CPU",
-            },
-            runningMode: "VIDEO",
-            minDetectionConfidence: 0.48,
-          }),
-        );
+        let created;
+        try {
+          created = await runAsyncMutedTfliteInfo(() =>
+            mp.FaceDetector.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
+                delegate: "GPU",
+              },
+              runningMode: "VIDEO",
+              minDetectionConfidence: 0.65,
+            }),
+          );
+        } catch {
+          created = await runAsyncMutedTfliteInfo(() =>
+            mp.FaceDetector.createFromOptions(vision, {
+              baseOptions: {
+                modelAssetPath: "/mediapipe/blaze_face_short_range.tflite",
+                delegate: "CPU",
+              },
+              runningMode: "VIDEO",
+              minDetectionConfidence: 0.65,
+            }),
+          );
+        }
         if (cancelled) {
           created.close();
           return;
@@ -278,7 +292,7 @@ export function CameraProctorMonitor({
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 } },
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false,
         });
         if (cancelled) {
@@ -400,19 +414,38 @@ export function CameraProctorMonitor({
           const result = runSyncMutedTfliteInfo(() =>
             mpDetector!.detectForVideo(video, performance.now()),
           );
-          faces = (result.detections ?? [])
-            .filter((d) => {
+          const rawFaces = (result.detections ?? [])
+            .map((d) => {
               const bb = d.boundingBox;
-              const score = d.categories?.[0]?.score ?? 0.6;
-              return bb && score >= 0.46 && bb.width >= vw * 0.06;
+              const score = d.categories?.[0]?.score ?? 0;
+              if (!bb) return null;
+              const aspect = bb.width / Math.max(1, bb.height);
+              if (aspect < 0.55 || aspect > 1.55) return null;
+              return {
+                x: (bb.originX || 0) / vw,
+                y: (bb.originY || 0) / vh,
+                w: (bb.width || 0) / vw,
+                h: (bb.height || 0) / vh,
+                score,
+                keypoints: d.keypoints,
+              };
             })
-            .map((d) => ({
-              x: (d.boundingBox!.originX || 0) / vw,
-              y: (d.boundingBox!.originY || 0) / vh,
-              w: (d.boundingBox!.width || 0) / vw,
-              h: (d.boundingBox!.height || 0) / vh,
-              keypoints: d.keypoints,
-            }));
+            .filter((f): f is NonNullable<typeof f> => Boolean(f))
+            .sort((a, b) => b.score - a.score);
+
+          // Primary face >= 0.58 confidence & >= 8% frame width; additional faces require >= 0.72 & >= 9% width & non-overlapping
+          faces = rawFaces.filter((f, idx) => {
+            if (idx === 0) return f.score >= 0.58 && f.w >= 0.08;
+            if (f.score < 0.72 || f.w < 0.09) return false;
+            const primary = rawFaces[0];
+            const ix1 = Math.max(primary.x, f.x);
+            const iy1 = Math.max(primary.y, f.y);
+            const ix2 = Math.min(primary.x + primary.w, f.x + f.w);
+            const iy2 = Math.min(primary.y + primary.h, f.y + f.h);
+            const inter = Math.max(0, ix2 - ix1) * Math.max(0, iy2 - iy1);
+            const union = primary.w * primary.h + f.w * f.h - inter;
+            return union > 0 ? inter / union < 0.4 : true;
+          });
         } catch {
           // Safe single-frame degrade if GPU/WASM hiccups
           faces = [];

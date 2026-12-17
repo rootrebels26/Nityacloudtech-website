@@ -257,6 +257,13 @@ export default function InterviewCoachStudio({
   const [personaKey, setPersonaKey] = useState<PersonaKey>("alex");
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [scratchpadNotes, setScratchpadNotes] = useState("");
+  const [setupStep, setSetupStep] = useState<"intro" | "resume" | "setup">("intro");
+  const [resumeInsights, setResumeInsights] = useState<{
+    name?: string;
+    skills?: string[];
+    projectsCount?: number;
+    summary?: string;
+  } | null>(null);
   const tabDetection = useTabDetection(Boolean(sessionId) && !report && !paused);
 
   // Conversational UI state
@@ -459,7 +466,12 @@ export default function InterviewCoachStudio({
       const parsed = body as {
         resume_id: number;
         filename: string;
-        resume_data?: { name?: string; skills?: string[] };
+        resume_data?: {
+          name?: string;
+          summary?: string;
+          skills?: string[];
+          projects?: unknown[];
+        };
       };
       const created: ResumeSummary = {
         id: parsed.resume_id,
@@ -471,6 +483,12 @@ export default function InterviewCoachStudio({
         ...prev,
         resume_id: String(created.id),
       }));
+      setResumeInsights({
+        name: parsed.resume_data?.name,
+        summary: parsed.resume_data?.summary,
+        skills: parsed.resume_data?.skills,
+        projectsCount: parsed.resume_data?.projects?.length ?? 0,
+      });
       toast({
         tone: "success",
         title: "Resume analysed & ready",
@@ -1182,7 +1200,305 @@ export default function InterviewCoachStudio({
             </Alert>
           ) : null}
 
-          <div className="grid gap-6 lg:grid-cols-12">
+          {!sessionId && !report ? (
+            <div className="mx-auto max-w-3xl">
+              {setupStep === "intro" ? (
+                <Card className="overflow-hidden border border-[var(--ui-border)] bg-[var(--ui-surface)] p-6 text-center sm:p-10">
+                  <div className="mx-auto max-w-md">
+                    <div className="mx-auto mb-6 overflow-hidden rounded-2xl bg-[#FFFFFF] p-4">
+                      <img
+                        src="/images/interview-welcome.jpg"
+                        alt="AI Mock Interview conversation illustration"
+                        className="mx-auto h-52 w-auto object-contain sm:h-60"
+                      />
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-[var(--ui-text)] sm:text-2xl">
+                      Ready for your AI Mock Interview?
+                    </h2>
+                    <p className="mt-2 text-sm text-[var(--ui-text-muted)]">
+                      Upload your resume, choose your target role &amp; company, and practice an
+                      adaptive conversation tailored to your answers.
+                    </p>
+                    <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setSetupStep("resume")}
+                        className="inline-flex min-w-[140px] cursor-pointer items-center justify-center rounded-full bg-[#4B8BA5] px-8 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#3A758D]"
+                      >
+                        Yes, let&apos;s start
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("analytics")}
+                        className="inline-flex min-w-[140px] cursor-pointer items-center justify-center rounded-full bg-[#E35A53] px-8 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#CA4841]"
+                      >
+                        No, view history
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+              ) : setupStep === "resume" ? (
+                <Card className="space-y-5 p-6 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ui-border)] pb-4">
+                    <div>
+                      <Badge tone="brand">Step 1 of 2 · Gather Information</Badge>
+                      <h2 className="mt-2 text-lg font-semibold text-[var(--ui-text)]">
+                        Upload your resume
+                      </h2>
+                      <p className="text-xs text-[var(--ui-text-muted)]">
+                        We extract your projects, skills, and background so the interviewer opens on
+                        your real work.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSetupStep("intro")}
+                      className="text-xs font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                    >
+                      ← Back
+                    </button>
+                  </div>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--ui-border-strong)] bg-[var(--ui-surface-muted)] px-6 py-8 text-center transition hover:border-[var(--ui-brand)]">
+                    <Upload size={26} className="mb-2 text-[var(--ui-brand)]" />
+                    <span className="text-sm font-semibold text-[var(--ui-text)]">
+                      {uploadingResume
+                        ? "Analysing resume..."
+                        : "Click to upload PDF or DOCX resume"}
+                    </span>
+                    <span className="mt-1 text-xs text-[var(--ui-text-muted)]">
+                      Max 10 MB · Parsed privately for this interview
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.docx"
+                      className="sr-only"
+                      disabled={uploadingResume}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void uploadResumeInline(f);
+                      }}
+                    />
+                  </label>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[var(--ui-text-muted)]">
+                      Or select a previously uploaded resume
+                    </label>
+                    <select
+                      value={setup.resume_id}
+                      onChange={(e) => setSetup({ ...setup, resume_id: e.target.value })}
+                      className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+                    >
+                      <option value="">No resume attached (role-based questions)</option>
+                      {resumes.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} {r.target_role ? `(${r.target_role})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {resumeInsights ? (
+                    <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          Resume information gathered
+                          {resumeInsights.name ? ` · ${resumeInsights.name}` : ""}
+                        </span>
+                        {typeof resumeInsights.projectsCount === "number" ? (
+                          <Badge tone="success">{resumeInsights.projectsCount} project(s)</Badge>
+                        ) : null}
+                      </div>
+                      {resumeInsights.summary ? (
+                        <p className="line-clamp-2 text-[var(--ui-text-muted)]">
+                          {resumeInsights.summary}
+                        </p>
+                      ) : null}
+                      {resumeInsights.skills && resumeInsights.skills.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {resumeInsights.skills.slice(0, 10).map((sk) => (
+                            <span
+                              key={sk}
+                              className="rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 py-0.5 text-[11px] text-[var(--ui-text)]"
+                            >
+                              {sk}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ui-border)] pt-4">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setSetup((prev) => ({ ...prev, resume_id: "" }));
+                        setSetupStep("setup");
+                      }}
+                    >
+                      Skip without resume
+                    </Button>
+                    <Button type="button" onClick={() => setSetupStep("setup")}>
+                      Continue to Role Setup →
+                    </Button>
+                  </div>
+                </Card>
+              ) : (
+                <Card className="space-y-4 p-6 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ui-border)] pb-4">
+                    <div>
+                      <Badge tone="brand">Step 2 of 2 · Interview Details</Badge>
+                      <h2 className="mt-2 text-lg font-semibold text-[var(--ui-text)]">
+                        Configure Target Role &amp; Company
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSetupStep("resume")}
+                      className="text-xs font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                    >
+                      ← Back to Resume
+                    </button>
+                  </div>
+
+                  <form onSubmit={start} className="space-y-4">
+                    {templates.length > 0 ? (
+                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+                        <label className="text-xs font-semibold text-[var(--ui-text)]">
+                          Interview Template Pack (Optional)
+                        </label>
+                        <select
+                          value={setup.template_id}
+                          onChange={(e) => {
+                            const tid = e.target.value;
+                            const picked = templates.find((t) => String(t.id) === tid);
+                            setSetup((prev) => ({
+                              ...prev,
+                              template_id: tid,
+                              job_role: picked ? picked.role_title : prev.job_role,
+                              difficulty: picked ? picked.difficulty : prev.difficulty,
+                            }));
+                          }}
+                          className="mt-2 h-9 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+                        >
+                          <option value="">Custom Role Interview</option>
+                          {templates.map((t) => (
+                            <option key={t.id} value={t.id} disabled={!t.allowed}>
+                              {t.title} ({t.difficulty}) —{" "}
+                              {t.allowed ? `Unlocked (${t.grant_source})` : "Locked (needs grant)"}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                          Target Role
+                        </label>
+                        <Input
+                          value={setup.job_role}
+                          onChange={(e) => setSetup({ ...setup, job_role: e.target.value })}
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                          Target Company (Optional)
+                        </label>
+                        <Input
+                          placeholder="e.g. Microsoft, Databricks, Google"
+                          value={setup.company}
+                          onChange={(e) => setSetup({ ...setup, company: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                          Experience Level
+                        </label>
+                        <select
+                          value={setup.experience_level}
+                          onChange={(e) =>
+                            setSetup({ ...setup, experience_level: e.target.value })
+                          }
+                          className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+                        >
+                          {["student", "fresher", "junior", "mid", "senior", "lead"].map((v) => (
+                            <option key={v} value={v}>
+                              {v}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                          Difficulty &amp; Target Minutes
+                        </label>
+                        <div className="flex gap-2">
+                          <select
+                            value={setup.difficulty}
+                            onChange={(e) => setSetup({ ...setup, difficulty: e.target.value })}
+                            className="h-10 flex-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+                          >
+                            {["easy", "medium", "hard"].map((v) => (
+                              <option key={v} value={v}>
+                                {v}
+                              </option>
+                            ))}
+                          </select>
+                          <Input
+                            type="number"
+                            min={5}
+                            max={120}
+                            value={setup.duration_minutes}
+                            onChange={(e) =>
+                              setSetup({ ...setup, duration_minutes: Number(e.target.value) })
+                            }
+                            className="w-20"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                        Job Description / Key Topics (Optional)
+                      </label>
+                      <Textarea
+                        rows={3}
+                        placeholder="Paste core requirements or stack (e.g. Microsoft Fabric Lakehouse, PySpark, SQL optimization)…"
+                        value={setup.job_description}
+                        onChange={(e) => setSetup({ ...setup, job_description: e.target.value })}
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs text-[var(--ui-text)]">
+                      <input
+                        type="checkbox"
+                        checked={setup.enable_camera_on_start}
+                        onChange={(e) =>
+                          setSetup({ ...setup, enable_camera_on_start: e.target.checked })
+                        }
+                      />
+                      <span>
+                        Turn on Candidate Camera Presence Detection on start (freezes screen if
+                        absent; you can turn camera off anytime)
+                      </span>
+                    </label>
+
+                    <Button type="submit" loading={busy} block>
+                      <Play size={14} /> Launch Conversational Interview
+                    </Button>
+                  </form>
+                </Card>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-12">
             {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor */}
             <div className="space-y-4 lg:col-span-5">
               <Card className="space-y-3.5">
@@ -1408,180 +1724,8 @@ export default function InterviewCoachStudio({
               />
             </div>
 
-            {/* RIGHT 7 COLS: Setup Launchpad / Conversational Chat Room / Final Report */}
+            {/* RIGHT 7 COLS: Conversational Chat Room / Final Report */}
             <div className="space-y-4 lg:col-span-7">
-              {!sessionId ? (
-                <Card>
-                  <CardHeader
-                    title="Configure Mock Interview Session"
-                    description="Attach your resume, pick role or template track, and start an adaptive conversational interview."
-                  />
-                  <form onSubmit={start} className="space-y-4">
-                    <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-semibold text-[var(--ui-text)]">
-                          Resume Context (Recommended)
-                        </label>
-                        <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--ui-brand)] hover:underline">
-                          <Upload size={12} /> {uploadingResume ? "Uploading…" : "Upload PDF/DOCX"}
-                          <input
-                            type="file"
-                            accept=".pdf,.docx"
-                            className="sr-only"
-                            disabled={uploadingResume}
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) void uploadResumeInline(f);
-                            }}
-                          />
-                        </label>
-                      </div>
-                      <select
-                        value={setup.resume_id}
-                        onChange={(e) => setSetup({ ...setup, resume_id: e.target.value })}
-                        className="mt-2 h-9 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
-                      >
-                        <option value="">No resume attached (role-based questions)</option>
-                        {resumes.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.title} {r.target_role ? `(${r.target_role})` : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {templates.length > 0 ? (
-                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
-                        <label className="text-xs font-semibold text-[var(--ui-text)]">
-                          Interview Template Pack (Optional)
-                        </label>
-                        <select
-                          value={setup.template_id}
-                          onChange={(e) => {
-                            const tid = e.target.value;
-                            const picked = templates.find((t) => String(t.id) === tid);
-                            setSetup((prev) => ({
-                              ...prev,
-                              template_id: tid,
-                              job_role: picked ? picked.role_title : prev.job_role,
-                              difficulty: picked ? picked.difficulty : prev.difficulty,
-                            }));
-                          }}
-                          className="mt-2 h-9 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
-                        >
-                          <option value="">Custom Role Interview</option>
-                          {templates.map((t) => (
-                            <option key={t.id} value={t.id} disabled={!t.allowed}>
-                              {t.title} ({t.difficulty}) —{" "}
-                              {t.allowed ? `Unlocked (${t.grant_source})` : "Locked (needs grant)"}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ) : null}
-
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                          Target Role
-                        </label>
-                        <Input
-                          value={setup.job_role}
-                          onChange={(e) => setSetup({ ...setup, job_role: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                          Target Company (Optional)
-                        </label>
-                        <Input
-                          placeholder="e.g. Microsoft, Databricks, Startup"
-                          value={setup.company}
-                          onChange={(e) => setSetup({ ...setup, company: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                          Experience Level
-                        </label>
-                        <select
-                          value={setup.experience_level}
-                          onChange={(e) =>
-                            setSetup({ ...setup, experience_level: e.target.value })
-                          }
-                          className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-                        >
-                          {["student", "fresher", "junior", "mid", "senior", "lead"].map((v) => (
-                            <option key={v} value={v}>
-                              {v}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                          Difficulty &amp; Target Minutes
-                        </label>
-                        <div className="flex gap-2">
-                          <select
-                            value={setup.difficulty}
-                            onChange={(e) => setSetup({ ...setup, difficulty: e.target.value })}
-                            className="h-10 flex-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-                          >
-                            {["easy", "medium", "hard"].map((v) => (
-                              <option key={v} value={v}>
-                                {v}
-                              </option>
-                            ))}
-                          </select>
-                          <Input
-                            type="number"
-                            min={5}
-                            max={120}
-                            value={setup.duration_minutes}
-                            onChange={(e) =>
-                              setSetup({ ...setup, duration_minutes: Number(e.target.value) })
-                            }
-                            className="w-20"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                        Job Description / Key Topics (Optional)
-                      </label>
-                      <Textarea
-                        rows={3}
-                        placeholder="Paste core requirements or stack (e.g. Microsoft Fabric Lakehouse, PySpark, SQL optimization)…"
-                        value={setup.job_description}
-                        onChange={(e) => setSetup({ ...setup, job_description: e.target.value })}
-                      />
-                    </div>
-
-                    <label className="flex items-center gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs text-[var(--ui-text)]">
-                      <input
-                        type="checkbox"
-                        checked={setup.enable_camera_on_start}
-                        onChange={(e) =>
-                          setSetup({ ...setup, enable_camera_on_start: e.target.checked })
-                        }
-                      />
-                      <span>
-                        Turn on Candidate Camera Presence Detection on start (freezes screen if absent;
-                        you can turn camera off anytime)
-                      </span>
-                    </label>
-
-                    <Button type="submit" loading={busy} block>
-                      <Play size={14} /> Launch Conversational Interview
-                    </Button>
-                  </form>
-                </Card>
-              ) : null}
-
               {/* Conversational Chat Studio when a question is active */}
               {question && !report ? (
                 <Card padded={false} className="overflow-hidden">
@@ -2123,6 +2267,7 @@ export default function InterviewCoachStudio({
               ) : null}
             </div>
           </div>
+          )}
         </div>
       ) : null}
 

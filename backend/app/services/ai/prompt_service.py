@@ -160,6 +160,7 @@ def evaluation_prompt(question: str, answer: str, role: str) -> str:
 def evaluate_and_next_prompt(
     *,
     role: str,
+    company: str | None = None,
     difficulty: str,
     question: str,
     answer: str,
@@ -170,8 +171,9 @@ def evaluate_and_next_prompt(
     need_next: bool = True,
 ) -> str:
     """Single-turn combined evaluation + compact rolling summary + optional follow-up."""
+    company_part = f" | Company: {company}" if company else ""
     parts = [
-        f"Role: {role} | Difficulty: {difficulty}",
+        f"Role: {role}{company_part} | Difficulty: {difficulty}",
         f"Question: {truncate(question, 350)}",
         f"Candidate answer: {truncate(answer, 2400)}",
     ]

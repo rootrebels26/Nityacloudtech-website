@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
-  CalendarClock,
   Sparkles,
   Wallet,
 } from "lucide-react";
@@ -105,7 +104,6 @@ export default function DashboardPage() {
     void load();
   }, [load]);
 
-  const nextClass = enrollments.find((course) => course.next_class)?.next_class ?? null;
   const unread = enrollments.reduce((total, course) => total + (course.unread_messages ?? 0), 0);
   const activePlans = Object.values(usage ?? {}).filter((item) => item.status !== "inactive");
 
@@ -144,17 +142,11 @@ export default function DashboardPage() {
         />
       ) : (
         <>
-          <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section aria-label="Summary" className="grid gap-3 sm:grid-cols-3">
             <StatCard
               label="Enrolled courses"
               value={String(enrollments.length)}
               icon={<BookOpen size={16} />}
-            />
-            <StatCard
-              label="Next live class"
-              value={nextClass ? new Date(nextClass.starts_at).toLocaleDateString("en-IN") : "—"}
-              hint={nextClass ? nextClass.title : "No class scheduled yet"}
-              icon={<CalendarClock size={16} />}
             />
             <StatCard
               label="Unread course messages"
@@ -242,11 +234,7 @@ export default function DashboardPage() {
                         <div className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
                           <span className="h-2 w-2 rounded-full bg-emerald-500" />
                           <span className="truncate">
-                            {course.next_class
-                              ? `Next class: ${new Date(
-                                  course.next_class.starts_at,
-                                ).toLocaleString("en-IN")}`
-                              : "Ongoing batch · Access materials & chat"}
+                            Access course materials, recordings &amp; batch chat
                           </span>
                         </div>
                       </div>

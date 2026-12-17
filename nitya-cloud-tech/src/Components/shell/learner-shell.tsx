@@ -6,7 +6,6 @@ import {
   Award,
   Bell,
   BookOpen,
-  CalendarCheck,
   ClipboardList,
   CreditCard,
   FileText,
@@ -26,8 +25,6 @@ const NAV: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
       { href: "/dashboard/courses", label: "My courses", icon: BookOpen },
-      { href: "/dashboard/assignments", label: "Assignments", icon: ClipboardList },
-      { href: "/dashboard/attendance", label: "Attendance", icon: CalendarCheck },
       { href: "/dashboard/chat", label: "Course group chat", icon: MessageSquare },
       { href: "/dashboard/certificates", label: "Certificates", icon: Award },
     ],

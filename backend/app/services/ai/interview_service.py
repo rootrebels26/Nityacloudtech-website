@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from app.services.ai import extract_json, get_provider
+from app.services.ai import extract_json, get_provider, interview_personalization
 from app.services.ai.base import AIProviderError
 from app.services.ai.cache_service import ai_cache
 from app.services.ai.prompt_service import (
@@ -409,6 +409,7 @@ def evaluate_answer(question: str, answer: str, role: str) -> dict:
 def evaluate_and_next(
     *,
     role: str,
+    company: Optional[str] = None,
     difficulty: str,
     question: str,
     answer: str,
@@ -448,6 +449,7 @@ def evaluate_and_next(
         INTERVIEW_SYSTEM,
         evaluate_and_next_prompt(
             role=role,
+            company=company,
             difficulty=difficulty,
             question=question,
             answer=answer,
@@ -474,14 +476,51 @@ def evaluate_and_next(
     ai_cache.set(ckey, evaluation, ttl_seconds=600.0)
     next_q = _normalize_question(data.get("next_question")) if need_next else None
     if need_next and (next_q is None or bool(result.meta.get("local_fallback"))):
-        _, bridged = extract_answer_bridge(
+        matched_term, bridged = extract_answer_bridge(
             answer,
             role,
             scraped_sources=scraped_sources,
             asked_questions=set(asked_topics or []),
         )
+        salient = matched_term or interview_personalization._salient_term(answer, resume_context)
+        company_ctx = f"{company} {role}" if company else role
         if bridged is not None:
-            next_q = bridged
+            q_text = bridged["question"]
+            if salient and salient.lower() not in q_text.lower():
+                q_text = f'Building on what you mentioned about "{salient}", for a {company_ctx} interview: {q_text}'
+            next_q = {**bridged, "question": q_text[:600]}
+        else:
+            # Pick next unused GitHub/role bank question anchored to the user's previous response
+            asked_low = {a.strip().lower() for a in (asked_topics or [])}
+            unused_src = next(
+                (
+                    s
+                    for s in (scraped_sources or [])
+                    if str(s.get("question") or "").strip().lower() not in asked_low
+                ),
+                None,
+            )
+            if unused_src is not None:
+                q_text = str(unused_src.get("question") or "").strip()
+                if salient and salient.lower() not in q_text.lower():
+                    q_text = f'Connecting that to your point on "{salient}" — in {company_ctx}, {q_text}'
+                next_q = {
+                    "question": q_text[:600],
+                    "category": str(unused_src.get("category") or "technical"),
+                    "focus": str(unused_src.get("focus") or company_ctx)[:200],
+                }
+            else:
+                next_q = {
+                    "question": interview_personalization.candidate_followup(
+                        role=company_ctx,
+                        message=answer,
+                        resume=resume_context,
+                        turn=len(asked_topics or []) + 1,
+                        asked=asked_topics,
+                    ),
+                    "category": "technical",
+                    "focus": f"{company_ctx} follow-up",
+                }
     new_summary = str(data.get("rolling_summary") or rolling_summary or "").strip()[:500]
     return {
         "evaluation": evaluation,

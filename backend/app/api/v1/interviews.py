@@ -334,10 +334,11 @@ def start_interview(
         resume_id = doc.id
         resume_snapshot = compact_resume_for_ai(doc.data_json or {})
 
-    # Scrape & cache online/GitHub role questions first if bank is sparse
+    # Scrape & cache online/GitHub company + role questions first if bank is sparse
     ensure_role_questions_scraped(
         db,
         role=payload.job_role.strip(),
+        company=(payload.company or "").strip() or None,
         difficulty=payload.difficulty,
         min_count=4,
     )
@@ -498,6 +499,7 @@ def _finalize_evaluated_turn(
     try:
         combined = interview_service.evaluate_and_next(
             role=session.job_role,
+            company=session.company,
             difficulty=session.difficulty,
             question=current.question,
             answer=answer_text,
@@ -1079,12 +1081,10 @@ def finish_interview(
         if cand_msgs:
             combined_ans = " ".join(cand_msgs)
             try:
-                ev, _ = interview_service.evaluate_answer(
-                    session.job_role,
-                    session.difficulty,
+                ev = interview_service.evaluate_answer(
                     t.question,
                     combined_ans,
-                    context_summary=session.context_summary,
+                    session.job_role,
                 )
             except AIProviderError:
                 ev = {

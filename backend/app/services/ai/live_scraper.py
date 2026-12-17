@@ -553,6 +553,7 @@ def run_free_live_scrape(
     *,
     role: str = "Data Engineer",
     difficulty: str = "medium",
+    company: Optional[str] = None,
     custom_url: Optional[str] = None,
     use_stackexchange: bool = True,
     include_official_docs: bool = True,
@@ -565,6 +566,7 @@ def run_free_live_scrape(
     preset = resolve_preset(role)
     role_title = role.strip() or preset.role_title
     role_slug = re.sub(r"[^a-z0-9]+", "-", role_title.lower()).strip("-") or preset.role_slug
+    company_clean = (company or "").strip() or None
 
     collected: list[dict] = []
     sources_checked: list[str] = []
@@ -603,7 +605,17 @@ def run_free_live_scrape(
             collected.extend(se_items)
 
         if include_official_docs:
-            for doc_url in tuple(preset.doc_urls) + tuple(preset.github_urls):
+            extra_github: list[str] = []
+            if company_clean:
+                extra_github.extend([
+                    "https://raw.githubusercontent.com/ombharatiya/FAANG-Coding-Interview-Questions/main/README.md",
+                ])
+            seen_urls: set[str] = set()
+            all_doc_urls = [
+                u for u in (*preset.github_urls, *extra_github, *preset.doc_urls)
+                if u not in seen_urls and not seen_urls.add(u)
+            ]
+            for doc_url in all_doc_urls:
                 docs, err = fetch_public_docs_questions(
                     doc_url,
                     role_slug=role_slug,
@@ -615,6 +627,9 @@ def run_free_live_scrape(
                     force=force,
                     resolve_dns=resolve_dns,
                 )
+                if company_clean and "github" in doc_url.lower():
+                    for d in docs:
+                        d["company"] = d.get("company") or company_clean
                 sources_checked.append(doc_url)
                 if err:
                     if err == "blocked_by_robots_txt":
@@ -705,6 +720,7 @@ def ensure_role_questions_scraped(
     db: Session,
     *,
     role: str,
+    company: Optional[str] = None,
     difficulty: str = "medium",
     min_count: int = 4,
     timeout_seconds: float = 3.5,
@@ -715,21 +731,22 @@ def ensure_role_questions_scraped(
     preset = resolve_preset(role)
     role_title = (role or preset.role_title).strip()
     role_slug = re.sub(r"[^a-z0-9]+", "-", role_title.lower()).strip("-") or preset.role_slug
+    company_clean = (company or "").strip() or None
+    company_slug = re.sub(r"[^a-z0-9]+", "-", (company_clean or "general").lower()).strip("-")
 
-    existing = (
-        db.execute(
-            select(InterviewQuestionBank).where(
-                InterviewQuestionBank.is_active.is_(True),
-                InterviewQuestionBank.role_slug.in_((role_slug, preset.role_slug)),
-            )
-        )
-        .scalars()
-        .all()
+    existing_stmt = select(InterviewQuestionBank).where(
+        InterviewQuestionBank.is_active.is_(True),
+        InterviewQuestionBank.role_slug.in_((role_slug, preset.role_slug)),
     )
+    if company_clean:
+        existing_stmt = existing_stmt.where(
+            InterviewQuestionBank.company.ilike(f"%{company_clean}%")
+        )
+    existing = db.execute(existing_stmt).scalars().all()
     if len(existing) >= min_count:
         return {"scraped": False, "bank_count": len(existing), "inserted": 0}
 
-    cooldown_key = f"auto_scrape:{role_slug}:{difficulty}"
+    cooldown_key = f"auto_scrape:{role_slug}:{company_slug}:{difficulty}"
     if settings.APP_ENV == "test" or ai_cache.get(cooldown_key) is not None:
         return {"scraped": False, "bank_count": len(existing), "inserted": 0}
 
@@ -739,6 +756,7 @@ def ensure_role_questions_scraped(
             res = run_free_live_scrape(
                 db,
                 role=role_title,
+                company=company_clean,
                 difficulty=difficulty,
                 use_stackexchange=True,
                 include_official_docs=True,
