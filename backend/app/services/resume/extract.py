@@ -29,19 +29,72 @@ GITHUB_RE = re.compile(r"(?:https?://)?(?:www\.)?github\.com/[A-Za-z0-9_\-/%.]+"
 URL_RE = re.compile(r"https?://[^\s,;)]+", re.I)
 
 SECTION_ALIASES = {
-    "summary": ("summary", "profile", "objective", "about me", "career objective"),
-    "skills": ("skills", "technical skills", "core competencies", "technologies"),
+    "summary": (
+        "summary",
+        "professional summary",
+        "executive summary",
+        "career summary",
+        "profile",
+        "objective",
+        "about me",
+        "about",
+        "career objective",
+    ),
+    "skills": (
+        "skills",
+        "technical skills",
+        "core competencies",
+        "core skills",
+        "key skills",
+        "technologies",
+        "tech stack",
+        "technical stack",
+        "skills & tools",
+        "tools & technologies",
+    ),
     "experience": (
         "experience",
         "work experience",
         "professional experience",
+        "work history",
+        "career history",
         "employment",
+        "employment history",
         "internships",
+        "internship experience",
     ),
-    "education": ("education", "academics", "academic background", "qualifications"),
-    "projects": ("projects", "personal projects", "academic projects"),
-    "certifications": ("certifications", "certificates", "licenses"),
-    "achievements": ("achievements", "awards", "honors", "accomplishments"),
+    "education": (
+        "education",
+        "academics",
+        "academic background",
+        "academic qualifications",
+        "educational qualifications",
+        "qualifications",
+    ),
+    "projects": (
+        "projects",
+        "key projects",
+        "selected projects",
+        "personal projects",
+        "academic projects",
+        "technical projects",
+    ),
+    "certifications": (
+        "certifications",
+        "certificates",
+        "licenses",
+        "licenses & certifications",
+        "courses & certifications",
+    ),
+    "achievements": (
+        "achievements",
+        "awards",
+        "honors",
+        "honors & awards",
+        "accomplishments",
+        "publications",
+        "positions of responsibility",
+    ),
 }
 
 
@@ -98,6 +151,19 @@ def _extract_pdf(data: bytes) -> Tuple[str, int, List[str]]:
     pages: List[str] = []
     try:
         for page in document:
+            blocks = page.get_text("blocks") or []
+            text_blocks = [b for b in blocks if len(b) >= 5 and str(b[4]).strip() and (len(b) < 7 or b[6] == 0)]
+            if text_blocks and page.rect.width > 0:
+                mid_x = page.rect.width * 0.48
+                # Detect genuine 2-column layout: multiple blocks starting cleanly on both sides
+                left = [b for b in text_blocks if b[2] <= mid_x + 30]
+                right = [b for b in text_blocks if b[0] >= mid_x - 30]
+                if len(left) >= 2 and len(right) >= 2 and len(left) + len(right) >= len(text_blocks) * 0.7:
+                    left_sorted = sorted(left, key=lambda b: (round(b[1], 1), round(b[0], 1)))
+                    right_sorted = sorted(right, key=lambda b: (round(b[1], 1), round(b[0], 1)))
+                    ordered = left_sorted + [b for b in right_sorted if b not in left_sorted]
+                    pages.append("\n".join(str(b[4]).strip() for b in ordered))
+                    continue
             pages.append(page.get_text("text") or "")
         page_count = document.page_count
     finally:

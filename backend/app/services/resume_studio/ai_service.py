@@ -52,34 +52,38 @@ class StudioAIServiceProxy(LocalHeuristicProvider):
         timeout = float(timeout_seconds or settings.AI_TIMEOUT_SECONDS or 60)
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
-                res = await client.post(
-                    endpoint,
-                    headers={
-                        "Authorization": f"Bearer {settings.AI_API_KEY.strip()}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": model,
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": (
-                                    "You are a Principal Resume & ATS Specialist. "
-                                    "Never invent facts. Output only valid raw JSON conforming strictly to the requested schema."
-                                ),
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": 0.15,
-                        "max_tokens": max(max_tokens, 1100),
-                        "response_format": {"type": "json_object"},
-                    },
-                )
+                body_payload: Dict[str, Any] = {
+                    "model": model,
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": (
+                                "You are a Principal Resume & ATS Specialist. "
+                                "Never invent facts. Output only valid raw JSON conforming strictly to the requested schema."
+                            ),
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": 0.15,
+                    "max_tokens": max(max_tokens, 1100),
+                    "response_format": {"type": "json_object"},
+                }
+                headers = {
+                    "Authorization": f"Bearer {settings.AI_API_KEY.strip()}",
+                    "Content-Type": "application/json",
+                }
+                res = await client.post(endpoint, headers=headers, json=body_payload)
+                if res.status_code != 200 or "choices" not in (res.json() if res.headers.get("content-type", "").startswith("application/json") else {}):
+                    body_payload.pop("response_format", None)
+                    res = await client.post(endpoint, headers=headers, json=body_payload)
                 if res.status_code == 200:
-                    msg = res.json()["choices"][0]["message"]
-                    content = (msg.get("content") or msg.get("reasoning_content") or "").strip()
-                    return extract_json(content)
-                logger.warning("Resume Studio AI returned HTTP %s", res.status_code)
+                    payload_json = res.json()
+                    choices = payload_json.get("choices") or []
+                    if choices:
+                        msg = choices[0].get("message") or {}
+                        content = (msg.get("content") or msg.get("reasoning_content") or "").strip()
+                        return extract_json(content)
+                logger.warning("Resume Studio AI returned HTTP %s without choices", res.status_code)
         except Exception as exc:
             logger.warning("Resume Studio AI request failed (%s); falling back to local heuristic.", exc)
         return None

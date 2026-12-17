@@ -32,7 +32,7 @@ from app.services.ai.telemetry import record_ai_usage
 from app.services.resume.export import build_resume_docx, build_resume_pdf
 from app.services.resume.extract import detect_kind as detect_resume_kind
 from app.services.resume.extract import extract as extract_resume_text
-from app.services.resume.parse import local_ats_score, parse_resume
+from app.services.resume.parse import local_ats_score, parse_resume_smart
 
 router = APIRouter(prefix="/resumes", tags=["AI Resume Builder"])
 
@@ -170,7 +170,7 @@ def import_resume(
             details={"warnings": extraction.warnings, "kind": kind},
         )
 
-    parsed = parse_resume(extraction.text)
+    parsed = parse_resume_smart(extraction.text)
 
     # Store the original privately: uploads/resumes/<user>/<uuid>.<ext>
     target_dir = _resume_upload_root() / str(user.id)

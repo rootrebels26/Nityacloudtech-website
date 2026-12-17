@@ -123,6 +123,12 @@ type TurnHistoryItem = {
   answer: string | null;
   score: number | null;
   category?: string | null;
+  evaluation?: {
+    feedback?: string;
+    strengths?: string[];
+    improvements?: string[];
+    ideal_answer?: string;
+  } | null;
   dialogue?: DialogueEntry[];
   turn_count?: number;
   last_intent?: string | null;
@@ -506,6 +512,7 @@ export default function InterviewCoachStudio({
     if (r.data.report) {
       setReport(r.data.report);
       setQuestion(null);
+      setShowTranscript(true);
       setState("success");
       return;
     }
@@ -2056,7 +2063,27 @@ export default function InterviewCoachStudio({
                           </div>
                           {t.answer ? (
                             <p className="mt-1.5 text-[var(--ui-text-muted)]">
-                              <strong>Answer:</strong> {t.answer}
+                              <strong>Your Answer:</strong> {t.answer}
+                            </p>
+                          ) : null}
+                          {t.evaluation?.feedback ? (
+                            <p className="mt-1.5 text-[var(--ui-text)]">
+                              <strong>AI Feedback:</strong> {t.evaluation.feedback}
+                            </p>
+                          ) : null}
+                          {t.evaluation?.strengths?.length ? (
+                            <p className="mt-1 text-emerald-500">
+                              <strong>Strengths:</strong> {t.evaluation.strengths.join(" · ")}
+                            </p>
+                          ) : null}
+                          {t.evaluation?.improvements?.length ? (
+                            <p className="mt-1 text-amber-500">
+                              <strong>Improvements:</strong> {t.evaluation.improvements.join(" · ")}
+                            </p>
+                          ) : null}
+                          {t.evaluation?.ideal_answer ? (
+                            <p className="mt-1 text-[var(--ui-text-muted)]">
+                              <strong>Ideal Approach:</strong> {t.evaluation.ideal_answer}
                             </p>
                           ) : null}
                         </div>
@@ -2217,7 +2244,7 @@ export default function InterviewCoachStudio({
                             variant="secondary"
                             onClick={() => void recoverSession(s.id)}
                           >
-                            {s.status === "completed" ? "View Report" : "Resume"}
+                            {s.status === "completed" ? "View Feedback & Report" : "Resume"}
                           </Button>
                         </td>
                       </tr>

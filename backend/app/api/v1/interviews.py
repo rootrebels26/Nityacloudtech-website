@@ -672,11 +672,14 @@ def converse_interview(
             dialogue_guards.is_audio_check(msg)
             or dialogue_guards.is_meta_inquiry(msg)
             or dialogue_guards.is_greeting_only(msg)
-            or dialogue_guards.is_acknowledgement(msg)
         )
-        if welcome_chatter and not dialogue_guards.is_explicit_move_on(msg):
+        if (
+            welcome_chatter
+            and current.last_intent != "welcome_greeting"
+            and not dialogue_guards.is_explicit_move_on(msg)
+        ):
             proj = interview_personalization.first_project_question(session.resume_snapshot_json)
-            proj_name = str((proj or {}).get("project_name") or "")
+            proj_name = str((proj or {}).get("project_name") or "").split("|", 1)[0].strip()
             if dialogue_guards.is_audio_check(msg):
                 lead = "Yes - you're coming through loud and clear."
             elif dialogue_guards.is_meta_inquiry(msg):
@@ -1062,6 +1065,38 @@ def finish_interview(
             "usage": quota.get_usage_summary(db, user, PRODUCT_INTERVIEW),
         }
 
+    # Evaluate any in-progress turn that already has candidate answers in dialogue_json
+    for t in session.turns:
+        if t.score is not None:
+            continue
+        cand_msgs = [
+            str(item.get("text") or "").strip()
+            for item in (t.dialogue_json or [])
+            if str(item.get("role") or "") in {"candidate", "user"}
+            and not item.get("is_welcome")
+            and str(item.get("text") or "").strip()
+        ]
+        if cand_msgs:
+            combined_ans = " ".join(cand_msgs)
+            try:
+                ev, _ = interview_service.evaluate_answer(
+                    session.job_role,
+                    session.difficulty,
+                    t.question,
+                    combined_ans,
+                    context_summary=session.context_summary,
+                )
+            except AIProviderError:
+                ev = {
+                    "score": 5.0,
+                    "strengths": ["Engaged in the live interview dialogue."],
+                    "improvements": ["Provide a complete STAR-structured answer with concrete technical details."],
+                    "feedback": "Partial response recorded before ending the session.",
+                }
+            t.answer = combined_ans
+            t.score = float(ev.get("score") or 5.0)
+            t.evaluation_json = ev
+
     turns = [
         {
             "seq": t.seq,
@@ -1076,7 +1111,32 @@ def finish_interview(
     ]
     scored = [t["score"] for t in turns if t["score"] is not None]
     if not scored:
-        raise ValidationError("Answer at least one question before finishing.")
+        early_report = {
+            "average_score": 0.0,
+            "questions_answered": 0,
+            "technical": 0.0,
+            "communication": 0.0,
+            "confidence": 0.0,
+            "summary": "Session ended before any interview question was answered.",
+            "strengths": ["Completed interview room setup."],
+            "improvements": [
+                "Answer at least 1–2 interview questions with concrete project examples to generate a full AI performance breakdown."
+            ],
+            "provider": settings.AI_PROVIDER,
+            "model": settings.AI_MODEL,
+            "local_fallback": True,
+        }
+        session.status = INTERVIEW_COMPLETED
+        session.ended_at = utcnow()
+        session.overall_score = 0.0
+        session.report_json = early_report
+        db.commit()
+        usage = _charge(db, user, session, _elapsed_minutes(session))
+        return {
+            "session": _session_payload(session),
+            "report": session.report_json,
+            "usage": usage,
+        }
 
     average = round(sum(scored) / len(scored), 1)
     has_dialogue = any(
@@ -1220,7 +1280,7 @@ async def analyse_resume_for_interview(
     """Parse an uploaded PDF/DOCX resume for Interview Coach setup and persist a ResumeDocument."""
     from app.services.resume.extract import detect_kind as detect_resume_kind
     from app.services.resume.extract import extract as extract_resume_text
-    from app.services.resume.parse import parse_resume
+    from app.services.resume.parse import parse_resume_smart
 
     _ensure_interview_enabled(db, user)
     filename = (file.filename or "resume.pdf").strip()
@@ -1239,7 +1299,7 @@ async def analyse_resume_for_interview(
     if not extraction.text.strip():
         raise ValidationError("Could not extract readable text from this resume.")
 
-    parsed = parse_resume(extraction.text)
+    parsed = parse_resume_smart(extraction.text)
     data = dict(parsed) if isinstance(parsed, dict) else {}
     personal = data.get("personal") if isinstance(data.get("personal"), dict) else {}
     skills_raw = data.get("skills") if isinstance(data.get("skills"), list) else []

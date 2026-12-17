@@ -101,20 +101,33 @@ def _entries(lines: List[str]) -> List[List[str]]:
 
 
 def _looks_like_entry_header(line: str) -> bool:
-    """A line that starts a new job/project: dated *and* carrying a title."""
-    if len(line) >= 90 or not DATE_HINT.search(line):
+    """A line that starts a new job/project: dated *or* formatted as Title | Stack/Company."""
+    if len(line) >= 110:
+        return False
+    if "|" in line:
+        left = line.split("|", 1)[0].strip()
+        if 2 <= len(left) <= 65 and not left.endswith("."):
+            return True
+    if not DATE_HINT.search(line):
         return False
     without_dates = DATE_HINT.sub("", line)
     letters = [ch for ch in without_dates if ch.isalpha()]
     return len(letters) >= 3
 
 
+_TRAILING_DATE_RANGE = re.compile(
+    r"\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:19|20)\d{2}\s*[–—\-to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:(?:19|20)\d{2}|present|current)\s*$",
+    re.IGNORECASE,
+)
+
+
 def _title_and_company(headline: str):
+    cleaned = _TRAILING_DATE_RANGE.sub("", headline).strip()
     for separator in (" at ", " | ", " — ", " – ", ", "):
-        if separator in headline:
-            left, right = headline.split(separator, 1)
+        if separator in cleaned:
+            left, right = cleaned.split(separator, 1)
             return left.strip()[:160], right.strip()[:160]
-    return headline.strip()[:160], ""
+    return cleaned.strip()[:160], ""
 
 
 def _extract_experience(lines: List[str]) -> List[dict]:
@@ -126,11 +139,33 @@ def _extract_experience(lines: List[str]) -> List[dict]:
     return result
 
 
+_PROJECT_LINK_TRAIL = re.compile(
+    r"(?:\s+(?:live\s*demo|github|demo|repo|repository|link|website))+$",
+    re.IGNORECASE,
+)
+
+
 def _extract_projects(lines: List[str]) -> List[dict]:
     result: List[dict] = []
     for group in _entries(lines)[:12]:
+        header = _PROJECT_LINK_TRAIL.sub("", group[0]).strip(" |–—-")
+        tech_stack: List[str] = []
+        if "|" in header:
+            name_part, stack_part = header.split("|", 1)
+            name = name_part.strip()
+            tech_stack = [
+                t.strip()
+                for t in re.split(r"[,/;•·]", _PROJECT_LINK_TRAIL.sub("", stack_part))
+                if t.strip()
+            ]
+        else:
+            name = header
         result.append(
-            {"name": group[0][:160], "bullets": _bullets(group[1:]) or _bullets(group)}
+            {
+                "name": name[:160],
+                "tech_stack": tech_stack[:12],
+                "bullets": _bullets(group[1:]) or _bullets(group),
+            }
         )
     return result
 
@@ -138,6 +173,11 @@ def _extract_projects(lines: List[str]) -> List[dict]:
 def _extract_skills(lines: List[str]) -> List[str]:
     tokens: List[str] = []
     for line in _clean(lines):
+        # Strip category prefixes like "AI & LLMs: " or "Cloud: "
+        if ":" in line:
+            prefix, rest = line.split(":", 1)
+            if len(prefix.strip()) <= 28 and rest.strip():
+                line = rest
         for part in re.split(r"[,|/;•·\u2022]|\s{2,}", line):
             value = part.strip(" .-–")
             if 1 < len(value) <= 40:
@@ -163,10 +203,31 @@ def _first_phone(text: str) -> str:
     return ""
 
 
+def _extract_education(lines: List[str]) -> List[dict]:
+    out: List[dict] = []
+    gpa_re = re.compile(r"(?:cgpa|gpa)\s*[:\-]?\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?)", re.I)
+    year_re = re.compile(r"(?:19|20)\d{2}(?:\s*[–—\-]\s*(?:(?:19|20)\d{2}|present|current))?", re.I)
+    for line in _clean(lines)[:10]:
+        gpa_m = gpa_re.search(line)
+        year_m = year_re.search(line)
+        institution, degree = _title_and_company(line)
+        out.append(
+            {
+                "raw": line,
+                "institution": institution,
+                "degree": degree,
+                "year": year_m.group(0).strip() if year_m else "",
+                "gpa": gpa_m.group(1).strip() if gpa_m else "",
+            }
+        )
+    return out
+
+
 def _contact(text: str, header_lines: List[str]) -> dict:
     email = EMAIL_RE.search(text)
     linkedin = LINKEDIN_RE.search(text)
     github = GITHUB_RE.search(text)
+    urls = [u for u in URL_RE.findall(text) if "linkedin.com" not in u.lower() and "github.com" not in u.lower()]
     name = ""
     location = ""
     loc_re = re.compile(r"\b(?:india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurgaon|chennai|kolkata|remote)\b", re.I)
@@ -186,6 +247,7 @@ def _contact(text: str, header_lines: List[str]) -> dict:
         "location": location,
         "linkedin": linkedin.group(0) if linkedin else "",
         "github": github.group(0) if github else "",
+        "website": urls[0] if urls else "",
     }
 
 
@@ -197,7 +259,7 @@ def parse_resume(text: str) -> dict:
     skills = _extract_skills(blocks.get("skills", []))
     experience = _extract_experience(blocks.get("experience", []))
     projects = _extract_projects(blocks.get("projects", []))
-    education = [{"raw": line} for line in _clean(blocks.get("education", []))][:10]
+    education = _extract_education(blocks.get("education", []))
     certifications = [
         line.lstrip("".join(BULLET_PREFIXES)).strip()
         for line in _clean(blocks.get("certifications", []))
@@ -236,6 +298,100 @@ def parse_resume(text: str) -> dict:
         "warnings": warnings,
         "detected_sections": [key for key in blocks if blocks[key]],
     }
+
+
+def parse_resume_smart(text: str) -> dict:
+    """Hybrid super-extractor: deterministic parser + Gemma AI semantic extraction.
+
+    Handles non-standard layouts, multi-column PDFs, creative headings, and unlabelled
+    sections when AI is configured, while caching by content hash and never inventing facts.
+    """
+    base = parse_resume(text)
+    if not text or not text.strip():
+        return base
+
+    try:
+        from app.core.config import settings
+        if not settings.ai_configured:
+            return base
+        from app.services.ai.cache_service import ai_cache
+        from app.services.ai import get_provider, parse_json_response
+
+        ckey = ai_cache.make_key("resume_super_parse", settings.AI_MODEL, text[:12000])
+        cached = ai_cache.get(ckey)
+        if isinstance(cached, dict):
+            return cached
+
+        system = (
+            "You are an expert ATS Resume Parser. Extract ONLY facts explicitly present in the resume text. "
+            "Never invent or infer unstated facts. Return strict JSON with keys: "
+            "contact (object: name, email, phone, location, linkedin, github), "
+            "summary (string), skills (array of strings), "
+            "experience (array of {title, company, period, bullets}), "
+            "projects (array of {name, tech_stack, bullets} where name is ONLY the project title without tech stack or Demo/GitHub labels), "
+            "education (array of {raw, degree, institution, year}), "
+            "certifications (array of strings), achievements (array of strings)."
+        )
+        res = get_provider().complete(
+            system,
+            f"RESUME TEXT:\n{text[:10000]}",
+            temperature=0.05,
+            max_tokens=1800,
+            json_mode=True,
+        )
+        ai_data = parse_json_response(res.text)
+        if not isinstance(ai_data, dict):
+            return base
+
+        merged = dict(base)
+        ai_contact = ai_data.get("contact") if isinstance(ai_data.get("contact"), dict) else {}
+        base_contact = dict(base.get("contact") or {})
+        for k in ("name", "email", "phone", "location", "linkedin", "github"):
+            if ai_contact.get(k) and (not base_contact.get(k) or k == "name"):
+                base_contact[k] = str(ai_contact[k]).strip()
+        merged["contact"] = base_contact
+        if base_contact.get("name"):
+            merged["personal"] = {**(merged.get("personal") or {}), "full_name": base_contact["name"]}
+
+        if isinstance(ai_data.get("summary"), str) and len(ai_data["summary"].strip()) > len(str(base.get("summary") or "")):
+            merged["summary"] = ai_data["summary"].strip()[:1500]
+        if isinstance(ai_data.get("skills"), list) and len(ai_data["skills"]) >= len(base.get("skills") or []):
+            merged["skills"] = [str(s).strip() for s in ai_data["skills"] if str(s).strip()][:60]
+        if isinstance(ai_data.get("experience"), list) and ai_data["experience"]:
+            merged["experience"] = [
+                {
+                    "title": str(e.get("title") or "").strip()[:160],
+                    "company": str(e.get("company") or "").strip()[:160],
+                    "period": str(e.get("period") or "").strip()[:80],
+                    "bullets": [str(b).strip() for b in (e.get("bullets") or []) if str(b).strip()][:12],
+                }
+                for e in ai_data["experience"][:12]
+                if isinstance(e, dict) and (e.get("title") or e.get("company"))
+            ] or base.get("experience", [])
+        if isinstance(ai_data.get("projects"), list) and ai_data["projects"]:
+            merged["projects"] = [
+                {
+                    "name": _PROJECT_LINK_TRAIL.sub("", str(p.get("name") or "")).split("|", 1)[0].strip()[:160],
+                    "tech_stack": [str(t).strip() for t in (p.get("tech_stack") or []) if str(t).strip()][:12],
+                    "bullets": [str(b).strip() for b in (p.get("bullets") or []) if str(b).strip()][:12],
+                }
+                for p in ai_data["projects"][:12]
+                if isinstance(p, dict) and p.get("name")
+            ] or base.get("projects", [])
+        if isinstance(ai_data.get("education"), list) and ai_data["education"]:
+            merged["education"] = [
+                e if isinstance(e, dict) else {"raw": str(e)}
+                for e in ai_data["education"][:10]
+            ]
+        if isinstance(ai_data.get("certifications"), list) and len(ai_data["certifications"]) > len(base.get("certifications") or []):
+            merged["certifications"] = [str(c).strip() for c in ai_data["certifications"] if str(c).strip()][:20]
+        if isinstance(ai_data.get("achievements"), list) and len(ai_data["achievements"]) > len(base.get("achievements") or []):
+            merged["achievements"] = [str(a).strip() for a in ai_data["achievements"] if str(a).strip()][:20]
+
+        ai_cache.set(ckey, merged, ttl_seconds=900.0)
+        return merged
+    except Exception:
+        return base
 
 
 
