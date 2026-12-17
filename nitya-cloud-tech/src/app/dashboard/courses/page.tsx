@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen, PlayCircle } from "lucide-react";
 
+import { TechLogo } from "@/Components/TechLogos";
 import {
   Badge,
   Card,
@@ -87,38 +88,38 @@ export default function MyCoursesPage() {
           {items.map((course) => (
             <Card key={course.enrollment_id} className="flex flex-col justify-between">
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-[var(--ui-text)]">{course.title}</h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1.5">
+                      <TechLogo nameOrSlug={course.slug} className="h-full w-full" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="truncate text-sm font-semibold text-[var(--ui-text)]">
+                        {course.title}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[var(--ui-text-subtle)]">
+                        {course.duration || "Course"}
+                      </p>
+                    </div>
+                  </div>
                   {course.has_recording ? (
-                    <Badge tone="success">Recordings</Badge>
+                    <Badge tone="success">Lectures Ready</Badge>
                   ) : (
                     <Badge tone="neutral">Soon</Badge>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-[var(--ui-text-subtle)]">
-                  {course.duration || "Course"}
-                </p>
-                {course.next_class ? (
-                  <p className="mt-2 text-xs text-[var(--ui-text-muted)]">
-                    Next class: {course.next_class.title} ·{" "}
-                    {new Date(course.next_class.starts_at).toLocaleString("en-IN")}
-                  </p>
-                ) : null}
                 {course.access_expires_at ? (
-                  <p className="mt-1 text-xs text-[var(--ui-text-subtle)]">
+                  <p className="mt-2 text-xs text-[var(--ui-text-subtle)]">
                     Access until {new Date(course.access_expires_at).toLocaleDateString("en-IN")}
                   </p>
                 ) : null}
               </div>
-              <div className="mt-4 flex items-center justify-between">
-                <span className="text-xs text-[var(--ui-text-subtle)]">
-                  {course.unread_messages ? `${course.unread_messages} unread messages` : ""}
-                </span>
+              <div className="mt-4 flex items-center justify-end">
                 <Link
                   href={`/dashboard/courses/${course.slug}`}
                   className={buttonClasses({ size: "sm" })}
                 >
-                  Open course <ArrowRight size={14} />
+                  <PlayCircle size={14} /> View Lectures <ArrowRight size={14} />
                 </Link>
               </div>
             </Card>

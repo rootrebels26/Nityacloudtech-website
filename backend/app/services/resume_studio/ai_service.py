@@ -65,7 +65,7 @@ class StudioAIServiceProxy(LocalHeuristicProvider):
                         {"role": "user", "content": prompt},
                     ],
                     "temperature": 0.15,
-                    "max_tokens": max(max_tokens, 1100),
+                    "max_tokens": max_tokens,
                     "response_format": {"type": "json_object"},
                 }
                 headers = {
@@ -95,18 +95,22 @@ class StudioAIServiceProxy(LocalHeuristicProvider):
         repair_errors: list = None,
         heading_raw: str = "",
     ) -> Dict[str, Any]:
-        if self._ai_enabled():
-            ckey = ai_cache.make_key("rs_sec", settings.AI_MODEL, section_type, section_text[:4000])
+        # Use local heuristic first; only spend AI tokens when repairing errors or low-signal sections.
+        local_res = await super().parse_section(section_type, section_text, repair_errors, heading_raw)
+        if not repair_errors and isinstance(local_res, dict) and local_res.get("items"):
+            return local_res
+        if self._ai_enabled() and len((section_text or "").strip()) >= 80:
+            ckey = ai_cache.make_key("rs_sec", settings.AI_MODEL, section_type, section_text[:3000])
             cached = ai_cache.get(ckey)
             if isinstance(cached, dict):
                 return cached
             prompt = build_section_prompt(section_type, section_text, repair_errors)
             if prompt:
-                res = await self._call_ai_json(prompt, timeout_seconds=45.0, max_tokens=1400)
+                res = await self._call_ai_json(prompt, timeout_seconds=45.0, max_tokens=750)
                 if isinstance(res, dict) and res:
-                    ai_cache.set(ckey, res, ttl_seconds=600.0)
+                    ai_cache.set(ckey, res, ttl_seconds=3600.0)
                     return res
-        return await super().parse_section(section_type, section_text, repair_errors, heading_raw)
+        return local_res
 
     async def parse_resume_document(
         self, text: str, layout_metadata: Dict[str, Any] = None

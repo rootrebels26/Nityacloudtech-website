@@ -73,4 +73,4 @@ class CacheService:
             }
 
 
-ai_cache = CacheService(max_entries=512, default_ttl_seconds=300.0)
+ai_cache = CacheService(max_entries=2048, default_ttl_seconds=1800.0)
