@@ -1,24 +1,26 @@
-import AboutOverviewSection from "@/Components/AboutOverviewSection";
+import dynamic from "next/dynamic";
 import AnnouncementBanner, {
   DEFAULT_HOMEPAGE_BANNER,
   type HomepageBannerConfig,
 } from "@/Components/AnnouncementBanner";
-import CertificateShowcaseSection from "@/Components/CertificateShowcaseSection";
-import FaqSection from "@/Components/FaqSection";
 import FeaturedPrograms from "@/Components/FeaturedSection";
-import FinalCTA from "@/Components/FinalCTA";
 import Footer from "@/Components/Footer";
 import HomeHero from "@/Components/HomeHero";
 import { Reveal } from "@/Components/motion/Reveal";
-import MentorsAndOutcomesSection from "@/Components/MentorsAndOutcomesSection";
-import ProductShowcase3D from "@/Components/ProductShowcase3D";
-import WorkflowDashboard from "@/Components/WorkflowDashboard";
-import PlacedStudentsSection from "@/Components/PlacedStudentsSection";
-import ServicesSection from "@/Components/ServicesSection";
-import TestimonialsSection from "@/Components/TestimonialsSection";
-import TrainingToDeployment from "@/Components/TrainingDeployment";
 import TrustedPartnersStrip from "@/Components/TrustedPartnerStrips";
 import WhatWeDo from "@/Components/WhatWeDo";
+import WorkflowDashboard from "@/Components/WorkflowDashboard";
+
+const ProductShowcase3D = dynamic(() => import("@/Components/ProductShowcase3D"));
+const MentorsAndOutcomesSection = dynamic(() => import("@/Components/MentorsAndOutcomesSection"));
+const TrainingToDeployment = dynamic(() => import("@/Components/TrainingDeployment"));
+const ServicesSection = dynamic(() => import("@/Components/ServicesSection"));
+const PlacedStudentsSection = dynamic(() => import("@/Components/PlacedStudentsSection"));
+const TestimonialsSection = dynamic(() => import("@/Components/TestimonialsSection"));
+const AboutOverviewSection = dynamic(() => import("@/Components/AboutOverviewSection"));
+const FaqSection = dynamic(() => import("@/Components/FaqSection"));
+const CertificateShowcaseSection = dynamic(() => import("@/Components/CertificateShowcaseSection"));
+const FinalCTA = dynamic(() => import("@/Components/FinalCTA"));
 
 // Cache the rendered homepage (ISR). Revalidates every 60s so admin-edited
 // banner copy still appears quickly, while repeat visits are served instantly.

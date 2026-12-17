@@ -630,16 +630,21 @@ def update_admin_profile(
 
 
 _ENV_CONFIG_SPEC = [
-    ("AI_PROVIDER", "AI Provider", False),
-    ("AI_MODEL", "AI Model", False),
-    ("AI_BASE_URL", "AI Base URL", False),
-    ("AI_API_KEY", "AI API Key", True),
-    ("RAZORPAY_KEY_ID", "Razorpay Key ID", False),
-    ("RAZORPAY_KEY_SECRET", "Razorpay Key Secret", True),
-    ("SMTP_HOST", "SMTP Host", False),
-    ("SMTP_USER", "SMTP Username", False),
-    ("SMTP_PASSWORD", "SMTP Password", True),
-    ("FRONTEND_URL", "Frontend URL", False),
+    ("AI_PROVIDER", "AI Provider", False, "Gemma AI"),
+    ("AI_MODEL", "Gemma Model", False, "Gemma AI"),
+    ("AI_BASE_URL", "Gemma Base URL", False, "Gemma AI"),
+    ("AI_API_KEY", "Gemma AI API Key", True, "Gemma AI"),
+    ("SMTP_HOST", "SMTP Host", False, "SMTP Mail"),
+    ("SMTP_PORT", "SMTP Port", False, "SMTP Mail"),
+    ("SMTP_USER", "SMTP Username / Email", False, "SMTP Mail"),
+    ("SMTP_PASSWORD", "SMTP Mail Password", True, "SMTP Mail"),
+    ("SMTP_FROM", "SMTP From Address", False, "SMTP Mail"),
+    ("BUNNY_STREAM_LIBRARY_ID", "Bunny Stream Library ID", False, "Bunny Stream"),
+    ("BUNNY_STREAM_API_KEY", "Bunny Stream API Key", True, "Bunny Stream"),
+    ("BUNNY_STREAM_CDN_HOST", "Bunny Stream CDN Hostname", False, "Bunny Stream"),
+    ("RAZORPAY_KEY_ID", "Razorpay Key ID", False, "Razorpay & App"),
+    ("RAZORPAY_KEY_SECRET", "Razorpay Key Secret", True, "Razorpay & App"),
+    ("FRONTEND_URL", "Frontend URL", False, "Razorpay & App"),
 ]
 
 
@@ -656,12 +661,13 @@ def get_env_config(
     admin: User = Depends(require_permission("settings.write")),
 ) -> dict:
     items = []
-    for key, label, is_secret in _ENV_CONFIG_SPEC:
+    for key, label, is_secret, group in _ENV_CONFIG_SPEC:
         raw = str(getattr(settings, key, "") or "")
         items.append(
             {
                 "key": key,
                 "label": label,
+                "group": group,
                 "is_secret": is_secret,
                 "configured": bool(raw),
                 "value": _mask_secret(raw) if is_secret else raw,
@@ -683,7 +689,7 @@ def update_env_config(
 ) -> dict:
     from pathlib import Path
 
-    allowed = {k: is_sec for k, _, is_sec in _ENV_CONFIG_SPEC}
+    allowed = {k: is_sec for k, _, is_sec, _ in _ENV_CONFIG_SPEC}
     changed: list[str] = []
     env_path = Path(__file__).resolve().parents[3] / ".env"
     existing_lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
@@ -700,7 +706,13 @@ def update_env_config(
         val = (raw_val or "").strip()
         if allowed[key] and (not val or val.startswith("••••")):
             continue
-        setattr(settings, key, val)
+        if key == "SMTP_PORT":
+            try:
+                setattr(settings, key, int(val))
+            except ValueError:
+                raise ValidationError("SMTP_PORT must be a valid port number.")
+        else:
+            setattr(settings, key, val)
         new_line = f"{key}={val}"
         if key in line_map:
             existing_lines[line_map[key]] = new_line

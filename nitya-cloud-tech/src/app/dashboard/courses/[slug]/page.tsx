@@ -7,6 +7,7 @@ import { ExternalLink, Pin, PlayCircle, Send, UserCheck } from "lucide-react";
 
 import { Badge, Button, Card, CardHeader, ErrorState, Input } from "@/Components/ui";
 import { CourseVideoPlayer } from "@/Components/courses/CourseVideoPlayer";
+import { UdemyCoursePlayer, type UdemyLecture } from "@/Components/courses/UdemyCoursePlayer";
 
 type Resource = {
   id: number;
@@ -285,18 +286,15 @@ export default function CourseRoomPage() {
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        {linkCard(
-          "Recordings folder (Google Drive)",
-          room.access.recording_drive_link,
-          "Your Drive folder appears once recordings are shared.",
-        )}
-        {linkCard(
-          "Next live meeting",
-          room.access.next_meet_link,
-          "No upcoming live session link set yet.",
-        )}
-      </section>
+      {room.access.next_meet_link ? (
+        <section>
+          {linkCard(
+            "Next live meeting",
+            room.access.next_meet_link,
+            "No upcoming live session link set yet.",
+          )}
+        </section>
+      ) : null}
 
       {room.pinned.length > 0 ? (
         <section className="space-y-2">
@@ -315,6 +313,38 @@ export default function CourseRoomPage() {
           ))}
         </section>
       ) : null}
+
+      {(() => {
+        const udemyLectures: UdemyLecture[] = [
+          ...(room.course_materials ?? [])
+            .filter((m) => m.kind === "recording" && Boolean(safeHref(m.external_url)))
+            .map((m) => ({
+              id: `mat-${m.id}`,
+              title: m.title,
+              url: safeHref(m.external_url)!,
+              description: m.description,
+              section: "Course Video",
+            })),
+          ...room.classes.flatMap((c) =>
+            (c.resources ?? [])
+              .filter((r) => r.type === "recording" && Boolean(safeHref(r.url)))
+              .map((r) => ({
+                id: `res-${r.id}`,
+                title: r.title,
+                url: safeHref(r.url)!,
+                description: r.description || c.description,
+                section: c.title,
+              })),
+          ),
+        ];
+        return udemyLectures.length > 0 ? (
+          <UdemyCoursePlayer
+            courseTitle={room.course.title}
+            lectures={udemyLectures}
+            chatHref="/dashboard/chat"
+          />
+        ) : null;
+      })()}
 
       {(room.course_materials ?? []).length > 0 ? (
         <Card>

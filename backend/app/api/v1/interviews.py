@@ -1270,7 +1270,7 @@ async def analyse_resume_for_interview(
     doc = ResumeDocument(
         user_id=user.id,
         title=filename[:160],
-        template_code="modern",
+        template_id="modern",
         data_json={**data, "raw_text": extraction.text[:20_000]},
     )
     db.add(doc)

@@ -178,7 +178,7 @@ def instructor_overview(
                 if bids and not cids
                 else or_(
                     Enrollment.batch_id.in_(bids) if bids else False,
-                    (Enrollment.course_id.in_(cids) & Enrollment.batch_id.is_(None)) if cids else False,
+                    Enrollment.course_id.in_(cids) if cids else False,
                 )
             )
             students_count = db.execute(
@@ -211,6 +211,28 @@ def instructor_overview(
             pending_submissions = 0
 
     course_map = {c.id: c for c in courses}
+    course_ids = [c.id for c in courses]
+    students_by_course: dict[int, list[dict]] = {cid: [] for cid in course_ids}
+    if course_ids:
+        enr_rows = db.execute(
+            select(Enrollment.course_id, User.id, User.full_name, User.email)
+            .join(User, User.id == Enrollment.user_id)
+            .where(
+                Enrollment.course_id.in_(course_ids),
+                Enrollment.status == "active",
+                User.deleted_at.is_(None),
+            )
+            .order_by(User.full_name, User.id)
+        ).all()
+        seen_by_course: dict[int, set[int]] = {cid: set() for cid in course_ids}
+        for cid, uid, full_name, email in enr_rows:
+            if uid in seen_by_course[cid]:
+                continue
+            seen_by_course[cid].add(uid)
+            students_by_course[cid].append(
+                {"id": uid, "full_name": full_name, "email": email}
+            )
+
     return {
         "role": user.role_code,
         "courses_count": len(courses),
@@ -218,6 +240,18 @@ def instructor_overview(
         "students_count": int(students_count or 0),
         "assignments_count": int(assignments_count or 0),
         "pending_submissions": int(pending_submissions or 0),
+        "courses": [
+            {
+                "id": c.id,
+                "slug": c.slug,
+                "title": c.title,
+                "logo_key": c.logo_key,
+                "status": c.status,
+                "enrolled_students": len(students_by_course.get(c.id, [])),
+                "students": students_by_course.get(c.id, []),
+            }
+            for c in courses
+        ],
         "batches": [_batch_payload(db, b, course_map.get(b.course_id) or db.get(Course, b.course_id)) for b in batches],
     }
 

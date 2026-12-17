@@ -51,6 +51,12 @@ const PRODUCTS: Record<string, string> = {
   COMBO: "Career Pro bundle",
 };
 
+const STUDENT_DASH_CACHE: {
+  enrollments?: Enrollment[];
+  usage?: Record<string, Usage> | null;
+  ts?: number;
+} = {};
+
 async function getJson<T>(path: string): Promise<T | null> {
   const response = await fetch(`/api/user/proxy/${path}`, { cache: "no-store" });
   if (response.status === 401) {
@@ -62,22 +68,34 @@ async function getJson<T>(path: string): Promise<T | null> {
 }
 
 export default function DashboardPage() {
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [usage, setUsage] = useState<Record<string, Usage> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasCache = Boolean(STUDENT_DASH_CACHE.ts && Date.now() - STUDENT_DASH_CACHE.ts < 30_000);
+  const [enrollments, setEnrollments] = useState<Enrollment[]>(
+    () => STUDENT_DASH_CACHE.enrollments ?? [],
+  );
+  const [usage, setUsage] = useState<Record<string, Usage> | null>(
+    () => STUDENT_DASH_CACHE.usage ?? null,
+  );
+  const [loading, setLoading] = useState(!hasCache);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (!STUDENT_DASH_CACHE.ts) setLoading(true);
     setFailed(false);
     try {
       const [enrolled, spend] = await Promise.all([
         getJson<{ items: Enrollment[] }>("enrollments"),
         getJson<Record<string, Usage>>("usage"),
       ]);
-      setEnrollments(enrolled?.items ?? []);
+      const nextEnrollments = enrolled?.items ?? [];
+      setEnrollments(nextEnrollments);
       setUsage(spend);
-      if (!enrolled && !spend) setFailed(true);
+      if (enrolled || spend) {
+        STUDENT_DASH_CACHE.enrollments = nextEnrollments;
+        STUDENT_DASH_CACHE.usage = spend;
+        STUDENT_DASH_CACHE.ts = Date.now();
+      } else {
+        setFailed(true);
+      }
     } finally {
       setLoading(false);
     }

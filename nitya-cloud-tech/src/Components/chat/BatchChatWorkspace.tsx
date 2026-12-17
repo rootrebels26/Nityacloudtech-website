@@ -366,7 +366,7 @@ export function BatchChatWorkspace({
           ) : filteredRooms.length === 0 ? (
             <div className="p-5 text-center text-xs text-[var(--ui-text-muted)]">
               <MessageSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-              No active batch chat rooms found.
+              No active course chat rooms found.
             </div>
           ) : (
             filteredRooms.map((room) => {
@@ -735,7 +735,7 @@ export function BatchChatWorkspace({
 
               {activeRoom.is_locked && !activeRoom.can_moderate ? (
                 <p className="rounded-lg bg-[var(--ui-surface-2)] px-3 py-2 text-xs text-[var(--ui-text-muted)]">
-                  This batch chat is temporarily locked for instructor announcements.
+                  This course chat is temporarily locked for instructor announcements.
                 </p>
               ) : (
                 <>

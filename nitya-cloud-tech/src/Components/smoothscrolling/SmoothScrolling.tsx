@@ -26,6 +26,7 @@ export default function SmoothScrolling() {
   const pathname = usePathname();
   const isAppPortal =
     pathname?.startsWith("/dashboard") ||
+    pathname?.startsWith("/student") ||
     pathname?.startsWith("/instructor") ||
     pathname?.startsWith("/admin");
 

@@ -81,6 +81,11 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
     SMTP_USE_SSL: bool = False
 
+    # --- bunny stream ----------------------------------------------------
+    BUNNY_STREAM_LIBRARY_ID: str = ""
+    BUNNY_STREAM_API_KEY: str = ""
+    BUNNY_STREAM_CDN_HOST: str = ""
+
     # --- uploads ---------------------------------------------------------
     UPLOAD_DIR: str = "./uploads"
     MAX_UPLOAD_MB: int = 10

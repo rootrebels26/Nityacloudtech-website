@@ -19,6 +19,7 @@ import {
   Sparkles,
   Tag,
   TrendingUp,
+  Upload,
   Users,
   Wallet,
 } from "lucide-react";
@@ -75,10 +76,10 @@ const INSTRUCTOR_NAV: NavGroup[] = [
   {
     title: "Teaching",
     items: [
-      { href: "/instructor", label: "Overview", icon: LayoutDashboard, exact: true },
-      { href: "/instructor/batches", label: "My batches & LMS", icon: ClipboardList },
-      { href: "/instructor/courses", label: "My courses", icon: BookOpen },
-      { href: "/instructor/chat", label: "Batch chat", icon: MessageSquare },
+      { href: "/instructor/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+      { href: "/instructor/courses", label: "Courses", icon: BookOpen },
+      { href: "/instructor/upload-lecture", label: "Upload Lecture", icon: Upload },
+      { href: "/instructor/chat", label: "Course Chat", icon: MessageSquare },
     ],
   },
 ];

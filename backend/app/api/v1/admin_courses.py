@@ -291,14 +291,29 @@ def list_courses(
             return {"items": []}
         stmt = stmt.where(Course.id.in_(cids))
     rows = db.execute(stmt).scalars().all()
-    return {"items": [course_dict(c, include_private=True) for c in rows]}
+    course_ids = [c.id for c in rows]
+    counts: dict[int, int] = {}
+    if course_ids:
+        from sqlalchemy import func as sa_func
+        for cid, cnt in db.execute(
+            select(Enrollment.course_id, sa_func.count(sa_func.distinct(Enrollment.user_id)))
+            .where(Enrollment.course_id.in_(course_ids), Enrollment.status == "active")
+            .group_by(Enrollment.course_id)
+        ).all():
+            counts[int(cid)] = int(cnt or 0)
+    items = []
+    for c in rows:
+        item = course_dict(c, include_private=True)
+        item["enrolled_students"] = counts.get(c.id, 0)
+        items.append(item)
+    return {"items": items}
 
 
 @router.post("", status_code=201)
 def create_course(
     payload: CourseUpsert,
     request: Request,
-    admin: User = Depends(require_course_manager),
+    admin: User = Depends(require_permission("courses.write")),
     db: Session = Depends(get_db),
 ) -> dict:
     if not payload.slug or not payload.title:

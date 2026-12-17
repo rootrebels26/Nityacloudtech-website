@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import Chatbot from "@/Components/Chatbot";
+
+const Chatbot = dynamic(() => import("@/Components/Chatbot"), { ssr: false });
 
 export default function ChatbotVisibility() {
   const pathname = usePathname();

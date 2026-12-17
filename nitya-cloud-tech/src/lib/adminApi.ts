@@ -2,29 +2,58 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+type CacheEntry = { data: unknown; ts: number };
+const ADMIN_CACHE = new Map<string, CacheEntry>();
+const INFLIGHT = new Map<string, Promise<unknown>>();
+const CACHE_TTL_MS = 30_000;
+
+async function fetchAdminJson(path: string): Promise<unknown> {
+  const existing = INFLIGHT.get(path);
+  if (existing) return existing;
+  const req = (async () => {
+    const response = await fetch(`/api/admin/proxy/${path}`, { cache: "no-store" });
+    if (response.status === 401) {
+      window.location.href = "/login";
+      throw new Error("UNAUTHENTICATED");
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(body?.error?.message || "Request failed.");
+    }
+    ADMIN_CACHE.set(path, { data: body, ts: Date.now() });
+    return body;
+  })();
+  INFLIGHT.set(path, req);
+  try {
+    return await req;
+  } finally {
+    INFLIGHT.delete(path);
+  }
+}
+
 /** Shared fetch helper for the admin screens (all calls go through the proxy). */
 export function useAdminApi<T>(path: string, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
+  const cached = ADMIN_CACHE.get(path);
+  const [data, setData] = useState<T | null>(() => (cached ? (cached.data as T) : null));
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (force = false) => {
+    const hit = ADMIN_CACHE.get(path);
+    if (!hit) setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`/api/admin/proxy/${path}`, { cache: "no-store" });
-      if (response.status === 401) {
-        window.location.href = "/login";
-        return;
+      if (!force && hit && Date.now() - hit.ts < CACHE_TTL_MS) {
+        setData(hit.data as T);
+        setLoading(false);
+        // Background refresh only if older than 5s
+        if (Date.now() - hit.ts < 5_000) return;
       }
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setError(body?.error?.message || "Request failed.");
-      } else {
-        setData(body as T);
-      }
-    } catch {
-      setError("Could not reach the API.");
+      const body = await fetchAdminJson(path);
+      setData(body as T);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not reach the API.";
+      if (msg !== "UNAUTHENTICATED") setError(msg);
     } finally {
       setLoading(false);
     }
@@ -32,10 +61,12 @@ export function useAdminApi<T>(path: string, deps: unknown[] = []) {
   }, [path, ...deps]);
 
   useEffect(() => {
-    void load();
+    void load(false);
   }, [load]);
 
-  return { data, error, loading, reload: load };
+  const reload = useCallback(() => load(true), [load]);
+
+  return { data, error, loading, reload };
 }
 
 export async function adminRequest(
@@ -65,6 +96,7 @@ export async function adminRequest(
         (data as { error?: { message?: string } })?.error?.message || "Request failed.",
     };
   }
+  ADMIN_CACHE.clear();
   return { ok: true, data };
 }
 

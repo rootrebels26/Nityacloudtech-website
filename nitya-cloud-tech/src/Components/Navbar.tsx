@@ -14,7 +14,7 @@ type SessionUser = {
 function dashboardRouteForRole(role: string): string {
   if (role === "SUPER_ADMIN" || role === "ADMIN") return "/admin/dashboard";
   if (role === "INSTRUCTOR") return "/instructor/dashboard";
-  return "/dashboard";
+  return "/student";
 }
 
 const programCourseLinks = [
@@ -76,7 +76,7 @@ export default function Navbar() {
     router.refresh();
   };
 
-  const dashboardHref = sessionUser ? dashboardRouteForRole(sessionUser.role) : "/dashboard";
+  const dashboardHref = sessionUser ? dashboardRouteForRole(sessionUser.role) : "/student";
   const userName = sessionUser ? sessionUser.email.split("@")[0] : "";
   const userInitial = userName ? userName[0].toUpperCase() : "U";
 

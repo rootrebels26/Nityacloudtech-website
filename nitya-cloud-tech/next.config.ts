@@ -71,6 +71,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  async rewrites() {
+    return [
+      { source: "/student", destination: "/dashboard" },
+      { source: "/student/dashboard", destination: "/dashboard" },
+      { source: "/student/:path*", destination: "/dashboard/:path*" },
+    ];
+  },
 };
 
 export default nextConfig;

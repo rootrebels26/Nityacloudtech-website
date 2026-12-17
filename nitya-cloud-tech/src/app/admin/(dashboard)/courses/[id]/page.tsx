@@ -22,6 +22,7 @@ import {
 import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea, useToast } from "@/Components/ui";
 import { TECH_LOGO_OPTIONS, TechLogo } from "@/Components/TechLogos";
 import { CourseVideoPlayer } from "@/Components/courses/CourseVideoPlayer";
+import { UdemyCoursePlayer, type UdemyLecture } from "@/Components/courses/UdemyCoursePlayer";
 import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
 
 type RoadmapPhase = {
@@ -114,7 +115,8 @@ const SELECT_CLS =
 
 export default function CourseRoomAdminPage() {
   const pathname = usePathname();
-  const basePath = pathname?.startsWith("/instructor") ? "/instructor" : "/admin";
+  const isInstructor = Boolean(pathname?.startsWith("/instructor"));
+  const basePath = isInstructor ? "/instructor" : "/admin";
   const { toast } = useToast();
   const params = useParams<{ id: string }>();
   const courseId = Number(params.id);
@@ -549,10 +551,12 @@ export default function CourseRoomAdminPage() {
             ) : null}
           </div>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-            Manage course pricing, full PDF syllabus, curriculum modules, Google Drive recordings, classes, and wall announcements.
+            {isInstructor
+              ? "Add Bunny Stream video lectures with descriptions, manage class topics, preview the Udemy-style player, and post announcements."
+              : "Manage course pricing, full PDF syllabus, curriculum modules, Google Drive recordings, classes, and wall announcements."}
           </p>
         </div>
-        {course ? (
+        {course && !isInstructor ? (
           <Button
             size="sm"
             variant={course.is_free_override ? "secondary" : "primary"}
@@ -571,6 +575,42 @@ export default function CourseRoomAdminPage() {
         ) : null}
       </header>
 
+      {/* Udemy-Style Video Player Preview (identical to Student Portal) */}
+      {(() => {
+        const lectures: UdemyLecture[] = [
+          ...(course?.materials ?? [])
+            .filter((m) => m.kind === "recording" && m.external_url)
+            .map((m) => ({
+              id: `mat-${m.id}`,
+              title: m.title,
+              url: m.external_url!,
+              description: m.description,
+              section: "Course Video",
+            })),
+          ...classes.flatMap((c) =>
+            (c.resources ?? [])
+              .filter((r) => r.type === "recording" && r.url)
+              .map((r) => ({
+                id: `res-${r.id}`,
+                title: r.title,
+                url: r.url!,
+                description: r.description || c.description,
+                section: c.title,
+              })),
+          ),
+        ];
+        return (
+          <UdemyCoursePlayer
+            courseTitle={course?.title || "Course Videos"}
+            lectures={lectures}
+            chatHref={isInstructor ? "/instructor/chat" : "/admin/chat"}
+            emptyMessage="Add a Bunny Stream video link & description below to preview it here in Udemy-style view."
+          />
+        );
+      })()}
+
+      {!isInstructor ? (
+      <>
       {/* Course Details & Non-Destructive Pricing Policy */}
       <Card>
         <CardHeader
@@ -844,6 +884,8 @@ export default function CourseRoomAdminPage() {
           </div>
         </form>
       </Card>
+      </>
+      ) : null}
 
       {/* Course Syllabus PDF & Structured Modules */}
       <Card>
@@ -1049,29 +1091,11 @@ export default function CourseRoomAdminPage() {
         </div>
       </Card>
 
-      {/* Google Drive Folder & Material Links */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+      {/* Bunny Stream Video Lectures & Notes Links */}
+      <Card>
           <CardHeader
-            title="Recordings Folder (Google Drive)"
-            description="Encrypted at rest and surfaced only to verified active students."
-          />
-          <form onSubmit={saveDrive} className="space-y-3">
-            <Input
-              value={drive}
-              onChange={(e) => setDrive(e.target.value)}
-              placeholder="https://drive.google.com/drive/folders/…"
-            />
-            <Button type="submit" size="sm">
-              <Link2 size={14} /> Save Drive Folder Link
-            </Button>
-          </form>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Share Bunny Stream Videos &amp; Course Links"
-            description="Add a Bunny Stream embed/play URL (https://iframe.mediadelivery.net/embed/...) or Google Drive link with description."
+            title="Share Bunny Stream Videos &amp; Notes Links"
+            description="Add a Bunny Stream embed/play URL (https://iframe.mediadelivery.net/embed/...) or optional notes link with description."
           />
           <form onSubmit={addDriveMaterial} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1090,13 +1114,13 @@ export default function CourseRoomAdminPage() {
                 }
               >
                 <option value="recording">Bunny Stream / Video Lecture</option>
-                <option value="link">Drive Folder / External Link</option>
-                <option value="pdf">PDF / Slides</option>
+                <option value="pdf">Notes / PDF / Slides Link</option>
+                <option value="link">External Resource Link</option>
                 <option value="assignment">Assignment</option>
               </select>
             </div>
             <Input
-              placeholder="https://iframe.mediadelivery.net/embed/... or https://drive.google.com/..."
+              placeholder="https://iframe.mediadelivery.net/embed/... or notes URL"
               value={materialLinkForm.external_url}
               onChange={(e) =>
                 setMaterialLinkForm({ ...materialLinkForm, external_url: e.target.value })
@@ -1196,8 +1220,7 @@ export default function CourseRoomAdminPage() {
               ))}
             </ul>
           ) : null}
-        </Card>
-      </div>
+      </Card>
 
       {/* Scheduled Classes & Encrypted Class Resources */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -1255,7 +1278,7 @@ export default function CourseRoomAdminPage() {
 
         <Card>
           <CardHeader
-            title="Class Lectures &amp; Resources (Bunny Stream, Drive, PDF)"
+            title="Class Lectures &amp; Resources (Bunny Stream, PDF, Notes)"
             description="Attach a Bunny Stream video link and lecture description per topic. Links are encrypted at rest."
           />
           <form onSubmit={addResource} className="space-y-3">
@@ -1301,7 +1324,7 @@ export default function CourseRoomAdminPage() {
               />
             </div>
             <Input
-              placeholder="https://iframe.mediadelivery.net/embed/... or https://drive.google.com/..."
+              placeholder="https://iframe.mediadelivery.net/embed/..."
               value={resourceForm.url}
               onChange={(e) => setResourceForm({ ...resourceForm, url: e.target.value })}
             />

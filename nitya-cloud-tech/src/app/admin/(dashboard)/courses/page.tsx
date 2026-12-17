@@ -35,6 +35,7 @@ type Course = {
   discounted_price_inr: number | null;
   charge_price: number;
   is_free_override?: boolean;
+  enrolled_students?: number;
   status: string;
   materials: { id: number; title: string; is_public: boolean }[];
 };
@@ -62,7 +63,8 @@ const BLANK = {
 
 export default function AdminCoursesPage() {
   const pathname = usePathname();
-  const basePath = pathname?.startsWith("/instructor") ? "/instructor" : "/admin";
+  const isInstructor = Boolean(pathname?.startsWith("/instructor"));
+  const basePath = isInstructor ? "/instructor" : "/admin";
   const { toast } = useToast();
   const { data, error, loading, reload } = useAdminApi<{ items: Course[] }>("courses");
   const categories = useAdminApi<{ items: CategoryRow[] }>("courses/categories");
@@ -215,13 +217,16 @@ export default function AdminCoursesPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
-          Courses &amp; materials
+          {isInstructor ? "My Assigned Courses" : "Courses & materials"}
         </h1>
         <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-          Manage courses, assign instructors, upload study materials, and open course rooms.
+          {isInstructor
+            ? "Manage Bunny Stream video lectures, descriptions, materials, and group chat for your assigned courses."
+            : "Manage courses, assign instructors, upload study materials, and open course rooms."}
         </p>
       </header>
 
+      {!isInstructor ? (
       <Card>
         <CardHeader title="Create a course" />
         <form onSubmit={create} className="space-y-3">
@@ -351,7 +356,9 @@ export default function AdminCoursesPage() {
           </div>
         </form>
       </Card>
+      ) : null}
 
+      {!isInstructor ? (
       <div id="categories">
       <Card>
         <CardHeader
@@ -400,6 +407,7 @@ export default function AdminCoursesPage() {
         </div>
       </Card>
       </div>
+      ) : null}
 
       <Card padded={false}>
         {loading ? (
@@ -416,8 +424,8 @@ export default function AdminCoursesPage() {
               <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left text-xs uppercase text-[var(--ui-text-subtle)]">
                 <tr>
                   <th className="px-4 py-3">Course</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">Instructor</th>
+                  <th className="px-4 py-3">{isInstructor ? "Students" : "Price"}</th>
+                  {!isInstructor ? <th className="px-4 py-3">Instructor</th> : null}
                   <th className="px-4 py-3">Materials</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
@@ -440,7 +448,11 @@ export default function AdminCoursesPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-[var(--ui-text)]">
-                      {course.is_free_override ? (
+                      {isInstructor ? (
+                        <Badge tone="neutral">
+                          {course.enrolled_students ?? 0} enrolled
+                        </Badge>
+                      ) : course.is_free_override ? (
                         <div>
                           <Badge tone="success">Free Override</Badge>
                           <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)] line-through">
@@ -451,6 +463,7 @@ export default function AdminCoursesPage() {
                         inr(course.charge_price)
                       )}
                     </td>
+                    {!isInstructor ? (
                     <td className="px-4 py-3">
                       {instructorList.length > 0 ? (
                         <select
@@ -471,6 +484,7 @@ export default function AdminCoursesPage() {
                         </span>
                       )}
                     </td>
+                    ) : null}
                     <td className="px-4 py-3 text-xs text-[var(--ui-text-muted)]">
                       {course.materials.length === 0 ? "—" : null}
                       {course.materials.map((m) => (
@@ -498,49 +512,55 @@ export default function AdminCoursesPage() {
                     <td className="px-4 py-3 text-right text-xs whitespace-nowrap">
                       <Link
                         href={`${basePath}/courses/${course.id}`}
-                        className="mr-3 font-medium text-[var(--ui-brand)] hover:underline"
+                        className={
+                          isInstructor
+                            ? "inline-flex items-center rounded-[var(--ui-radius-sm)] bg-[var(--ui-brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+                            : "mr-3 font-medium text-[var(--ui-brand)] hover:underline"
+                        }
                       >
-                        Manage Room &amp; Syllabus
+                        {isInstructor ? "View Lectures" : "Manage Room & Syllabus"}
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => void toggleFreeOverride(course)}
-                        className="mr-3 text-amber-500 hover:underline"
-                      >
-                        {course.is_free_override ? "Restore Price" : "Make Free"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setUploadFor(course.id)}
-                        className="mr-3 text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                      >
-                        Upload
-                      </button>
-                      {course.status === "published" ? (
-                        <button
-                          type="button"
-                          onClick={() => void setStatus(course, "archived")}
-                          className="text-[var(--ui-danger)] hover:underline"
-                        >
-                          Archive
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => void setStatus(course, "published")}
-                          className="text-[var(--ui-success)] hover:underline"
-                        >
-                          Publish
-                        </button>
-                      )}
-                      {basePath === "/admin" ? (
-                        <button
-                          type="button"
-                          onClick={() => void deleteCourse(course)}
-                          className="ml-3 text-[var(--ui-danger)] hover:underline"
-                        >
-                          Delete
-                        </button>
+                      {!isInstructor ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void toggleFreeOverride(course)}
+                            className="mr-3 text-amber-500 hover:underline"
+                          >
+                            {course.is_free_override ? "Restore Price" : "Make Free"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setUploadFor(course.id)}
+                            className="mr-3 text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                          >
+                            Upload
+                          </button>
+                          {course.status === "published" ? (
+                            <button
+                              type="button"
+                              onClick={() => void setStatus(course, "archived")}
+                              className="text-[var(--ui-danger)] hover:underline"
+                            >
+                              Archive
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void setStatus(course, "published")}
+                              className="text-[var(--ui-success)] hover:underline"
+                            >
+                              Publish
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => void deleteCourse(course)}
+                            className="ml-3 text-[var(--ui-danger)] hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </>
                       ) : null}
                     </td>
                   </tr>

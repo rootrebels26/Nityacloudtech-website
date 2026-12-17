@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { TechLogo } from "@/Components/TechLogos";
 import {
   Badge,
   Card,
@@ -21,23 +22,35 @@ import {
   buttonClasses,
 } from "@/Components/ui";
 
+type InstructorCourseStudent = {
+  id: number;
+  full_name: string | null;
+  email: string;
+};
+
+type InstructorCourseOverview = {
+  id: number;
+  slug: string;
+  title: string;
+  logo_key?: string | null;
+  status: string;
+  enrolled_students: number;
+  students: InstructorCourseStudent[];
+};
+
 type InstructorOverview = {
   courses_count: number;
   batches_count: number;
   students_count: number;
   pending_submissions: number;
-  batches: {
-    id: number;
-    name: string;
-    course_title: string;
-    enrolled_students: number;
-  }[];
+  courses?: InstructorCourseOverview[];
 };
 
 export default function InstructorOverviewPage() {
   const [data, setData] = useState<InstructorOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,6 +59,10 @@ export default function InstructorOverviewPage() {
       const res = await fetch("/api/user/proxy/lms/instructor/overview", {
         cache: "no-store",
       });
+      if (res.status === 401) {
+        window.location.href = "/login?next=/instructor/dashboard";
+        return;
+      }
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
         throw new Error(json?.error?.message || `Request failed (${res.status})`);
@@ -128,21 +145,88 @@ export default function InstructorOverviewPage() {
                 </div>
               }
             />
-            {data.batches.length === 0 ? (
+            {!data.courses || data.courses.length === 0 ? (
               <EmptyState
                 title="No courses assigned yet"
                 description="Ask an administrator to assign you to a course."
               />
             ) : (
               <div className="divide-y divide-[var(--ui-border)] text-sm">
-                {data.batches.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between py-2.5">
-                    <div>
-                      <p className="font-medium text-[var(--ui-text)]">{b.course_title || b.name}</p>
+                {data.courses.map((c) => {
+                  const isExpanded = expandedCourseId === c.id;
+                  return (
+                    <div key={c.id} className="py-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1.5">
+                            <TechLogo nameOrSlug={c.logo_key || c.slug} className="h-full w-full" />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-[var(--ui-text)]">{c.title}</p>
+                            <p className="text-xs text-[var(--ui-text-muted)]">
+                              {c.enrolled_students} enrolled{" "}
+                              {c.enrolled_students === 1 ? "student" : "students"} ·{" "}
+                              <span className="capitalize">{c.status}</span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedCourseId(isExpanded ? null : c.id)
+                            }
+                            className={buttonClasses({ variant: "secondary", size: "sm" })}
+                          >
+                            <Users size={13} />{" "}
+                            {isExpanded ? "Hide students" : `View students (${c.enrolled_students})`}
+                          </button>
+                          <Link
+                            href={`/instructor/courses/${c.id}`}
+                            className={buttonClasses({ size: "sm" })}
+                          >
+                            Videos &amp; Room
+                          </Link>
+                          <Link
+                            href="/instructor/chat"
+                            className={buttonClasses({ variant: "secondary", size: "sm" })}
+                          >
+                            <MessageSquare size={13} /> Chat
+                          </Link>
+                        </div>
+                      </div>
+
+                      {isExpanded ? (
+                        <div className="mt-3 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+                          {c.students.length === 0 ? (
+                            <p className="text-xs text-[var(--ui-text-muted)]">
+                              No students enrolled in this course yet.
+                            </p>
+                          ) : (
+                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                              {c.students.map((st) => (
+                                <div
+                                  key={st.id}
+                                  className="flex items-center justify-between rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 py-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate font-semibold text-[var(--ui-text)]">
+                                      {st.full_name || "Student"}
+                                    </p>
+                                    <p className="truncate text-[11px] text-[var(--ui-text-muted)]">
+                                      {st.email}
+                                    </p>
+                                  </div>
+                                  <Badge tone="success">Active</Badge>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
-                    <Badge tone="neutral">{b.enrolled_students} students</Badge>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Card>

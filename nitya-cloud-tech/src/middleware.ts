@@ -15,7 +15,11 @@ export function middleware(request: NextRequest) {
   const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin = pathname === "/admin/login";
   const isInstructorArea = pathname === "/instructor" || pathname.startsWith("/instructor/");
-  const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isDashboard =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/student" ||
+    pathname.startsWith("/student/");
   const isUserLogin = pathname === "/login";
 
   if ((isAdminArea && !isAdminLogin) || isInstructorArea) {
@@ -50,6 +54,8 @@ export const config = {
     "/instructor/:path*",
     "/dashboard",
     "/dashboard/:path*",
+    "/student",
+    "/student/:path*",
   ],
 };
 
