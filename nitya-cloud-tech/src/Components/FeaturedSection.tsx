@@ -146,7 +146,7 @@ export default function FeaturedPrograms() {
                 {/* Full-Width Pill Outline CTA */}
                 <Link
                   href={track.href}
-                  className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#4361EE] bg-white px-5 py-2.5 text-sm font-semibold text-[#4361EE] transition hover:bg-[#4361EE] hover:text-white"
+                  className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#4361EE] bg-white px-5 py-2.5 text-sm font-semibold text-[#4361EE] transition hover:bg-[#4361EE] hover:text-black"
                 >
                   Explore Course
                   <ArrowUpRight className="card-arrow h-4 w-4" />

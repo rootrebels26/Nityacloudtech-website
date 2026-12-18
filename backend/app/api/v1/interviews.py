@@ -1325,11 +1325,12 @@ async def analyse_resume_for_interview(
         }
     ]
 
+    raw_text = str(unified.get("raw_text") or "")
     doc = ResumeDocument(
         user_id=user.id,
         title=filename[:160],
         template_id="modern",
-        data_json={**data, "raw_text": extraction.text[:20_000]},
+        data_json={**data, "raw_text": raw_text[:20_000]},
     )
     db.add(doc)
     db.commit()
@@ -1351,7 +1352,7 @@ async def analyse_resume_for_interview(
             "experience": data.get("experience") or [],
             "certifications": data.get("certifications") or [],
             "achievements": data.get("achievements") or [],
-            "raw_text": extraction.text[:12_000],
+            "raw_text": raw_text[:12_000],
         },
     }
 

@@ -13,12 +13,15 @@ import {
   CheckCircle2,
   Clock,
   FileText,
+  GripHorizontal,
   Layers,
   Lightbulb,
   Lock,
+  Maximize2,
   MessageSquare,
   Mic,
   MicOff,
+  Minimize2,
   Pause,
   Play,
   Printer,
@@ -282,6 +285,134 @@ export default function InterviewCoachStudio({
   // Camera presence & display freeze proctor state
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [freezeGuardEnabled, setFreezeGuardEnabled] = useState(true);
+  const [cameraPipMinimized, setCameraPipMinimized] = useState(false);
+  const [cameraWidth, setCameraWidth] = useState(240);
+  const [cameraPos, setCameraPos] = useState({ x: 24, y: 140 });
+  const [isDraggingCamera, setIsDraggingCamera] = useState(false);
+  const dragOffsetRef = useRef({ x: 0, y: 0 });
+  const isDraggingRef = useRef(false);
+  const resizeDirRef = useRef<
+    "left" | "right" | "bottom" | "bottom-right" | "bottom-left" | "top-right" | "top-left" | null
+  >(null);
+  const resizeStartRef = useRef({ x: 0, y: 0, width: 240, posX: 24 });
+
+  useEffect(() => {
+    const defaultX = Math.max(12, window.innerWidth - 264);
+    const defaultY = Math.max(72, window.innerHeight - 280);
+    setCameraPos({ x: defaultX, y: defaultY });
+  }, []);
+
+  useEffect(() => {
+    const pipH = cameraWidth;
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (resizeDirRef.current) {
+        e.preventDefault();
+        const dir = resizeDirRef.current;
+        const dx = e.clientX - resizeStartRef.current.x;
+        const dy = e.clientY - resizeStartRef.current.y;
+        const minW = 180;
+        const maxW = Math.min(520, window.innerWidth - 24, window.innerHeight - 80);
+
+        if (dir === "left" || dir === "bottom-left" || dir === "top-left") {
+          const rawW = resizeStartRef.current.width - dx;
+          const nextW = Math.min(maxW, Math.max(minW, rawW));
+          const deltaApplied = resizeStartRef.current.width - nextW;
+          setCameraWidth(nextW);
+          setCameraPos((p) => ({
+            ...p,
+            x: Math.max(10, resizeStartRef.current.posX + deltaApplied),
+          }));
+        } else if (dir === "bottom") {
+          const nextW = Math.min(maxW, Math.max(minW, resizeStartRef.current.width + dy));
+          setCameraWidth(nextW);
+        } else {
+          const delta = dir === "bottom-right" ? (Math.abs(dx) >= Math.abs(dy) ? dx : dy) : dx;
+          const nextW = Math.min(maxW, Math.max(minW, resizeStartRef.current.width + delta));
+          setCameraWidth(nextW);
+        }
+        return;
+      }
+
+      if (!isDraggingRef.current) return;
+      e.preventDefault();
+      const maxX = Math.max(10, window.innerWidth - cameraWidth - 10);
+      const maxY = Math.max(60, window.innerHeight - pipH - 10);
+      setCameraPos({
+        x: Math.min(Math.max(10, e.clientX - dragOffsetRef.current.x), maxX),
+        y: Math.min(Math.max(60, e.clientY - dragOffsetRef.current.y), maxY),
+      });
+    };
+
+    const onMouseUp = () => {
+      if (resizeDirRef.current) {
+        resizeDirRef.current = null;
+      }
+      if (isDraggingRef.current) {
+        isDraggingRef.current = false;
+        setIsDraggingCamera(false);
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isDraggingRef.current || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const maxX = Math.max(10, window.innerWidth - cameraWidth - 10);
+      const maxY = Math.max(60, window.innerHeight - pipH - 10);
+      setCameraPos({
+        x: Math.min(Math.max(10, t.clientX - dragOffsetRef.current.x), maxX),
+        y: Math.min(Math.max(60, t.clientY - dragOffsetRef.current.y), maxY),
+      });
+    };
+
+    const onTouchEnd = () => {
+      resizeDirRef.current = null;
+      isDraggingRef.current = false;
+      setIsDraggingCamera(false);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [cameraWidth]);
+
+  const startCameraResize = (
+    dir: "left" | "right" | "bottom" | "bottom-right" | "bottom-left" | "top-right" | "top-left",
+    e: React.MouseEvent,
+  ) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    resizeDirRef.current = dir;
+    resizeStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      width: cameraWidth,
+      posX: cameraPos.x,
+    };
+  };
+
+  const startCameraDragMouse = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    isDraggingRef.current = true;
+    setIsDraggingCamera(true);
+    dragOffsetRef.current = { x: e.clientX - cameraPos.x, y: e.clientY - cameraPos.y };
+  };
+
+  const startCameraDragTouch = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    isDraggingRef.current = true;
+    setIsDraggingCamera(true);
+    const t = e.touches[0];
+    dragOffsetRef.current = { x: t.clientX - cameraPos.x, y: t.clientY - cameraPos.y };
+  };
   const [proctorState, setProctorState] = useState<CameraProctorState>({
     presenceStatus: "off",
     faceCount: 0,
@@ -928,24 +1059,6 @@ export default function InterviewCoachStudio({
 
   return (
     <div className="relative space-y-6">
-      <style jsx global>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #interview-report-sheet,
-          #interview-report-sheet * {
-            visibility: visible;
-          }
-          #interview-report-sheet {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-          }
-        }
-      `}</style>
-
       {/* Display Freeze Overlay whenever camera is active & user is absent */}
       {proctorState.isFrozen ? (
         <div
@@ -1713,16 +1826,118 @@ export default function InterviewCoachStudio({
                   </div>
                 ) : null}
               </Card>
-
-              {/* Candidate Camera Proctor Monitor (shared Admin & Student) */}
-              <CameraProctorMonitor
-                cameraEnabled={cameraEnabled}
-                onToggleCamera={setCameraEnabled}
-                freezeGuardEnabled={freezeGuardEnabled}
-                onToggleFreezeGuard={setFreezeGuardEnabled}
-                onStateChange={handleProctorStateChange}
-              />
             </div>
+
+            {/* Draggable & Edge/Corner Resizable Floating Camera PIP Panel */}
+            {cameraEnabled ? (
+              <>
+                {cameraPipMinimized ? (
+                  <button
+                    type="button"
+                    onClick={() => setCameraPipMinimized(false)}
+                    style={{ left: `${cameraPos.x}px`, top: `${cameraPos.y}px` }}
+                    className="fixed z-40 flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#5A4BDA]/50 bg-[#1B1B1E]/90 px-3.5 text-xs font-semibold text-[#FFFFFF] shadow-xl backdrop-blur-md transition hover:scale-105"
+                    title="Expand Camera Panel"
+                  >
+                    <Camera size={14} className="text-cyan-400" />
+                    <span>Camera ({proctorState.faceCount} face)</span>
+                    <Maximize2 size={12} className="text-[#94A3B8]" />
+                  </button>
+                ) : null}
+                <div
+                  style={
+                    cameraPipMinimized
+                      ? undefined
+                      : {
+                          left: `${cameraPos.x}px`,
+                          top: `${cameraPos.y}px`,
+                          width: `${cameraWidth}px`,
+                          height: `${cameraWidth}px`,
+                        }
+                  }
+                  className={
+                    cameraPipMinimized
+                      ? "pointer-events-none fixed -left-[9999px] h-1 w-1 opacity-0"
+                      : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border-2 border-[var(--ui-border-strong)] bg-[#020617] shadow-2xl ${
+                          isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
+                        }`
+                  }
+                >
+                  {/* Edge & Corner Resize Handles (native resize arrows on hover) */}
+                  <div
+                    onMouseDown={(e) => startCameraResize("left", e)}
+                    className="absolute bottom-3 left-0 top-3 z-20 w-2 cursor-ew-resize"
+                    title="Drag left edge to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("right", e)}
+                    className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize"
+                    title="Drag right edge to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("bottom", e)}
+                    className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize"
+                    title="Drag bottom edge to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("top-left", e)}
+                    className="absolute left-0 top-0 z-30 h-3 w-3 cursor-nwse-resize"
+                    title="Drag corner to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("top-right", e)}
+                    className="absolute right-0 top-0 z-30 h-3 w-3 cursor-nesw-resize"
+                    title="Drag corner to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("bottom-left", e)}
+                    className="absolute bottom-0 left-0 z-30 h-4 w-4 cursor-nesw-resize"
+                    title="Drag corner to resize"
+                  />
+                  <div
+                    onMouseDown={(e) => startCameraResize("bottom-right", e)}
+                    className="absolute bottom-0 right-0 z-30 flex h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 text-[var(--ui-text-subtle)]"
+                    title="Drag corner to resize"
+                  >
+                    <span className="h-2 w-2 border-b-2 border-r-2 border-current opacity-70" />
+                  </div>
+
+                  <div
+                    onMouseDown={startCameraDragMouse}
+                    onTouchStart={startCameraDragTouch}
+                    className={`flex select-none items-center justify-between border-b border-[var(--ui-border)] bg-[#1B1B1E] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] ${
+                      isDraggingCamera ? "cursor-grabbing" : "cursor-grab"
+                    }`}
+                    title="Drag anywhere to move camera panel · Drag edges/corners to resize"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <GripHorizontal size={13} className="text-cyan-400" />
+                      Camera ({cameraWidth}px)
+                    </span>
+                    <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => setCameraPipMinimized(true)}
+                        className="rounded p-1 text-[#CBD5E1] hover:bg-[#FFFFFF]/15 hover:text-[#FFFFFF]"
+                        title="Minimize Camera Panel"
+                      >
+                        <Minimize2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="min-h-0 flex-1">
+                    <CameraProctorMonitor
+                      pipSquare
+                      cameraEnabled={cameraEnabled}
+                      onToggleCamera={setCameraEnabled}
+                      freezeGuardEnabled={freezeGuardEnabled}
+                      onToggleFreezeGuard={setFreezeGuardEnabled}
+                      onStateChange={handleProctorStateChange}
+                    />
+                  </div>
+                </div>
+              </>
+            ) : null}
 
             {/* RIGHT 7 COLS: Conversational Chat Room / Final Report */}
             <div className="space-y-4 lg:col-span-7">

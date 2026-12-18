@@ -1488,3 +1488,19 @@ button:focus-visible .btn-arrow {
   .auth-orb { animation: none !important; }
 }
 
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #interview-report-sheet,
+  #interview-report-sheet * {
+    visibility: visible;
+  }
+  #interview-report-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}
+

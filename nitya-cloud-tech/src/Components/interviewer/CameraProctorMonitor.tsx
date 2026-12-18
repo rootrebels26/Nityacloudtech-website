@@ -61,6 +61,7 @@ type MonitorProps = {
   onToggleFreezeGuard: (next: boolean) => void;
   onStateChange?: (state: CameraProctorState) => void;
   compact?: boolean;
+  pipSquare?: boolean;
 };
 
 const ABSENCE_THRESHOLD_FRAMES = 3; // ~2.25s before freezing screen
@@ -118,6 +119,7 @@ export function CameraProctorMonitor({
   onToggleFreezeGuard,
   onStateChange,
   compact = false,
+  pipSquare = false,
 }: MonitorProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
@@ -605,6 +607,83 @@ export function CameraProctorMonitor({
       stopTracks();
     };
   }, [cameraEnabled, stopTracks]);
+
+  if (pipSquare) {
+    return (
+      <div className="relative h-full w-full overflow-hidden bg-[#020617] text-[#FFFFFF]">
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className={`h-full w-full -scale-x-100 object-cover ${
+            cameraEnabled && presenceStatus !== "error" ? "block" : "hidden"
+          }`}
+        />
+        <canvas
+          ref={overlayRef}
+          className={`pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover ${
+            cameraEnabled && presenceStatus === "present" ? "block" : "hidden"
+          }`}
+        />
+
+        {presenceStatus === "error" ? (
+          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 text-center">
+            <ShieldAlert size={20} className="text-amber-400" />
+            <p className="text-[11px] text-[#E2E8F0]">{errorMessage}</p>
+          </div>
+        ) : null}
+
+        {cameraEnabled && presenceStatus === "present" ? (
+          <div className="pointer-events-none absolute left-2 top-2 right-2 flex items-center justify-between gap-1">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
+                multiPersonDetected
+                  ? "bg-red-600/85 text-[#FFFFFF]"
+                  : "bg-[#020617]/75 text-emerald-300"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  multiPersonDetected ? "animate-ping bg-red-300" : "animate-pulse bg-emerald-400"
+                }`}
+              />
+              {multiPersonDetected ? `${faceCount} People!` : `Pos ${positionScore}%`}
+            </span>
+          </div>
+        ) : null}
+
+        {cameraEnabled && isFrozen ? (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-red-950/75 px-3 text-center backdrop-blur-[2px]">
+            <Lock size={18} className="mb-1 text-red-300" />
+            <p className="text-xs font-semibold text-[#FFFFFF]">No candidate detected</p>
+          </div>
+        ) : null}
+
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[#020617]/80 px-2 py-1.5 text-[10px] backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => onToggleFreezeGuard(!freezeGuardEnabled)}
+            className={`rounded px-1.5 py-0.5 font-semibold transition ${
+              freezeGuardEnabled
+                ? "bg-emerald-500/20 text-emerald-300"
+                : "bg-[#FFFFFF]/10 text-[#94A3B8]"
+            }`}
+          >
+            {freezeGuardEnabled ? "Freeze: ON" : "Freeze: OFF"}
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleCamera(false)}
+            className="inline-flex items-center gap-1 rounded bg-[#FFFFFF]/10 px-1.5 py-0.5 font-semibold text-[#E2E8F0] hover:bg-red-600/80 hover:text-[#FFFFFF]"
+            title="Turn Camera Off"
+          >
+            <CameraOff size={10} /> Off
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-[var(--ui-radius)] border border-[var(--ui-border)] bg-[var(--ui-surface)] p-3.5 shadow-sm">

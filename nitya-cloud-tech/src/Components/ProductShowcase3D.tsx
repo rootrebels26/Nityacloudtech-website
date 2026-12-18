@@ -1,25 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState } from "react";
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "framer-motion";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock,
   FileCheck2,
   FileText,
   Layers,
   Mic,
+  Play,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
-import { CanvasSectionHeader } from "@/Components/y2k/Y2KPrimitives";
 
 type ResumeTab = "ats" | "rewrite" | "export";
 type InterviewRole = "fabric" | "analytics" | "cloud";
@@ -28,43 +26,28 @@ const RESUME_TABS: Record<
   ResumeTab,
   {
     label: string;
-    scoreLabel: string;
-    scoreValue: string;
-    headline: string;
-    before: string;
-    after: string;
-    chips: string[];
+    score: number;
+    metricLabel: string;
+    checks: string[];
   }
 > = {
   ats: {
-    label: "ATS Match",
-    scoreLabel: "Role Fit Check",
-    scoreValue: "Sample Preview",
-    headline: "Deterministic section audit + JD keyword gap scan",
-    before: "Worked on SQL queries and reporting dashboards.",
-    after:
-      "Automated medallion ETL pipelines in Microsoft Fabric & PySpark, cutting refresh latency across 14 KPI models.",
-    chips: ["Microsoft Fabric", "PySpark", "Lakehouse", "SQL"],
+    label: "ATS + DOCX Support",
+    score: 92,
+    metricLabel: "ATS Match",
+    checks: ["Keywords Matched", "Sections Complete", "Formatting Clean"],
   },
   rewrite: {
-    label: "Bullet Rewriter",
-    scoreLabel: "Impact Pass",
-    scoreValue: "1-Click Apply",
-    headline: "Rewrite weak bullets into outcome-led engineering statements",
-    before: "Helped team move data from CSV files to cloud database.",
-    after:
-      "Architected incremental Dataflow ingestion with schema validation & automated anomaly alerts.",
-    chips: ["Incremental Load", "Schema Checks", "Dataflow Gen2"],
+    label: "Role Fit Check",
+    score: 95,
+    metricLabel: "Role Fit",
+    checks: ["Impact Bullets", "Quantified Metrics", "Stack Alignment"],
   },
   export: {
-    label: "PDF & DOCX",
-    scoreLabel: "Preview Sync",
-    scoreValue: "100% Match",
-    headline: "Export ATS-clean PDF and editable DOCX matching live preview",
-    before: "Generic multi-column template with broken parser tables.",
-    after:
-      "Single/balanced executive typography verified for clean local text extraction and recruiter review.",
-    chips: ["PDF Export", "DOCX Export", "Zero PII Logs"],
+    label: "Bullet Rewriter",
+    score: 100,
+    metricLabel: "Export Sync",
+    checks: ["PDF Verified", "DOCX Editable", "Zero PII Logs"],
   },
 };
 
@@ -72,434 +55,458 @@ const INTERVIEW_ROLES: Record<
   InterviewRole,
   {
     label: string;
-    badge: string;
-    question: string;
-    focus: string[];
-    rubricNote: string;
+    score: string;
+    comm: number;
+    tech: number;
+    conf: number;
   }
 > = {
   fabric: {
-    label: "Data Engineer",
-    badge: "FABRIC • PYSPARK",
-    question:
-      "How would you design incremental Bronze-to-Gold ingestion in Microsoft Fabric with late-arriving records?",
-    focus: ["Watermark Logic", "Delta MERGE", "Partition Strategy"],
-    rubricNote:
-      "Evaluates partitioning trade-offs, idempotency, and schema evolution without regenerating full transcripts.",
+    label: "Active Time Only",
+    score: "8.4",
+    comm: 88,
+    tech: 84,
+    conf: 82,
   },
   analytics: {
-    label: "Power BI",
-    badge: "DAX • SEMANTIC MODEL",
-    question:
-      "When would you choose Direct Lake over Import mode for a multi-billion row sales semantic model?",
-    focus: ["Direct Lake", "Star Schema", "DAX Filter Context"],
-    rubricNote:
-      "Checks star-schema discipline, framing tradeoffs cleanly, and practical memory governance.",
+    label: "No Idle Billing",
+    score: "8.7",
+    comm: 90,
+    tech: 86,
+    conf: 85,
   },
   cloud: {
-    label: "Cloud & AI",
-    badge: "PYTHON • ARCHITECTURE",
-    question:
-      "How do you control LLM latency, retries, and token spend in a production FastAPI microservice?",
-    focus: ["Prompt Caching", "Bounded Retries", "Structured JSON"],
-    rubricNote:
-      "Scores fault isolation, timeout guards, and server-authoritative metering design.",
+    label: "Structured Report",
+    score: "8.9",
+    comm: 91,
+    tech: 89,
+    conf: 87,
   },
 };
 
-function Interactive3DStage({
-  children,
-  accentColor,
-}: {
-  children: React.ReactNode;
-  accentColor: string;
-}) {
-  const prefersReducedMotion = useReducedMotion();
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const rotateX = useSpring(rawX, { stiffness: 210, damping: 24, mass: 0.6 });
-  const rotateY = useSpring(rawY, { stiffness: 210, damping: 24, mass: 0.6 });
-
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width - 0.5;
-    const py = (event.clientY - rect.top) / rect.height - 0.5;
-    rawX.set(-py * 8);
-    rawY.set(px * 10);
-  };
-
-  const handleMouseLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-  };
-
-  return (
-    <div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 sm:p-5"
-      style={{ perspective: "1300px" }}
-    >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-20 blur-3xl"
-        style={{ backgroundColor: accentColor }}
-      />
-
-      <motion.div
-        style={
-          prefersReducedMotion
-            ? undefined
-            : {
-                rotateX,
-                rotateY,
-                transformStyle: "preserve-3d",
-              }
-        }
-        className="relative will-change-transform"
-      >
-        {children}
-      </motion.div>
-    </div>
-  );
-}
-
 export default function ProductShowcase3D() {
-  const [resumeTab, setResumeTab] = useState<ResumeTab>("ats");
-  const [interviewRole, setInterviewRole] = useState<InterviewRole>("fabric");
+  const router = useRouter();
+  const [activeResumeTab, setActiveResumeTab] = useState<ResumeTab>("ats");
+  const [activeInterviewRole, setActiveInterviewRole] =
+    useState<InterviewRole>("fabric");
+  const [sessionUser, setSessionUser] = useState<{ email: string; role: string } | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
 
-  const activeResume = RESUME_TABS[resumeTab];
-  const activeInterview = INTERVIEW_ROLES[interviewRole];
+  useEffect(() => {
+    let active = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { success?: boolean; user?: { email: string; role: string } } | null) => {
+        if (!active) return;
+        setSessionUser(json?.success && json.user ? json.user : null);
+        setSessionLoaded(true);
+      })
+      .catch(() => {
+        if (active) {
+          setSessionUser(null);
+          setSessionLoaded(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const interviewTargetForRole = (role?: string) =>
+    role === "ADMIN" || role === "SUPER_ADMIN"
+      ? "/admin/ai-interview-coach"
+      : "/dashboard/interview";
+
+  const seeHowItWorksHref = sessionUser
+    ? interviewTargetForRole(sessionUser.role)
+    : "/login?next=/dashboard/interview";
+
+  const handleSeeHowItWorksClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (sessionLoaded) return;
+    e.preventDefault();
+    try {
+      const res = await fetch("/api/session", { cache: "no-store" });
+      const json = res.ok
+        ? ((await res.json()) as { success?: boolean; user?: { email: string; role: string } })
+        : null;
+      if (json?.success && json.user) {
+        router.push(interviewTargetForRole(json.user.role));
+        return;
+      }
+    } catch {
+      // fall through to login
+    }
+    router.push("/login?next=/dashboard/interview");
+  };
+
+  const resumePreview = RESUME_TABS[activeResumeTab];
+  const interviewPreview = INTERVIEW_ROLES[activeInterviewRole];
 
   return (
     <section
-      id="career-engine-3d"
-      className="border-t border-[#E5E7EB] bg-white px-4 py-14 sm:px-6 lg:py-20"
+      id="ai-career-suite"
+      className="relative overflow-hidden bg-gradient-to-b from-[#F8FAFF] via-[#FFFFFF] to-[#F5F7FF] px-4 py-16 sm:px-6 lg:px-8 lg:py-22"
     >
-      <div className="mx-auto max-w-[1200px]">
-        {/* Section Intro */}
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <CanvasSectionHeader
-            eyebrow="Flagship AI Career Suite"
-            title="Two AI Engines Built To Get You Shortlisted"
-            subtitle="From ATS-optimized resumes to adaptive mock technical interviews — inside one secure workspace."
-            description="Interact with both live product previews below. Built with server-authoritative quota protection, deterministic parsing, and zero wasted token calls."
-          />
+      {/* Subtle ambient background accents matching the site palette */}
+      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#E0E7FF]/55 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#EDE9FE]/55 blur-3xl" />
 
-          <div className="grid w-full grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:shrink-0 sm:flex-wrap sm:gap-3">
-            <Link
-              href="/pricing"
-              className="y2k-btn-secondary w-full justify-center px-5 py-2.5 text-sm sm:w-auto"
-            >
-              Compare Access Plans
-            </Link>
+      <div className="relative mx-auto max-w-[1200px]">
+        {/* Section Header */}
+        <div className="mx-auto max-w-3xl text-center">
+          <div className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#475569]">
+            <span className="h-px w-8 bg-[#CBD5E1]" />
+            <span>Flagship AI Career Suite</span>
+            <span className="h-px w-8 bg-[#CBD5E1]" />
+          </div>
+
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#111827] sm:text-4xl lg:text-[42px] lg:leading-[1.15]">
+            Two AI Engines Built to Get You{" "}
+            <span className="relative inline-block text-[#4361EE]">
+              Shortlisted
+              <Sparkles className="absolute -right-5 -top-2 h-4 w-4 text-[#4361EE]" />
+            </span>
+          </h2>
+
+          <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-[#4B5563] sm:text-base">
+            From ATS-optimized resumes to adaptive mock technical interviews — inside one
+            secure workspace.
+          </p>
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/signup"
-              className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:w-auto"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#4361EE] px-6 text-sm font-semibold text-[#FFFFFF] shadow-[0_8px_20px_rgba(67,97,238,0.28)] transition hover:-translate-y-0.5 hover:bg-[#3451D1]"
             >
               Create Free Account
               <ArrowRight className="h-4 w-4" />
             </Link>
+            <Link
+              href={seeHowItWorksHref}
+              onClick={handleSeeHowItWorksClick}
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] px-5 text-sm font-semibold text-[#111827] shadow-sm transition hover:border-[#4361EE] hover:text-[#4361EE]"
+            >
+              <Play className="h-3.5 w-3.5 fill-current text-[#4361EE]" />
+              See How It Works
+            </Link>
           </div>
         </div>
 
-        {/* Two Side-by-Side Interactive Product Previews */}
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          {/* PRODUCT 01: AI RESUME BUILDER */}
-          <article className="y2k-card flex flex-col justify-between overflow-hidden p-5 sm:p-6">
-            <div>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
-                      Product 01 • Resume Studio
-                    </span>
-                    <h3 className="text-xl font-bold text-[#202658]">
-                      AI Resume Builder
-                    </h3>
-                  </div>
+        {/* 2-Column Flagship Product Cards */}
+        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+          {/* PRODUCT 01: AI Resume Builder */}
+          <motion.article
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.35 }}
+            className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[0_10px_30px_rgba(15,23,42,0.05)]"
+          >
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#EEF2FF] blur-2xl" />
+
+            <div className="relative grid gap-6 sm:grid-cols-[1fr_1.05fr] sm:items-center">
+              {/* Left Copy */}
+              <div>
+                <div className="inline-flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4361EE]">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4361EE]">
+                    Product 01
+                  </span>
                 </div>
-                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
-                  ATS + DOCX
-                </span>
+
+                <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-[#111827]">
+                  AI Resume <span className="text-[#4361EE]">Builder</span>
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
+                  Create professional, ATS-friendly resumes in minutes with structured AI
+                  editing and live layout preview.
+                </p>
+
+                <ul className="mt-4 space-y-2 text-xs font-medium text-[#374151]">
+                  {[
+                    "ATS Score & Keyword Matching",
+                    "AI-Powered Content Suggestions",
+                    "Multiple Professional Templates",
+                    "Export to PDF & DOCX",
+                  ].map((item) => (
+                    <li key={item} className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4361EE]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <Interactive3DStage accentColor="#4361EE">
-                <div
-                  className="mb-3 flex flex-wrap items-center justify-between gap-2"
-                  style={{ transform: "translateZ(30px)" }}
-                >
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB]">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {activeResume.scoreLabel}: {activeResume.scoreValue}
+              {/* Right Laptop / Studio Preview */}
+              <div className="rounded-xl border border-[#CBD5E1] bg-[#0F172A] p-2.5 shadow-lg">
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <div className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-rose-400" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   </div>
-
-                  <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E7EB] bg-white p-0.5">
-                    {(["ats", "rewrite", "export"] as ResumeTab[]).map((key) => {
-                      const active = resumeTab === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setResumeTab(key)}
-                          className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                            active
-                              ? "bg-[#202658] text-white"
-                              : "text-[#4B5563] hover:text-[#202658]"
-                          }`}
-                        >
-                          {RESUME_TABS[key].label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div
-                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm"
-                  style={{ transform: "translateZ(18px)" }}
-                >
-                  <p className="text-sm font-bold text-[#202658]">
-                    {activeResume.headline}
-                  </p>
-
-                  <div className="mt-3 grid gap-2.5">
-                    <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-700">
-                        Before
-                      </span>
-                      <p className="mt-0.5 text-xs text-rose-900/80 line-through">
-                        {activeResume.before}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                        AI Upgraded
-                      </span>
-                      <p className="mt-0.5 text-xs font-medium leading-relaxed text-[#111827]">
-                        {activeResume.after}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {activeResume.chips.map((chip) => (
-                      <span
-                        key={chip}
-                        className="rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#202658]"
-                      >
-                        + {chip}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#202658] px-3.5 py-2.5 text-xs font-medium text-white"
-                  style={{ transform: "translateZ(36px)" }}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
-                    Local PDF / DOCX extraction ready
-                  </span>
-                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#93C5FD]">
-                    Hash Cached
+                  <span className="text-[10px] font-medium text-[#94A3B8]">
+                    Resume Studio
                   </span>
                 </div>
-              </Interactive3DStage>
 
-              <ul className="mt-5 grid gap-2 text-xs text-[#374151] sm:grid-cols-2">
-                {[
-                  "PDF & DOCX local parsing first",
-                  "ATS gap & missing-skill breakdown",
-                  "Bullet improvement aligned to JD",
-                  "Preview-accurate PDF & DOCX export",
-                ].map((point) => (
-                  <li key={point} className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4361EE]" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
+                <div className="grid grid-cols-[0.82fr_1.4fr] overflow-hidden rounded-lg bg-[#FFFFFF]">
+                  {/* Mini Sidebar */}
+                  <div className="bg-[#1E1B4B] p-2.5 text-[10px] text-[#E2E8F0]">
+                    <p className="font-bold text-[#FFFFFF]">Workspace</p>
+                    <ul className="mt-2 space-y-1.5 text-[9px] text-[#CBD5E1]">
+                      <li className="rounded bg-[#4361EE] px-1.5 py-1 font-semibold text-[#FFFFFF]">
+                        Build Resume
+                      </li>
+                      <li className="px-1.5 py-0.5">Templates</li>
+                      <li className="px-1.5 py-0.5">ATS Check</li>
+                      <li className="px-1.5 py-0.5">My Resumes</li>
+                    </ul>
+                  </div>
+
+                  {/* Mini Analysis Panel */}
+                  <div className="p-3">
+                    <p className="text-[10px] font-bold text-[#111827]">
+                      Resume Analysis
+                    </p>
+                    <div className="mt-2 flex items-center gap-2.5">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full border-4 border-emerald-500 bg-emerald-50">
+                        <span className="text-xs font-extrabold text-[#111827]">
+                          {resumePreview.score}%
+                        </span>
+                      </div>
+                      <div className="space-y-1 text-[9px] text-[#374151]">
+                        {resumePreview.checks.map((chk) => (
+                          <div key={chk} className="flex items-center gap-1">
+                            <Check className="h-2.5 w-2.5 text-emerald-600" />
+                            <span>{chk}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-2.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                      <p className="text-[9px] font-bold text-[#111827]">
+                        {resumePreview.metricLabel} Ready
+                      </p>
+                      <p className="text-[8px] text-[#64748B]">
+                        Microsoft Fabric • PySpark • SQL
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center sm:gap-3">
+            {/* Card Footer Tabs + CTA */}
+            <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(Object.keys(RESUME_TABS) as ResumeTab[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveResumeTab(key)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      activeResumeTab === key
+                        ? "bg-[#EEF2FF] text-[#4361EE]"
+                        : "text-[#475569] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    <FileCheck2 className="h-3 w-3" />
+                    {RESUME_TABS[key].label}
+                  </button>
+                ))}
+              </div>
+
               <Link
                 href="/dashboard/ai-resume-builder"
-                className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:flex-1"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#4361EE] px-4 text-xs font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#3451D1]"
               >
                 Open Resume Builder
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/login?next=%2Fdashboard%2Fai-resume-builder"
-                className="y2k-btn-secondary w-full justify-center px-4 py-2.5 text-sm sm:w-auto"
-              >
-                Student Sign In
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-          </article>
+          </motion.article>
 
-          {/* PRODUCT 02: AI INTERVIEW COACH */}
-          <article className="y2k-card flex flex-col justify-between overflow-hidden p-5 sm:p-6">
-            <div>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4361EE]">
-                    <Mic className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
-                      Product 02 • Interview Studio
-                    </span>
-                    <h3 className="text-xl font-bold text-[#202658]">
-                      AI Interview Coach
-                    </h3>
-                  </div>
+          {/* PRODUCT 02: AI Interview Coach */}
+          <motion.article
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.35, delay: 0.08 }}
+            className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[0_10px_30px_rgba(15,23,42,0.05)]"
+          >
+            <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#EDE9FE] blur-2xl" />
+
+            <div className="relative grid gap-6 sm:grid-cols-[1fr_1.05fr] sm:items-center">
+              {/* Left Copy */}
+              <div>
+                <div className="inline-flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4361EE]">
+                    <Mic className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4361EE]">
+                    Product 02
+                  </span>
                 </div>
-                <span className="rounded-full bg-[#EEF2FF] px-3 py-1 text-xs font-semibold text-[#3B5BDB]">
-                  Minute Metered
-                </span>
+
+                <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-[#111827]">
+                  AI <span className="text-[#4361EE]">Interview Coach</span>
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
+                  Practice real interview questions, get adaptive follow-ups, and improve
+                  with structured rubric insights.
+                </p>
+
+                <ul className="mt-4 space-y-2 text-xs font-medium text-[#374151]">
+                  {[
+                    "Role-based Question Bank",
+                    "Real-time AI Feedback",
+                    "Behavioral & Technical Practice",
+                    "Performance & Improvement Report",
+                  ].map((item) => (
+                    <li key={item} className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4361EE]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <Interactive3DStage accentColor="#4F6DF5">
-                <div
-                  className="mb-3 flex flex-wrap items-center justify-between gap-2"
-                  style={{ transform: "translateZ(30px)" }}
-                >
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3 py-1 text-[11px] font-semibold text-[#3B5BDB]">
-                    <Clock className="h-3.5 w-3.5" />
-                    Active Time Only
+              {/* Right Laptop / Studio Preview */}
+              <div className="rounded-xl border border-[#CBD5E1] bg-[#0F172A] p-2.5 shadow-lg">
+                <div className="mb-2 flex items-center justify-between px-1">
+                  <div className="flex items-center gap-1">
+                    <span className="h-2 w-2 rounded-full bg-rose-400" />
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
                   </div>
-
-                  <div className="inline-flex flex-wrap gap-1 rounded-lg border border-[#E5E7EB] bg-white p-0.5">
-                    {(["fabric", "analytics", "cloud"] as InterviewRole[]).map((key) => {
-                      const active = interviewRole === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setInterviewRole(key)}
-                          className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
-                            active
-                              ? "bg-[#202658] text-white"
-                              : "text-[#4B5563] hover:text-[#202658]"
-                          }`}
-                        >
-                          {INTERVIEW_ROLES[key].label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <span className="text-[10px] font-medium text-[#94A3B8]">
+                    Interview Studio
+                  </span>
                 </div>
 
-                <div
-                  className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm"
-                  style={{ transform: "translateZ(18px)" }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-md bg-[#EEF2FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B5BDB]">
-                      {activeInterview.badge}
-                    </span>
-                    <span className="text-[11px] font-medium text-[#64748B]">
-                      Bank + Adaptive Follow-up
-                    </span>
-                  </div>
-
-                  <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-3">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#4F6DF5]">
-                      Interviewer Prompt
-                    </span>
-                    <p className="mt-1 text-xs font-semibold leading-relaxed text-[#202658] sm:text-sm">
-                      “{activeInterview.question}”
+                <div className="grid grid-cols-[1.1fr_1fr] gap-2 overflow-hidden rounded-lg bg-[#0B1220] p-2.5">
+                  {/* Mini Interviewer Stage */}
+                  <div className="flex flex-col items-center justify-between rounded-lg border border-[#FFFFFF]/10 bg-[#111827] p-2.5 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 text-xs font-bold text-[#FFFFFF]">
+                      AI
+                    </div>
+                    <p className="mt-1.5 text-[9px] font-semibold text-[#E2E8F0]">
+                      Alex Vance · Lead
                     </p>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                      <span className="text-[8px] text-[#94A3B8]">Live Session</span>
+                    </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {activeInterview.focus.map((item) => (
-                      <span
-                        key={item}
-                        className="rounded-md border border-[#E5E7EB] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#202658]"
-                      >
-                        ✓ {item}
+                  {/* Mini AI Feedback Card */}
+                  <div className="rounded-lg bg-[#FFFFFF] p-2.5">
+                    <p className="text-[10px] font-bold text-[#111827]">AI Feedback</p>
+                    <div className="mt-1.5 flex items-baseline gap-1">
+                      <span className="text-lg font-extrabold text-[#111827]">
+                        {interviewPreview.score}
                       </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-3 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF]/60 p-2.5 text-xs leading-relaxed text-[#374151]">
-                    <span className="font-semibold text-[#202658]">
-                      Coach Evaluation:{" "}
-                    </span>
-                    {activeInterview.rubricNote}
+                      <span className="text-[9px] text-[#64748B]">/ 10</span>
+                    </div>
+                    <div className="mt-2 space-y-1.5 text-[8px] text-[#475569]">
+                      <div>
+                        <div className="flex justify-between">
+                          <span>Communication</span>
+                          <span>{interviewPreview.comm}%</span>
+                        </div>
+                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
+                          <div
+                            className="h-1 rounded-full bg-emerald-500"
+                            style={{ width: `${interviewPreview.comm}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between">
+                          <span>Technical Depth</span>
+                          <span>{interviewPreview.tech}%</span>
+                        </div>
+                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
+                          <div
+                            className="h-1 rounded-full bg-[#4361EE]"
+                            style={{ width: `${interviewPreview.tech}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <div className="flex justify-between">
+                          <span>Confidence</span>
+                          <span>{interviewPreview.conf}%</span>
+                        </div>
+                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
+                          <div
+                            className="h-1 rounded-full bg-cyan-500"
+                            style={{ width: `${interviewPreview.conf}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                <div
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#202658] px-3.5 py-2.5 text-xs font-medium text-white"
-                  style={{ transform: "translateZ(36px)" }}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]" />
-                    No idle billing • Compact rolling context
-                  </span>
-                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#93C5FD]">
-                    Final Report
-                  </span>
-                </div>
-              </Interactive3DStage>
-
-              <ul className="mt-5 grid gap-2 text-xs text-[#374151] sm:grid-cols-2">
-                {[
-                  "Role & seniority question bank",
-                  "Adaptive per-turn evaluation",
-                  "Server-authoritative minute lock",
-                  "Structured end-of-session report",
-                ].map((point) => (
-                  <li key={point} className="flex items-center gap-2 font-medium">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#4361EE]" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
+              </div>
             </div>
 
-            <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center sm:gap-3">
+            {/* Card Footer Tabs + CTA */}
+            <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(Object.keys(INTERVIEW_ROLES) as InterviewRole[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveInterviewRole(key)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                      activeInterviewRole === key
+                        ? "bg-[#EEF2FF] text-[#4361EE]"
+                        : "text-[#475569] hover:bg-[#F1F5F9]"
+                    }`}
+                  >
+                    {key === "fabric" ? (
+                      <Clock className="h-3 w-3" />
+                    ) : key === "analytics" ? (
+                      <ShieldCheck className="h-3 w-3" />
+                    ) : (
+                      <TrendingUp className="h-3 w-3" />
+                    )}
+                    {INTERVIEW_ROLES[key].label}
+                  </button>
+                ))}
+              </div>
+
               <Link
                 href="/dashboard/interview"
-                className="y2k-btn-primary w-full justify-center px-5 py-2.5 text-sm sm:flex-1"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#4361EE] px-4 text-xs font-semibold text-[#FFFFFF] shadow-sm transition hover:bg-[#3451D1]"
               >
                 Launch Interview Coach
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/login?next=%2Fdashboard%2Finterview"
-                className="y2k-btn-secondary w-full justify-center px-4 py-2.5 text-sm sm:w-auto"
-              >
-                Student Sign In
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-          </article>
+          </motion.article>
         </div>
 
-        {/* Bottom Account Strip */}
-        <div className="mt-8 grid items-center gap-5 rounded-2xl bg-gradient-to-br from-[#0B102E] via-[#172259] to-[#243B94] p-6 text-white shadow-lg md:grid-cols-[1.2fr_auto] md:p-7">
+        {/* Bottom Integrated Account Banner */}
+        <div className="mt-8 grid items-center gap-5 rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#1E1B4B] to-[#243B94] p-6 text-[#FFFFFF] shadow-lg md:grid-cols-[1.2fr_auto] md:p-7">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#93C5FD]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FFFFFF]/10 text-[#93C5FD]">
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#93C5FD]">
                 Integrated Into Your Nitya CloudTech Account
               </p>
-              <p className="mt-1 text-base font-bold text-white sm:text-lg">
-                Students unlock both AI tools inside their dashboard via cohort
-                access, trials, or plans.
+              <p className="mt-1 text-base font-bold text-[#FFFFFF] sm:text-lg">
+                Access, track, and improve across both tools — in{" "}
+                <span className="underline decoration-[#818CF8] decoration-2 underline-offset-4">
+                  one place
+                </span>
+                .
               </p>
             </div>
           </div>
@@ -507,13 +514,13 @@ export default function ProductShowcase3D() {
           <div className="flex flex-col gap-2.5 sm:flex-row">
             <Link
               href="/pricing"
-              className="inline-flex h-[44px] w-full items-center justify-center rounded-full bg-white px-5 text-xs font-semibold uppercase tracking-wider text-[#202658] shadow-sm transition hover:bg-[#EEF2FF] sm:w-auto"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[#FFFFFF] px-5 text-xs font-bold text-[#111827] shadow-sm transition hover:bg-[#EEF2FF]"
             >
               View Plans &amp; Trials
             </Link>
             <Link
               href="/programs"
-              className="inline-flex h-[44px] w-full items-center justify-center rounded-full border border-white/30 px-5 text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-white/10 sm:w-auto"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-[#FFFFFF]/30 px-5 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#FFFFFF]/10"
             >
               Explore Programs
             </Link>

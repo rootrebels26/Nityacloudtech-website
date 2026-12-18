@@ -205,59 +205,112 @@ _CHATBOT_INJECTION_RE = re.compile(
 )
 
 
-def _live_catalog_context(db: Session) -> tuple[str, list[dict]]:
+def _live_catalog_context(db: Session) -> tuple[str, list[dict], list[dict]]:
     courses = (
         db.execute(
             select(Course)
             .where(Course.status == "published")
-            .order_by(Course.id)
-            .limit(12)
+            .order_by(Course.is_featured.desc(), Course.id)
+            .limit(18)
         )
         .scalars()
         .all()
     )
-    products = db.execute(select(Product).where(Product.is_enabled == True).order_by(Product.id)).scalars().all()  # noqa: E712
+    products = (
+        db.execute(select(Product).where(Product.is_enabled == True).order_by(Product.id))  # noqa: E712
+        .scalars()
+        .all()
+    )
+    plans = (
+        db.execute(
+            select(SubscriptionPlan)
+            .where(SubscriptionPlan.status == "active")
+            .order_by(SubscriptionPlan.price_inr)
+        )
+        .scalars()
+        .all()
+    )
     course_lines = []
     course_dicts = []
     for c in courses:
-        price_val = getattr(c, "price_inr", None)
-        if price_val is None:
-            price_val = getattr(c, "price", None)
-        price_str = (
-            f"INR {int(float(price_val))}"
-            if price_val is not None and float(price_val) > 0
-            else "See course page"
+        is_free = bool(getattr(c, "is_free_override", False))
+        price_val = getattr(c, "discounted_price_inr", None) or getattr(c, "price_inr", None)
+        if is_free:
+            price_str = "Free"
+        elif price_val is not None and float(price_val) > 0:
+            price_str = f"INR {int(float(price_val))}"
+        else:
+            price_str = "See course page"
+        duration = getattr(c, "duration_label", None) or ""
+        desc = (getattr(c, "short_description", None) or "")[:120]
+        course_lines.append(
+            f"- {c.title} [{c.type}] ({price_str}{', ' + duration if duration else ''}) -> /courses/{c.slug}"
         )
-        duration = getattr(c, "duration_label", None) or getattr(c, "duration", None) or ""
-        course_lines.append(f"- {c.title} ({price_str}{', ' + duration if duration else ''})")
-        course_dicts.append({"title": c.title, "slug": c.slug, "price": price_str, "duration": duration})
+        course_dicts.append(
+            {
+                "title": c.title,
+                "slug": c.slug,
+                "type": c.type,
+                "price": price_str,
+                "duration": duration,
+                "desc": desc,
+            }
+        )
+
+    plan_lines = []
+    plan_dicts = []
+    for pl in plans:
+        eff = pl.promo_price_inr if pl.promo_price_inr is not None else pl.price_inr
+        trial_str = f", {pl.trial_days}-day free trial" if pl.trial_enabled and pl.trial_days else ""
+        plan_lines.append(
+            f"- {pl.name}: INR {int(float(eff))}/{pl.billing_period}{trial_str}"
+        )
+        plan_dicts.append(
+            {
+                "name": pl.name,
+                "slug": pl.slug,
+                "price": f"INR {int(float(eff))}/{pl.billing_period}",
+                "trial": trial_str,
+            }
+        )
+
     prod_lines = [f"- {p.name}: {(p.description or '')[:100]}" for p in products]
     ctx = "Published Courses:\n" + ("\n".join(course_lines) or "- Live Data & Cloud Engineering tracks")
+    if plan_lines:
+        ctx += "\nAI Career Plans (/pricing):\n" + "\n".join(plan_lines)
     if prod_lines:
-        ctx += "\nProducts:\n" + "\n".join(prod_lines)
-    return ctx, course_dicts
+        ctx += "\nAI Tools:\n" + "\n".join(prod_lines)
+    ctx += (
+        "\nPlatform Capabilities:\n"
+        "- Training: Live Cohorts (/programs/live), Workshops (/workshops), Recorded Courses (/recorded)\n"
+        "- Career Tools: AI Resume Builder (/dashboard/ai-resume-builder), AI Interview Coach (/dashboard/interview)\n"
+        "- Services: Cloud & Data Engineering Consulting (/consulting), Website Development (/consulting/website-development)\n"
+        "- Hiring & Internships: Hire Talent (/hire-talent), Internships (/careers/internship), Outcomes (/proof), Contact (/contact)"
+    )
+    return ctx, course_dicts, plan_dicts
 
 
 def _call_free_chatbot_provider(system: str, user_msg: str) -> tuple[str, str] | None:
-    """Call free-tier Gemini or Groq chatbot provider if separately configured."""
+    """Call Groq, Gemini, or DeepSeek chatbot provider if configured."""
     import httpx
 
     prov = (settings.CHATBOT_PROVIDER or "").strip().lower()
     groq_key = (settings.GROQ_API_KEY or (settings.CHATBOT_API_KEY if prov == "groq" else "")).strip()
     gemini_key = (settings.GEMINI_API_KEY or (settings.CHATBOT_API_KEY if prov == "gemini" else "")).strip()
+    deepseek_key = (settings.DEEPSEEK_API_KEY or "").strip()
 
     if (prov == "groq" or (not prov and groq_key)) and groq_key:
         model = settings.CHATBOT_MODEL or "llama-3.1-8b-instant"
         url = (settings.CHATBOT_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions"
-        with httpx.Client(timeout=12) as client:
+        with httpx.Client(timeout=10) as client:
             r = client.post(
                 url,
                 headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
                 json={
                     "model": model,
                     "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
-                    "temperature": 0.3,
-                    "max_tokens": 260,
+                    "temperature": 0.25,
+                    "max_tokens": 240,
                 },
             )
             if r.status_code < 400:
@@ -268,7 +321,7 @@ def _call_free_chatbot_provider(system: str, user_msg: str) -> tuple[str, str] |
     if (prov == "gemini" or (not prov and gemini_key)) and gemini_key:
         model = settings.CHATBOT_MODEL or "gemini-2.0-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-        with httpx.Client(timeout=12) as client:
+        with httpx.Client(timeout=10) as client:
             r = client.post(
                 url,
                 json={"contents": [{"parts": [{"text": f"{system}\n\n{user_msg}"}]}]},
@@ -280,6 +333,24 @@ def _call_free_chatbot_provider(system: str, user_msg: str) -> tuple[str, str] |
                 if txt:
                     return txt, "gemini_free"
 
+    if deepseek_key:
+        base = (settings.DEEPSEEK_BASE_URL or "https://api.deepseek.com/v1").rstrip("/")
+        with httpx.Client(timeout=10) as client:
+            r = client.post(
+                f"{base}/chat/completions",
+                headers={"Authorization": f"Bearer {deepseek_key}", "Content-Type": "application/json"},
+                json={
+                    "model": settings.DEEPSEEK_MODEL or "deepseek-chat",
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
+                    "temperature": 0.25,
+                    "max_tokens": 240,
+                },
+            )
+            if r.status_code < 400:
+                txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+                if txt:
+                    return txt, "deepseek"
+
     return None
 
 
@@ -289,7 +360,7 @@ def public_chatbot(
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Public website assistant using DB-grounded catalog context and free-tier provider separation."""
+    """Public website assistant using DB-grounded catalog context, caching, and multi-provider AI."""
     check_and_hit(
         db, "pub_chat", throttle_key("pub_chat", client_ip(request)), limit=25, window_minutes=1, block_minutes=2
     )
@@ -304,59 +375,102 @@ def public_chatbot(
             "mode": "policy_guard",
         }
 
-    catalog_ctx, course_dicts = _live_catalog_context(db)
+    interest = (payload.selected_interest or "General").strip()
+    cache_key = f"pub_chat:{interest.lower()}:{re.sub(r'\s+', ' ', q.lower())}"
+    cached = ai_cache.get(cache_key)
+    if isinstance(cached, dict) and cached.get("answer"):
+        return {"success": True, "answer": cached["answer"], "mode": cached.get("mode", "cached")}
+
+    catalog_ctx, course_dicts, plan_dicts = _live_catalog_context(db)
     system = (
         "You are Nitya CloudTech's concise website assistant. Answer ONLY using the verified "
         "Nitya CloudTech catalog context below. Never invent prices, batch start dates, or secrets. "
-        "Keep answers short (2-4 sentences). If custom quotes or batch schedules are asked, direct "
-        "the visitor to /courses or /contact.\n\n"
+        "Include the relevant route (e.g. /courses/<slug>, /pricing, /consulting, /contact) when helpful, "
+        "and keep answers clear and concise (2-4 sentences).\n\n"
         f"{catalog_ctx}"
     )
-    user_msg = f"Category: {payload.selected_interest or 'General'}\nQuestion: {q}"
+    user_msg = f"Category: {interest}\nQuestion: {q}"
 
     try:
         free_res = _call_free_chatbot_provider(system, user_msg)
         if free_res is not None:
             ans, mode = free_res
+            ai_cache.set(cache_key, {"answer": ans, "mode": mode}, ttl_seconds=300.0)
             return {"success": True, "answer": ans, "mode": mode}
     except Exception:
         pass
 
-    # Deterministic DB-grounded fallback (zero paid Gemma token spend for public traffic)
+    # Accurate intent-aware deterministic DB-grounded fallback
     low = q.lower()
-    q_tokens = [tok for tok in re.findall(r"[a-z0-9]+", low) if len(tok) > 3]
+    q_tokens = [tok for tok in re.findall(r"[a-z0-9]+", low) if len(tok) >= 3]
     scored = sorted(
         (
-            (sum(1 for tok in q_tokens if tok in c["title"].lower()), c)
+            (
+                sum(
+                    (3 if tok in c["title"].lower() else 0)
+                    + (2 if tok in c["slug"].lower() else 0)
+                    + (1 if tok in c["desc"].lower() or tok in c["type"].lower() else 0)
+                    for tok in q_tokens
+                ),
+                c,
+            )
             for c in course_dicts
         ),
         key=lambda item: item[0],
         reverse=True,
     )
     matched = [c for score, c in scored if score > 0]
+
     if matched:
         top = matched[0]
         ans = (
             f"{top['title']} ({top['price']}"
             + (f", {top['duration']}" if top["duration"] else "")
-            + f"). Visit /courses/{top['slug']} or /contact for upcoming schedule and enrollment."
+            + f"). "
+            + (f"{top['desc']} " if top["desc"] else "")
+            + f"Visit /courses/{top['slug']} or /contact for schedule and enrollment."
         )
-    elif "price" in low or "cost" in low or "fee" in low or "course" in low:
+    elif any(k in low for k in ("resume", "interview", "ai tool", "plan", "subscription", "trial")):
+        plan_summary = "; ".join(f"{p['name']} ({p['price']}{p['trial']})" for p in plan_dicts[:3])
+        ans = (
+            f"Our AI Career Suite includes AI Resume Builder and AI Interview Coach. "
+            + (f"Active plans: {plan_summary}. " if plan_summary else "")
+            + "Explore plans at /pricing or sign in at /login to start."
+        )
+    elif any(k in low for k in ("hire", "talent", "recruit", "candidate")):
+        ans = (
+            "Nitya CloudTech helps engineering teams hire pre-evaluated Data & Cloud talent "
+            "across Microsoft Fabric, Databricks, Power BI, and Python. Visit /hire-talent or /contact to share your requirements."
+        )
+    elif any(k in low for k in ("website", "web dev", "consult", "architect", "migration")):
+        ans = (
+            "We provide Cloud & Data Engineering consulting, BI implementation, AI workflows, "
+            "and Website Development. Visit /consulting or book a consultation at /contact?type=consulting."
+        )
+    elif any(k in low for k in ("intern", "placement", "certificate", "proof")):
+        ans = (
+            "Programs include hands-on real-time projects, verified completion certificates, and career support. "
+            "View learner outcomes at /proof or apply for internships at /careers/internship."
+        )
+    elif any(k in low for k in ("price", "cost", "fee", "course", "batch", "workshop")):
         listed = "; ".join(f"{c['title']} ({c['price']})" for c in course_dicts[:4])
         ans = (
-            f"Currently published courses: {listed}." if listed else
-            "Nitya CloudTech offers live Microsoft Fabric, Data Engineering, and Power BI programs. Visit /courses for details."
+            f"Published programs include: {listed}. Browse all tracks at /courses or /programs."
+            if listed
+            else "Browse our live cohorts, workshops, and recorded courses at /courses."
         )
-    elif "intern" in low or "training" in low or "consult" in low:
+    elif any(k in low for k in ("contact", "call", "email", "whatsapp", "support", "enrol", "join")):
         ans = (
-            "Nitya CloudTech offers instructor-led training, internships, enterprise consulting, "
-            "and talent solutions. Visit /contact or /consulting to connect with our team."
+            "To enroll or speak with our team, visit /contact (or /programs/live to apply directly). "
+            "Already have an account? Sign in at /login to access your learning dashboard."
         )
     else:
         ans = (
-            "Nitya CloudTech offers live Data Engineering, Microsoft Fabric, Power BI / Analytics, "
-            "and enterprise training. Visit /courses or /contact for program details."
+            "Nitya CloudTech offers live Microsoft Fabric, Databricks, Snowflake & Power BI training, "
+            "AI Resume & Interview tools (/pricing), and enterprise consulting (/consulting). "
+            "Visit /courses or /contact for details."
         )
+    ai_cache.set(cache_key, {"answer": ans, "mode": "local_fallback"}, ttl_seconds=300.0)
     return {"success": True, "answer": ans, "mode": "local_fallback"}
 
 

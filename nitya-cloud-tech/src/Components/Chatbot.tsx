@@ -469,21 +469,21 @@ useEffect(() => {
       </button>
 
       <AnimatePresence>
-        <AnimatePresence>
-  {showHelper && !isOpen && (
-    <motion.div
-      initial={{ opacity: 0, y: 10, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.9 }}
-      className="fixed bottom-24 right-6 z-30 hidden max-w-[220px] rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-semibold text-[#202658] shadow-lg sm:block"
-    >
-      {helperText}
-    </motion.div>
-  )}
-</AnimatePresence>
-      {isOpen && (
-  <motion.div
-    initial={{ opacity: 0, y: 30, scale: 0.96 }}
+        {showHelper && !isOpen && (
+          <motion.div
+            key="chatbot-helper"
+            initial={{ opacity: 0, y: 10, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.9 }}
+            className="fixed bottom-24 right-6 z-30 hidden max-w-[220px] rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 text-sm font-semibold text-[#202658] shadow-lg sm:block"
+          >
+            {helperText}
+          </motion.div>
+        )}
+        {isOpen && (
+          <motion.div
+            key="chatbot-panel"
+            initial={{ opacity: 0, y: 30, scale: 0.96 }}
     animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={{ opacity: 0, y: 30, scale: 0.96 }}
     transition={{ duration: 0.25 }}

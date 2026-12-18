@@ -69,7 +69,7 @@ function AnimatedMetricValue({ metric }: { metric: MetricItem }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.4 }}
-      className="text-2xl font-bold tabular-nums text-[#202658] sm:text-3xl"
+      className="text-3xl font-extrabold tracking-tight tabular-nums text-[#14183E] sm:text-4xl"
     >
       {display}
     </motion.p>
@@ -194,12 +194,12 @@ export default function WorkflowDashboard() {
   return (
     <section className="border-y border-[#E5E7EB] bg-[#F8FAFC] px-4 py-14 sm:px-6 lg:py-16">
       <div className="mx-auto max-w-[1200px]">
-        {/* Bosscoder-Style 4-Column Outcomes Bar */}
-        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-6 shadow-sm sm:grid-cols-4">
+        {/* Editorial Boxless 4-Column Outcomes Strip */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 border-b border-[#E2E8F0] pb-10 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#CBD5E1]/75">
           {metrics.map((metric) => (
-            <div key={metric.label} className="text-center sm:px-3">
+            <div key={metric.label} className="text-center sm:px-6">
               <AnimatedMetricValue metric={metric} />
-              <p className="mt-1 text-xs font-medium text-[#64748B] sm:text-sm">
+              <p className="mt-1.5 text-xs font-medium tracking-wide text-[#475569] sm:text-sm">
                 {metric.label}
               </p>
             </div>
@@ -224,11 +224,10 @@ export default function WorkflowDashboard() {
                   key={mode.id}
                   type="button"
                   onClick={() => setActiveId(mode.id)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:text-sm ${
-                    isActive
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-semibold transition sm:gap-2 sm:px-5 sm:text-sm ${isActive
                       ? "border-[#202658] bg-[#202658] text-white shadow-sm"
                       : "border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#CBD5E1] hover:text-[#202658]"
-                  }`}
+                    }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="truncate">{mode.label}</span>
