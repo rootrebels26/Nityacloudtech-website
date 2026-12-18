@@ -14,6 +14,7 @@ from typing import Any, Optional
 __all__ = [
     "candidate_followup",
     "first_project_question",
+    "project_coverage_status",
     "resume_context_block",
 ]
 
@@ -51,12 +52,39 @@ def _projects(resume: dict | None) -> list[dict]:
     out: list[dict] = []
     for item in data.get("projects") or []:
         item = _as_dict(item)
-        name = str(item.get("name") or "").strip()
+        name = str(item.get("name") or item.get("title") or "").strip()
         if not name:
             continue
-        bullets = [str(b).strip() for b in (item.get("bullets") or []) if str(b).strip()]
-        out.append({"name": name, "bullets": bullets})
+        bullets = [str(b).strip() for b in (item.get("bullets") or item.get("responsibilities") or []) if str(b).strip()]
+        techs = [str(t).strip() for t in (item.get("tech_stack") or item.get("technologies") or []) if str(t).strip()]
+        out.append({"name": name, "bullets": bullets, "technologies": techs})
     return out
+
+
+def project_coverage_status(
+    resume: dict | None,
+    asked_topics: list[str] | None = None,
+    history: list[dict] | None = None,
+) -> dict[str, list[str]]:
+    """Track which resume projects have been discussed vs. remain uncovered."""
+    identified = [p["name"] for p in _projects(resume)]
+    corpus_parts = [str(t or "") for t in (asked_topics or [])]
+    for turn in (history or []):
+        if isinstance(turn, dict) and turn.get("text"):
+            corpus_parts.append(str(turn["text"]))
+    corpus = " ".join(corpus_parts).lower()
+    discussed: list[str] = []
+    uncovered: list[str] = []
+    for name in identified:
+        if name.lower() in corpus:
+            discussed.append(name)
+        else:
+            uncovered.append(name)
+    return {
+        "projects_identified": identified,
+        "projects_discussed": discussed,
+        "uncovered_projects": uncovered,
+    }
 
 
 def _experience(resume: dict | None) -> list[dict]:

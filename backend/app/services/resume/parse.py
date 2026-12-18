@@ -76,21 +76,66 @@ def _bullets(lines: List[str]) -> List[str]:
     return cleaned[:12] if cleaned else _clean(lines)[:12]
 
 
-def _entries(lines: List[str]) -> List[List[str]]:
-    """Group a section into entries separated by blank lines or a dated header."""
+_TECH_LABEL_RE = re.compile(
+    r"^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:\s*(.+)$",
+    re.IGNORECASE,
+)
+_NUMBERED_HEADER_RE = re.compile(r"^\s*\d{1,2}[.)]\s+([A-Z].+)$")
+_ACTION_VERB_START_RE = re.compile(
+    r"^(?:designed|built|developed|trained|integrated|implemented|created|deployed|"
+    r"engineered|architected|automated|optimized|evaluated|managed|led|helped|"
+    r"utilized|delivered|classified|detected|saved|orchestrated|forecasted|buffered|"
+    r"ranked|extracted|streamed|reduced|parsed|routed)\b",
+    re.IGNORECASE,
+)
+
+
+def _entries(lines: List[str], *, project_mode: bool = False) -> List[List[str]]:
+    """Group a section into entries separated by blank lines, dated headers, or project titles."""
     groups: List[List[str]] = []
     current: List[str] = []
-    for line in lines:
+    raw_lines = list(lines)
+    for idx, line in enumerate(raw_lines):
         stripped = line.strip()
         if not stripped:
             if current:
                 groups.append(current)
                 current = []
             continue
-        if (
-            current
-            and _looks_like_entry_header(stripped)
+        next_stripped = raw_lines[idx + 1].strip() if idx + 1 < len(raw_lines) else ""
+        is_numbered = bool(_NUMBERED_HEADER_RE.match(stripped)) and len(stripped) < 120
+        is_followed_by_stack = bool(
+            project_mode
+            and next_stripped
+            and _TECH_LABEL_RE.match(next_stripped)
             and not stripped.startswith(BULLET_PREFIXES)
+            and not stripped.endswith(".")
+            and len(stripped) < 100
+        )
+        is_short_project_title = bool(
+            project_mode
+            and current
+            and not stripped.startswith(BULLET_PREFIXES)
+            and not _TECH_LABEL_RE.match(stripped)
+            and not re.match(r"^(?:https?://|github\.com/|live\s*demo\s*:|demo\s*:)", stripped, re.I)
+            and not _ACTION_VERB_START_RE.match(stripped)
+            and not stripped.endswith((".", "!", "?", ","))
+            and len(stripped) < 80
+            and len(stripped.split()) <= 9
+            and stripped[0].isupper()
+            and any(
+                prev.startswith(BULLET_PREFIXES)
+                or "http" in prev.lower()
+                or _TECH_LABEL_RE.match(prev)
+                or prev.endswith(".")
+                for prev in current
+            )
+        )
+        if current and not stripped.startswith(BULLET_PREFIXES) and (
+            _looks_like_entry_header(stripped)
+            or is_numbered
+            or is_followed_by_stack
+            or is_short_project_title
         ):
             groups.append(current)
             current = []
@@ -145,10 +190,19 @@ _PROJECT_LINK_TRAIL = re.compile(
 )
 
 
+_METRIC_RE = re.compile(
+    r"(?:\b\d+(?:\.\d+)?%|\$\s?\d[\d,]*(?:\.\d+)?[kKmMbB]?|\b\d+(?:\.\d+)?[kKmMbB]\+?\b|\bfrom\s+\d+\w*\s+to\s+\d+\w*\b)",
+    re.IGNORECASE,
+)
+_URL_IN_TEXT_RE = re.compile(r"https?://\S+", re.IGNORECASE)
+
+
 def _extract_projects(lines: List[str]) -> List[dict]:
     result: List[dict] = []
-    for group in _entries(lines)[:12]:
-        header = _PROJECT_LINK_TRAIL.sub("", group[0]).strip(" |–—-")
+    for idx, group in enumerate(_entries(lines, project_mode=True)[:16], start=1):
+        raw_head = group[0].lstrip("".join(BULLET_PREFIXES)).strip()
+        raw_head = re.sub(r"^\d{1,2}[.)]\s+", "", raw_head).strip()
+        header = _PROJECT_LINK_TRAIL.sub("", raw_head).strip(" |–—-")
         tech_stack: List[str] = []
         if "|" in header:
             name_part, stack_part = header.split("|", 1)
@@ -160,11 +214,62 @@ def _extract_projects(lines: List[str]) -> List[dict]:
             ]
         else:
             name = header
+
+        body_lines: List[str] = []
+        github_url = ""
+        demo_url = ""
+        for bl in group[1:]:
+            stripped_bl = bl.strip()
+            if not stripped_bl:
+                continue
+            m_tech = _TECH_LABEL_RE.match(stripped_bl.lstrip("".join(BULLET_PREFIXES)).strip())
+            if m_tech:
+                for t in re.split(r"[,/;•·|]", m_tech.group(1)):
+                    ts = t.strip()
+                    if ts and ts not in tech_stack:
+                        tech_stack.append(ts)
+                continue
+            for u in _URL_IN_TEXT_RE.findall(stripped_bl):
+                clean_u = u.rstrip(".,;)")
+                if "github.com" in clean_u.lower() and not github_url:
+                    github_url = clean_u
+                elif not demo_url and "linkedin.com" not in clean_u.lower():
+                    demo_url = clean_u
+            if re.match(r"^(?:github|live\s*demo|demo|repo|repository)\s*:\s*https?://", stripped_bl.lstrip("".join(BULLET_PREFIXES)).strip(), re.I):
+                continue
+            body_lines.append(stripped_bl)
+
+        bullets = _bullets(body_lines)
+        metrics: List[str] = []
+        for b in bullets:
+            for m in _METRIC_RE.findall(b):
+                if m not in metrics:
+                    metrics.append(m)
+
+        dedup_tech: List[str] = []
+        seen_t = set()
+        for t in tech_stack:
+            if t.lower() not in seen_t:
+                seen_t.add(t.lower())
+                dedup_tech.append(t)
+
+        description = bullets[0] if bullets else ""
+        confidence = 0.92 if (name and (dedup_tech or bullets)) else (0.75 if name else 0.4)
         result.append(
             {
+                "project_id": f"proj_{idx}",
                 "name": name[:160],
-                "tech_stack": tech_stack[:12],
-                "bullets": _bullets(group[1:]) or _bullets(group),
+                "title": name[:160],
+                "tech_stack": dedup_tech[:16],
+                "technologies": dedup_tech[:16],
+                "bullets": bullets,
+                "responsibilities": bullets,
+                "description": description[:400],
+                "metrics": metrics[:8],
+                "github_url": github_url,
+                "demo_url": demo_url,
+                "source_evidence": " | ".join(group[:3])[:240],
+                "extraction_confidence": confidence,
             }
         )
     return result

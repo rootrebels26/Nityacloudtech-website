@@ -70,6 +70,14 @@ class Settings(BaseSettings):
     # (never enabled silently in production unless explicitly set).
     AI_LOCAL_FALLBACK: bool = True
 
+    # Separate free-tier homepage chatbot configuration (never shares paid AI_API_KEY unless explicitly set)
+    CHATBOT_PROVIDER: str = ""
+    CHATBOT_API_KEY: str = ""
+    CHATBOT_MODEL: str = ""
+    CHATBOT_BASE_URL: str = ""
+    GEMINI_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
+
     # --- email -----------------------------------------------------------
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

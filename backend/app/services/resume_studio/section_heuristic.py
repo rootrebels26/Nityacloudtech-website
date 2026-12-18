@@ -627,8 +627,9 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             if m_gh:
                 link = "https://" + m_gh.group(1)
 
-        # New project header: first line, "Name | Stack | Link", or short non-sentence non-action-verb title
+        # New project header: first line, numbered header ("2. Foo"), "Name | Stack | Link", or short non-sentence non-action-verb title
         has_pipe = "|" in cleaned
+        m_numbered = re.match(r'^(\d{1,2})[.)]\s+([A-Z].+)$', cleaned)
         starts_action_verb = bool(re.match(
             r'^(?:designed|built|developed|trained|integrated|implemented|created|deployed|engineered|architected|automated|optimized|evaluated|managed|led|helped|utilized|delivered)',
             cleaned,
@@ -639,16 +640,17 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             and len(cleaned) < 80
             and len(cleaned.split()) <= 8
             and bool(cleaned)
-            and cleaned[0].isupper()
+            and (cleaned[0].isupper() or bool(m_numbered))
             and not cleaned.endswith((".", "!", "?", ","))
             and not starts_action_verb
         )
-        if not current or has_pipe or looks_like_header:
+        if not current or has_pipe or bool(m_numbered) or looks_like_header:
             if current:
                 projects.append(current)
 
             # Handle "Project Name | React, Node | github.com/x"
-            parts = [p.strip() for p in cleaned.split("|") if p.strip()]
+            cleaned_header = m_numbered.group(2).strip() if m_numbered else cleaned
+            parts = [p.strip() for p in cleaned_header.split("|") if p.strip()]
             name = parts[0]
             # Strip URL from name if present
             if link:

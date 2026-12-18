@@ -476,17 +476,22 @@ def evaluate_and_next(
     ai_cache.set(ckey, evaluation, ttl_seconds=600.0)
     next_q = _normalize_question(data.get("next_question")) if need_next else None
     if need_next and (next_q is None or bool(result.meta.get("local_fallback"))):
-        matched_term, bridged = extract_answer_bridge(
+        matched_terms, bridged = extract_answer_bridge(
             answer,
             role,
             scraped_sources=scraped_sources,
             asked_questions=set(asked_topics or []),
         )
-        salient = matched_term or interview_personalization._salient_term(answer, resume_context)
+        first_term = (
+            matched_terms[0]
+            if isinstance(matched_terms, list) and matched_terms
+            else (matched_terms if isinstance(matched_terms, str) else "")
+        )
+        salient = first_term or interview_personalization._salient_term(answer, resume_context)
         company_ctx = f"{company} {role}" if company else role
         if bridged is not None:
             q_text = bridged["question"]
-            if salient and salient.lower() not in q_text.lower():
+            if isinstance(salient, str) and salient and salient.lower() not in q_text.lower():
                 q_text = f'Building on what you mentioned about "{salient}", for a {company_ctx} interview: {q_text}'
             next_q = {**bridged, "question": q_text[:600]}
         else:
@@ -502,7 +507,7 @@ def evaluate_and_next(
             )
             if unused_src is not None:
                 q_text = str(unused_src.get("question") or "").strip()
-                if salient and salient.lower() not in q_text.lower():
+                if isinstance(salient, str) and salient and salient.lower() not in q_text.lower():
                     q_text = f'Connecting that to your point on "{salient}" — in {company_ctx}, {q_text}'
                 next_q = {
                     "question": q_text[:600],

@@ -120,7 +120,12 @@ PROGRAMMING_LANG_HINTS = {
 }
 
 def _normalize_heading_candidate(line: str) -> str:
-    clean = re.sub(r'^[#*\-•▪▸▹►▶➢➤➔»·\s]+', '', line).strip()
+    clean = line.strip()
+    m_sec = re.match(r'^\[\s*SECTION\s*:\s*(.+?)\s*\]$', clean, re.IGNORECASE)
+    if m_sec:
+        clean = m_sec.group(1).strip()
+    clean = re.sub(r'\(\s*(?:continued|cont\.?)\s*\)\s*$', '', clean, flags=re.IGNORECASE).strip()
+    clean = re.sub(r'^[#*\-•▪▸▹►▶➢➤➔»·\s]+', '', clean).strip()
     clean = re.sub(r'[:\-–—|\s]+$', '', clean).strip()
     return clean.lower()
 

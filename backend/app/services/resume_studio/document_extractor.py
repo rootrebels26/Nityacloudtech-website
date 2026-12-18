@@ -297,12 +297,17 @@ class DocumentExtractor:
             mid_blocks = []
             right_blocks = []
 
-            body_blocks = [b for b in enriched_text_blocks if b[1] >= page_height * 0.11 or (b[3] - b[1]) > page_height * 0.25]
+            body_blocks = [
+                b for b in enriched_text_blocks
+                if b[1] >= page_height * 0.11
+                or (b[3] - b[1]) > page_height * 0.25
+                or (b[2] - b[0]) <= page_width * 0.45
+            ]
             if len(body_blocks) >= 3:
                 col1 = [b for b in body_blocks if b[2] <= page_width * 0.36]
                 col2 = [b for b in body_blocks if b[0] >= page_width * 0.31 and b[2] <= page_width * 0.69]
                 col3 = [b for b in body_blocks if b[0] >= page_width * 0.64]
-                if len(col1) >= 2 and len(col2) >= 2 and len(col3) >= 2:
+                if len(col1) >= 1 and len(col2) >= 1 and len(col3) >= 1:
                     s1 = max(b[3] for b in col1) - min(b[1] for b in col1)
                     s2 = max(b[3] for b in col2) - min(b[1] for b in col2)
                     s3 = max(b[3] for b in col3) - min(b[1] for b in col3)
@@ -405,54 +410,61 @@ class DocumentExtractor:
                     page_lines.append(b[4].strip())
                     processed_ids.add(b[5])
 
-                # Detect a narrow sidebar column. Read the sidebar first so its
-                # headings (SKILLS / LANGUAGES / CONTACT) start clean section
-                # blocks instead of being appended to the last main-column job.
-                left_w = (max(b[2] for b in left_blocks) - min(b[0] for b in left_blocks)) if left_blocks else 0
-                right_w = (max(b[2] for b in right_blocks) - min(b[0] for b in right_blocks)) if right_blocks else 0
-                right_sidebar_first = (
-                    not is_label_sidebar
-                    and right_w > 0
-                    and right_w < page_width * 0.34
-                    and max(left_w, (max(b[2] for b in mid_blocks) - min(b[0] for b in mid_blocks)) if mid_blocks else 0) > right_w * 1.4
-                )
-                if right_sidebar_first:
-                    sidebar_side = "right"
-                elif left_w > 0 and left_w < page_width * 0.34 and max(right_w, (max(b[2] for b in mid_blocks) - min(b[0] for b in mid_blocks)) if mid_blocks else 0) > left_w * 1.4:
-                    sidebar_side = "left"
-
-                if is_label_sidebar:
-                    # Normalize wrapped 2-line sidebar labels (e.g. "PROFESSIONAL\nEXPERIENCE" -> "PROFESSIONAL EXPERIENCE")
-                    folded_blocks = []
-                    for b in left_blocks:
-                        lbl_txt = re.sub(r'\s*\n\s*', ' ', b[4].strip())
-                        folded_blocks.append((b[0], b[1], b[2], b[3], lbl_txt, b[5], b[6]))
-                    for b in sorted(folded_blocks + right_blocks, key=lambda x: (round(x[1] / 10), x[0])):
-                        if b[5] not in processed_ids:
-                            page_lines.append(b[4].strip())
-                            processed_ids.add(b[5])
-                else:
-                    if right_sidebar_first or sidebar_side == "left":
-                        sidebar_blocks = right_blocks if right_sidebar_first else left_blocks
-                        main_blocks = (left_blocks + mid_blocks) if right_sidebar_first else (mid_blocks + right_blocks)
-                        main_sorted = sorted(main_blocks, key=lambda b: (b[1], b[0]))
-                        # Keep the main column's name/contact header zone ahead of the
-                        # sidebar so it is never swallowed by a sidebar section.
-                        header_prefix = []
-                        for b in main_sorted:
-                            if _looks_like_section_heading(b[4]):
-                                break
-                            header_prefix.append(b)
-                        prefix_ids = {b[5] for b in header_prefix}
-                        column_order = header_prefix + sidebar_blocks + [
-                            b for b in main_sorted if b[5] not in prefix_ids
-                        ]
-                    else:
-                        column_order = left_blocks + mid_blocks + right_blocks
+                if column_count == 3:
+                    column_order = left_blocks + mid_blocks + right_blocks
                     for b in column_order:
                         if b[5] not in processed_ids:
                             page_lines.append(b[4].strip())
                             processed_ids.add(b[5])
+                else:
+                    # Detect a narrow sidebar column. Read the sidebar first so its
+                    # headings (SKILLS / LANGUAGES / CONTACT) start clean section
+                    # blocks instead of being appended to the last main-column job.
+                    left_w = (max(b[2] for b in left_blocks) - min(b[0] for b in left_blocks)) if left_blocks else 0
+                    right_w = (max(b[2] for b in right_blocks) - min(b[0] for b in right_blocks)) if right_blocks else 0
+                    right_sidebar_first = (
+                        not is_label_sidebar
+                        and right_w > 0
+                        and right_w < page_width * 0.34
+                        and max(left_w, (max(b[2] for b in mid_blocks) - min(b[0] for b in mid_blocks)) if mid_blocks else 0) > right_w * 1.4
+                    )
+                    if right_sidebar_first:
+                        sidebar_side = "right"
+                    elif left_w > 0 and left_w < page_width * 0.34 and max(right_w, (max(b[2] for b in mid_blocks) - min(b[0] for b in mid_blocks)) if mid_blocks else 0) > left_w * 1.4:
+                        sidebar_side = "left"
+
+                    if is_label_sidebar:
+                        # Normalize wrapped 2-line sidebar labels (e.g. "PROFESSIONAL\nEXPERIENCE" -> "PROFESSIONAL EXPERIENCE")
+                        folded_blocks = []
+                        for b in left_blocks:
+                            lbl_txt = re.sub(r'\s*\n\s*', ' ', b[4].strip())
+                            folded_blocks.append((b[0], b[1], b[2], b[3], lbl_txt, b[5], b[6]))
+                        for b in sorted(folded_blocks + right_blocks, key=lambda x: (round(x[1] / 10), x[0])):
+                            if b[5] not in processed_ids:
+                                page_lines.append(b[4].strip())
+                                processed_ids.add(b[5])
+                    else:
+                        if right_sidebar_first or sidebar_side == "left":
+                            sidebar_blocks = right_blocks if right_sidebar_first else left_blocks
+                            main_blocks = (left_blocks + mid_blocks) if right_sidebar_first else (mid_blocks + right_blocks)
+                            main_sorted = sorted(main_blocks, key=lambda b: (b[1], b[0]))
+                            # Keep the main column's name/contact header zone ahead of the
+                            # sidebar so it is never swallowed by a sidebar section.
+                            header_prefix = []
+                            for b in main_sorted:
+                                if _looks_like_section_heading(b[4]):
+                                    break
+                                header_prefix.append(b)
+                            prefix_ids = {b[5] for b in header_prefix}
+                            column_order = header_prefix + sidebar_blocks + [
+                                b for b in main_sorted if b[5] not in prefix_ids
+                            ]
+                        else:
+                            column_order = left_blocks + mid_blocks + right_blocks
+                        for b in column_order:
+                            if b[5] not in processed_ids:
+                                page_lines.append(b[4].strip())
+                                processed_ids.add(b[5])
 
                 for b in sorted(bottom_spanning, key=lambda x: (round(x[1] / 6), x[0])):
                     if b[5] not in processed_ids:

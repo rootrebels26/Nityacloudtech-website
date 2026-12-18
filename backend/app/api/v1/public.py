@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -197,59 +198,166 @@ class ChatAssistRequest(BaseModel):
     selected_interest: Optional[str] = Field(default=None, max_length=120)
 
 
+_CHATBOT_INJECTION_RE = re.compile(
+    r"(?:ignore\s+(?:all\s+)?previous\s+instructions|reveal\s+(?:your\s+)?system\s+prompt|"
+    r"print\s+(?:your\s+)?(?:env|api[_\s]?key|secret)|bypass\s+rules|act\s+as\s+admin)",
+    re.IGNORECASE,
+)
+
+
+def _live_catalog_context(db: Session) -> tuple[str, list[dict]]:
+    courses = (
+        db.execute(
+            select(Course)
+            .where(Course.status == "published")
+            .order_by(Course.id)
+            .limit(12)
+        )
+        .scalars()
+        .all()
+    )
+    products = db.execute(select(Product).where(Product.is_enabled == True).order_by(Product.id)).scalars().all()  # noqa: E712
+    course_lines = []
+    course_dicts = []
+    for c in courses:
+        price_val = getattr(c, "price_inr", None)
+        if price_val is None:
+            price_val = getattr(c, "price", None)
+        price_str = (
+            f"INR {int(float(price_val))}"
+            if price_val is not None and float(price_val) > 0
+            else "See course page"
+        )
+        duration = getattr(c, "duration_label", None) or getattr(c, "duration", None) or ""
+        course_lines.append(f"- {c.title} ({price_str}{', ' + duration if duration else ''})")
+        course_dicts.append({"title": c.title, "slug": c.slug, "price": price_str, "duration": duration})
+    prod_lines = [f"- {p.name}: {(p.description or '')[:100]}" for p in products]
+    ctx = "Published Courses:\n" + ("\n".join(course_lines) or "- Live Data & Cloud Engineering tracks")
+    if prod_lines:
+        ctx += "\nProducts:\n" + "\n".join(prod_lines)
+    return ctx, course_dicts
+
+
+def _call_free_chatbot_provider(system: str, user_msg: str) -> tuple[str, str] | None:
+    """Call free-tier Gemini or Groq chatbot provider if separately configured."""
+    import httpx
+
+    prov = (settings.CHATBOT_PROVIDER or "").strip().lower()
+    groq_key = (settings.GROQ_API_KEY or (settings.CHATBOT_API_KEY if prov == "groq" else "")).strip()
+    gemini_key = (settings.GEMINI_API_KEY or (settings.CHATBOT_API_KEY if prov == "gemini" else "")).strip()
+
+    if (prov == "groq" or (not prov and groq_key)) and groq_key:
+        model = settings.CHATBOT_MODEL or "llama-3.1-8b-instant"
+        url = (settings.CHATBOT_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions"
+        with httpx.Client(timeout=12) as client:
+            r = client.post(
+                url,
+                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                json={
+                    "model": model,
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
+                    "temperature": 0.3,
+                    "max_tokens": 260,
+                },
+            )
+            if r.status_code < 400:
+                txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+                if txt:
+                    return txt, "groq_free"
+
+    if (prov == "gemini" or (not prov and gemini_key)) and gemini_key:
+        model = settings.CHATBOT_MODEL or "gemini-2.0-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+        with httpx.Client(timeout=12) as client:
+            r = client.post(
+                url,
+                json={"contents": [{"parts": [{"text": f"{system}\n\n{user_msg}"}]}]},
+            )
+            if r.status_code < 400:
+                cands = r.json().get("candidates") or []
+                parts = (cands[0].get("content", {}).get("parts") or []) if cands else []
+                txt = "".join(str(p.get("text") or "") for p in parts).strip()
+                if txt:
+                    return txt, "gemini_free"
+
+    return None
+
+
 @router.post("/chat")
 def public_chatbot(
     payload: ChatAssistRequest,
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Public website assistant routed through the Yantra Gemma 4 / local-fallback abstraction."""
+    """Public website assistant using DB-grounded catalog context and free-tier provider separation."""
     check_and_hit(
         db, "pub_chat", throttle_key("pub_chat", client_ip(request)), limit=25, window_minutes=1, block_minutes=2
     )
     q = payload.question.strip()
-    if not settings.ai_configured:
-        # Honest FAQ fallback with zero external API calls.
-        low = q.lower()
-        if "fabric" in low or "data engineer" in low:
-            ans = (
-                "Our Microsoft Fabric Data Engineering live program is a 6-week instructor-led "
-                "track covering Lakehouse, OneLake, Dataflows Gen2, Pipelines, Notebooks, and Power BI."
-            )
-        elif "power bi" in low or "analyst" in low:
-            ans = (
-                "Our Data Analyst / Power BI track covers SQL, data cleaning, DAX, interactive "
-                "dashboards, and portfolio reporting projects."
-            )
-        elif "intern" in low or "training" in low:
-            ans = (
-                "Nitya CloudTech offers college internships and industrial training focused on "
-                "real-world data, cloud, and web projects. Submit your details or connect on WhatsApp."
-            )
-        else:
-            ans = (
-                "Nitya CloudTech offers Live Data Engineering (Microsoft Fabric), Power BI / Data "
-                "Analytics, AI Resume Builder, AI Interview Coach, and training programs. "
-                "Connect on WhatsApp or visit /courses for batch details."
-            )
-        return {"success": True, "answer": ans, "mode": "local_fallback"}
+    if _CHATBOT_INJECTION_RE.search(q):
+        return {
+            "success": True,
+            "answer": (
+                "I can help with Nitya CloudTech courses, training programs, consulting, "
+                "and enrollment details. Visit /courses or /contact to connect with our team."
+            ),
+            "mode": "policy_guard",
+        }
 
+    catalog_ctx, course_dicts = _live_catalog_context(db)
     system = (
-        "You are Nitya CloudTech's concise website assistant. Answer only about Nitya CloudTech "
-        "courses (Microsoft Fabric Data Engineering, Power BI / Data Analytics, SQL), internships, "
-        "industrial training, AI Resume Builder, AI Interview Coach, and services. Keep answers "
-        "short (2-4 sentences). If batch dates or custom quotes are unknown, suggest WhatsApp."
+        "You are Nitya CloudTech's concise website assistant. Answer ONLY using the verified "
+        "Nitya CloudTech catalog context below. Never invent prices, batch start dates, or secrets. "
+        "Keep answers short (2-4 sentences). If custom quotes or batch schedules are asked, direct "
+        "the visitor to /courses or /contact.\n\n"
+        f"{catalog_ctx}"
     )
     user_msg = f"Category: {payload.selected_interest or 'General'}\nQuestion: {q}"
+
     try:
-        res = get_provider().complete(system, user_msg, temperature=0.3, max_tokens=260, json_mode=False)
-        return {"success": True, "answer": res.text.strip(), "mode": settings.AI_PROVIDER}
-    except AIProviderError:
-        return {
-            "success": False,
-            "answer": "Our assistant is temporarily busy. Please connect with our team on WhatsApp.",
-            "mode": "error",
-        }
+        free_res = _call_free_chatbot_provider(system, user_msg)
+        if free_res is not None:
+            ans, mode = free_res
+            return {"success": True, "answer": ans, "mode": mode}
+    except Exception:
+        pass
+
+    # Deterministic DB-grounded fallback (zero paid Gemma token spend for public traffic)
+    low = q.lower()
+    q_tokens = [tok for tok in re.findall(r"[a-z0-9]+", low) if len(tok) > 3]
+    scored = sorted(
+        (
+            (sum(1 for tok in q_tokens if tok in c["title"].lower()), c)
+            for c in course_dicts
+        ),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+    matched = [c for score, c in scored if score > 0]
+    if matched:
+        top = matched[0]
+        ans = (
+            f"{top['title']} ({top['price']}"
+            + (f", {top['duration']}" if top["duration"] else "")
+            + f"). Visit /courses/{top['slug']} or /contact for upcoming schedule and enrollment."
+        )
+    elif "price" in low or "cost" in low or "fee" in low or "course" in low:
+        listed = "; ".join(f"{c['title']} ({c['price']})" for c in course_dicts[:4])
+        ans = (
+            f"Currently published courses: {listed}." if listed else
+            "Nitya CloudTech offers live Microsoft Fabric, Data Engineering, and Power BI programs. Visit /courses for details."
+        )
+    elif "intern" in low or "training" in low or "consult" in low:
+        ans = (
+            "Nitya CloudTech offers instructor-led training, internships, enterprise consulting, "
+            "and talent solutions. Visit /contact or /consulting to connect with our team."
+        )
+    else:
+        ans = (
+            "Nitya CloudTech offers live Data Engineering, Microsoft Fabric, Power BI / Analytics, "
+            "and enterprise training. Visit /courses or /contact for program details."
+        )
+    return {"success": True, "answer": ans, "mode": "local_fallback"}
 
 
 @router.get("/products")
