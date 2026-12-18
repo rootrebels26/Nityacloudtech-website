@@ -42,6 +42,12 @@ router = APIRouter(prefix="/resumes/studio", tags=["AI Resume Studio"])
 class SmartCondenseRequest(BaseModel):
     resume_data: Dict[str, Any]
     target_pages: int = Field(default=1, ge=1, le=2)
+    mode: Optional[str] = Field(default=None, pattern="^(auto|1_page|2_pages)$")
+
+
+class SuggestRolesRequest(BaseModel):
+    resume_data: Dict[str, Any]
+    top_k: int = Field(default=5, ge=1, le=10)
 
 
 class StudioATSRequest(BaseModel):
@@ -66,7 +72,12 @@ class GenerateSummaryRequest(BaseModel):
     personal_info: Dict[str, Any] = Field(default_factory=dict)
     target_role: str = Field(default="", max_length=160)
     experience: List[Dict[str, Any]] = Field(default_factory=list)
+    projects: List[Dict[str, Any]] = Field(default_factory=list)
     skills: List[Dict[str, Any]] = Field(default_factory=list)
+    education: List[Dict[str, Any]] = Field(default_factory=list)
+    certifications: List[Dict[str, Any]] = Field(default_factory=list)
+    job_description: str = Field(default="", max_length=4000)
+    length: str = Field(default="standard", pattern="^(short|standard|detailed)$")
 
 
 class ExportAuthorizeRequest(BaseModel):
@@ -192,65 +203,27 @@ async def smart_condense_studio(
     request: SmartCondenseRequest,
     _user: User = Depends(get_current_user),
 ) -> dict:
-    data = dict(request.resume_data)
-    target = request.target_pages
+    from app.services.resume_studio.intelligence_service import apply_intelligent_page_fit
 
-    if target == 1:
-        summary = str(data.get("professionalSummary") or "").strip()
-        if summary:
-            sentences = [s.strip() for s in summary.split(".") if s.strip()]
-            if len(sentences) > 2:
-                data["professionalSummary"] = ". ".join(sentences[:2]) + "."
-
-        experience = data.get("experience", [])
-        if isinstance(experience, list):
-            condensed_exp = []
-            for job in experience:
-                job_dict = dict(job)
-                responsibilities = job_dict.get("responsibilities", [])
-                if isinstance(responsibilities, list):
-                    cleaned_b = [b.lstrip("•-*—▸ ").strip() for b in responsibilities if str(b).strip()]
-                    job_dict["responsibilities"] = cleaned_b
-                    job_dict["description"] = "\n".join(cleaned_b)
-                condensed_exp.append(job_dict)
-            data["experience"] = condensed_exp
-
-        projects = data.get("projects", [])
-        if isinstance(projects, list):
-            condensed_proj = []
-            for p in projects:
-                p_dict = dict(p)
-                desc = str(p_dict.get("description") or "").strip()
-                highlights = [str(h).strip() for h in (p_dict.get("highlights") or []) if str(h).strip()]
-                merged = []
-                if desc:
-                    merged.extend(
-                        [s.strip() + ("." if not s.strip().endswith((".", "!", "?")) else "") for s in desc.split(".") if s.strip()]
-                    )
-                for h in highlights:
-                    if not any(h.lower() == m.lower() for m in merged):
-                        merged.append(h)
-                concise = merged[:2]
-                p_dict["highlights"] = concise
-                p_dict["description"] = " ".join(concise) if concise else desc
-                condensed_proj.append(p_dict)
-            data["projects"] = condensed_proj
-
-    prefs = dict(data.get("preferences") or {})
-    prefs["fontScale"] = 0.90 if target == 1 else 1.0
-    prefs["lineHeight"] = 1.24 if target == 1 else 1.40
-    prefs["marginSize"] = "compact" if target == 1 else "normal"
-    data["preferences"] = prefs
-
+    mode = request.mode or ("1_page" if request.target_pages == 1 else "2_pages")
+    fitted = apply_intelligent_page_fit(request.resume_data, mode=mode)
     return {
         "success": True,
-        "data": data,
-        "message": (
-            "Resume summarized cleanly to 1 page while keeping all projects & key details."
-            if target == 1
-            else "Resume calibrated for 2 pages with all descriptions preserved in full."
-        ),
+        "data": fitted["data"],
+        "layout_analysis": fitted["layout_analysis"],
+        "message": fitted["message"],
     }
+
+
+@router.post("/suggest-roles")
+async def suggest_roles_studio(
+    payload: SuggestRolesRequest,
+    _user: User = Depends(get_current_user),
+) -> dict:
+    from app.services.resume_studio.intelligence_service import suggest_target_roles
+
+    roles = suggest_target_roles(payload.resume_data, top_k=payload.top_k)
+    return {"success": True, "data": {"roles": roles}}
 
 
 @router.post("/improve-bullet")
@@ -341,19 +314,19 @@ async def generate_summary_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
+    from app.services.resume_studio.intelligence_service import generate_grounded_summary
+
     should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
-    key_skills: List[str] = []
-    for cat in payload.skills:
-        if isinstance(cat, dict):
-            key_skills.extend(str(s) for s in (cat.get("items") or []) if str(s).strip())
-    role = payload.target_role or str(payload.personal_info.get("professionalTitle") or "Software Engineer")
-    res = await ai_service.generate_summary(
-        StudioGenerateSummaryReq(
-            role=role,
-            target_role=payload.target_role or role,
-            key_skills=key_skills[:12],
-        )
+    out = generate_grounded_summary(
+        personal_info=payload.personal_info,
+        target_role=payload.target_role,
+        experience=payload.experience,
+        projects=payload.projects,
+        skills=payload.skills,
+        education=payload.education,
+        certifications=payload.certifications,
+        job_description=payload.job_description,
+        length=payload.length,
     )
-    summary = res.selected_summary or (res.summaries[0] if res.summaries else "")
     usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "generate_summary", should_meter)
-    return {"success": True, "data": {"summary": summary}, "usage": usage}
+    return {"success": True, "data": {"summary": out["summary"], "length": out["length"], "mode": out["mode"]}, "usage": usage}

@@ -1279,8 +1279,7 @@ async def analyse_resume_for_interview(
 ) -> dict:
     """Parse an uploaded PDF/DOCX resume for Interview Coach setup and persist a ResumeDocument."""
     from app.services.resume.extract import detect_kind as detect_resume_kind
-    from app.services.resume.extract import extract as extract_resume_text
-    from app.services.resume.parse import parse_resume_smart
+    from app.services.resume.unified_extractor import extract_unified_resume_async
 
     _ensure_interview_enabled(db, user)
     filename = (file.filename or "resume.pdf").strip()
@@ -1295,12 +1294,11 @@ async def analyse_resume_for_interview(
     if kind not in ("pdf", "docx"):
         raise ValidationError("Only PDF and DOCX resumes are supported.")
 
-    extraction = extract_resume_text(filename, contents)
-    if not extraction.text.strip():
+    unified = await extract_unified_resume_async(filename, contents)
+    if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():
         raise ValidationError("Could not extract readable text from this resume.")
 
-    parsed = parse_resume_smart(extraction.text)
-    data = dict(parsed) if isinstance(parsed, dict) else {}
+    data = dict(unified["profile"]) if isinstance(unified.get("profile"), dict) else {}
     personal = data.get("personal") if isinstance(data.get("personal"), dict) else {}
     skills_raw = data.get("skills") if isinstance(data.get("skills"), list) else []
     prog_langs = [

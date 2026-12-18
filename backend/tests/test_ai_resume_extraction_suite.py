@@ -437,3 +437,78 @@ def test_negative_and_corrupt_resume_inputs(tmp_path: Path):
     doc.close()
     res = DocumentExtractor.extract_document(str(scanned_pdf), filename="scanned_blank.pdf")
     assert res["is_scanned"] is True or not res["text"].strip()
+
+
+def test_three_page_resume_full_extraction(tmp_path: Path):
+    """Verify 2-page and 3-page resumes extract all sections & projects across every page."""
+    from app.services.resume.unified_extractor import extract_unified_resume
+
+    pdf_path = tmp_path / "three_page_resume.pdf"
+    doc = fitz.open()
+    p1 = doc.new_page(width=595, height=842)
+    p1.insert_textbox(
+        fitz.Rect(45, 40, 550, 800),
+        (
+            "ARJUN DESHMUKH\n"
+            "Senior Data Platform Engineer | arjun.deshmukh@example.org | +91 9822011223\n"
+            "https://github.com/arjun-data | https://linkedin.com/in/arjun-deshmukh\n\n"
+            "SUMMARY\n"
+            "Data platform engineer with 5+ years building lakehouse and streaming systems.\n\n"
+            "EXPERIENCE\n"
+            "Staff Data Engineer | FinStack Corp | Jan 2022 - Present\n"
+            "- Architected multi-tenant Delta Lake ingestion serving 140 enterprise clients.\n"
+            "- Reduced daily warehouse compute spend by 38%.\n\n"
+            "Page 1 of 3\n"
+        ),
+        fontsize=10,
+    )
+    p2 = doc.new_page(width=595, height=842)
+    p2.insert_textbox(
+        fitz.Rect(45, 40, 550, 800),
+        (
+            "PROJECTS\n"
+            "1. Lakehouse Governance Catalog | Python, FastAPI, PostgreSQL, Iceberg\n"
+            "- Built column-level lineage tracker across 450 tables.\n"
+            "- GitHub: https://github.com/arjun-data/gov-catalog\n\n"
+            "2. Real-Time Fraud Feature Pipeline | PySpark, Kafka, Redis\n"
+            "- Computed sliding-window velocity features under 35ms p99.\n\n"
+            "Page 2 of 3\n"
+        ),
+        fontsize=10,
+    )
+    p3 = doc.new_page(width=595, height=842)
+    p3.insert_textbox(
+        fitz.Rect(45, 40, 550, 800),
+        (
+            "PROJECTS (CONTINUED)\n"
+            "3. Automated SQL Cost Advisor | Python, DuckDB, SQLGlot\n"
+            "- Flagged full-table scans in CI pull requests.\n\n"
+            "EDUCATION\n"
+            "B.Tech Information Technology, COEP Pune, 2015 - 2019, CGPA: 8.9/10\n\n"
+            "CERTIFICATIONS\n"
+            "Databricks Certified Data Engineer Professional\n\n"
+            "SKILLS\n"
+            "Python, SQL, PySpark, Kafka, FastAPI, PostgreSQL, Redis, DuckDB, Docker\n"
+            "Page 3 of 3\n"
+        ),
+        fontsize=10,
+    )
+    doc.save(str(pdf_path))
+    doc.close()
+
+    res = extract_unified_resume("three_page_resume.pdf", pdf_path.read_bytes())
+    assert res["extraction_status"] == "complete"
+    assert res["pages"] == 3
+    profile = res["profile"]
+    assert "arjun.deshmukh@example.org" in profile["contact"]["email"]
+    assert len(profile["experience"]) >= 1
+    proj_names = [p["name"] for p in profile["projects"]]
+    for expected in (
+        "Lakehouse Governance Catalog",
+        "Real-Time Fraud Feature Pipeline",
+        "Automated SQL Cost Advisor",
+    ):
+        assert any(expected.lower() in n.lower() for n in proj_names), f"Missing {expected} in {proj_names}"
+    assert len(profile["education"]) >= 1
+    assert any("python" in s.lower() for s in profile["skills"])
+    assert any("databricks" in c.lower() for c in profile["certifications"])

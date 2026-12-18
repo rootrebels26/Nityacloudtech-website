@@ -375,8 +375,8 @@ def _parse_edu_score(text: str) -> Optional[Dict[str, Any]]:
             "scale": float(m_ratio.group(3)),
             "raw": m_ratio.group(1).strip(),
         }
-    # Percentage: 85% or Percentage: 85
-    m_pct = re.search(r'\b((?:percentage|aggregate|marks)?\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*%)', text, re.IGNORECASE)
+    # Percentage: "Percentage: 85%" or "Marks: 85%" (require explicit academic label so "Cut cost by 44%" never leaks)
+    m_pct = re.search(r'\b((?:percentage|aggregate|marks|score|grade)\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*%)', text, re.IGNORECASE)
     if m_pct:
         return {
             "value": float(m_pct.group(2)),

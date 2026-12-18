@@ -162,15 +162,18 @@ def import_resume(
             details={"filename": filename, "detected": kind},
         )
 
-    extraction = extract_resume_text(filename, content)
-    if not extraction.text.strip():
+    from app.services.resume.unified_extractor import extract_unified_resume
+
+    unified = extract_unified_resume(filename, content)
+    if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():
         raise ValidationError(
             "No text could be read from this file. If it is a scanned PDF, "
             "install Tesseract OCR or upload a DOCX/PDF with a text layer.",
-            details={"warnings": extraction.warnings, "kind": kind},
+            details={"warnings": unified.get("warnings") or [], "kind": kind},
         )
 
-    parsed = parse_resume_smart(extraction.text)
+    parsed = unified["profile"]
+    raw_text = unified["raw_text"]
 
     # Store the original privately: uploads/resumes/<user>/<uuid>.<ext>
     target_dir = _resume_upload_root() / str(user.id)
@@ -183,13 +186,14 @@ def import_resume(
     data["source"] = {
         "filename": filename,
         "kind": kind,
-        "pages": extraction.pages,
-        "ocr_used": extraction.ocr_used,
+        "pages": unified.get("pages", 1),
+        "ocr_used": unified.get("ocr_used", False),
         "stored_as": relative,
-        "chars": len(extraction.text),
-        "warnings": extraction.warnings,
+        "chars": len(raw_text),
+        "warnings": unified.get("warnings") or [],
+        "extraction_status": unified.get("extraction_status", "complete"),
     }
-    data["raw_text"] = extraction.text[:20_000]
+    data["raw_text"] = raw_text[:20_000]
 
     ats = local_ats_score(data)
     doc = ResumeDocument(
@@ -207,12 +211,14 @@ def import_resume(
         "resume": _to_dict(doc),
         "extraction": {
             "kind": kind,
-            "pages": extraction.pages,
-            "ocr_used": extraction.ocr_used,
-            "warnings": extraction.warnings,
-            "confidence": parsed["confidence"],
-            "missing_sections": parsed["missing_sections"],
-            "detected_sections": parsed["detected_sections"],
+            "pages": unified.get("pages", 1),
+            "ocr_used": unified.get("ocr_used", False),
+            "warnings": unified.get("warnings") or [],
+            "extraction_status": unified.get("extraction_status", "complete"),
+            "project_count": parsed.get("project_count", 0),
+            "confidence": parsed.get("confidence", 0.85),
+            "missing_sections": parsed.get("missing_sections") or [],
+            "detected_sections": parsed.get("detected_sections") or [],
         },
         "ats": ats,
     }

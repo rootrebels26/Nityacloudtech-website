@@ -139,6 +139,20 @@ export default function AIResumeBuilderPage() {
   const [tailorLoading, setTailorLoading] = useState(false);
   const [reviewReport, setReviewReport] = useState<ReviewReport | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
+  const [suggestedRoles, setSuggestedRoles] = useState<
+    Array<{
+      role: string;
+      match_score: number;
+      why_it_matches: string;
+      supporting_skills: string[];
+      relevant_projects: string[];
+      missing_skills: string[];
+      improvement_tip: string;
+    }>
+  >([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
+  const [summaryLength, setSummaryLength] = useState<"short" | "standard" | "detailed">("standard");
+  const [layoutAdvice, setLayoutAdvice] = useState<string>("");
   const [zoom, setZoom] = useState(0.76);
 
   // 40-step Undo/Redo stack
@@ -358,21 +372,30 @@ export default function AIResumeBuilderPage() {
     pushToast({ title: "Extracted resume applied to editor", tone: "success" });
   };
 
-  const handleSmartCondense = async (target: 1 | 2) => {
-    setPageMode(target === 1 ? "1_page" : "2_pages");
+  const handleSmartCondense = async (target: "auto" | 1 | 2) => {
+    const mode = target === "auto" ? "auto" : target === 1 ? "1_page" : "2_pages";
+    setPageMode(mode);
     try {
       const res = await fetch("/api/user/proxy/resumes/studio/smart-condense", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resume_data: resumeData, target_pages: target }),
+        body: JSON.stringify({
+          resume_data: resumeData,
+          target_pages: target === 2 ? 2 : 1,
+          mode,
+        }),
       });
       if (res.ok) {
         const json = await res.json();
         if (json?.data) {
           updateData(sanitizeResumeData(json.data) as StudioResumeData);
+          if (json?.message) setLayoutAdvice(String(json.message));
           pushToast({
-            title: `Calibrated for ${target} page${target > 1 ? "s" : ""}`,
-            tone: "success",
+            title:
+              target === "auto"
+                ? `Auto-fit: ${json?.layout_analysis?.effective_pages || 1} page(s)`
+                : `Calibrated for ${target} page${target > 1 ? "s" : ""}`,
+            tone: json?.layout_analysis?.recommend_two_pages ? "info" : "success",
           });
         }
       }
@@ -391,13 +414,18 @@ export default function AIResumeBuilderPage() {
           personal_info: resumeData.personalInfo,
           target_role: resumeData.personalInfo?.professionalTitle || "",
           experience: resumeData.experience,
+          projects: resumeData.projects,
           skills: resumeData.skills,
+          education: resumeData.education,
+          certifications: resumeData.certifications,
+          job_description: jobDescription.slice(0, 3500),
+          length: summaryLength,
         }),
       });
       const json = await res.json();
       if (res.ok && json?.data?.summary) {
         updateData({ ...resumeData, professionalSummary: json.data.summary });
-        pushToast({ title: "Summary generated", tone: "success" });
+        pushToast({ title: `Summary generated (${summaryLength})`, tone: "success" });
       }
     } catch {
       pushToast({ title: "Could not generate summary", tone: "error" });
@@ -405,6 +433,48 @@ export default function AIResumeBuilderPage() {
       setAiBusy(null);
     }
   };
+
+  const handleSuggestRoles = async () => {
+    setRolesLoading(true);
+    try {
+      const res = await fetch("/api/user/proxy/resumes/studio/suggest-roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume_data: resumeData, top_k: 5 }),
+      });
+      const json = await res.json();
+      if (res.ok && Array.isArray(json?.data?.roles)) {
+        setSuggestedRoles(json.data.roles);
+        pushToast({ title: `Found ${json.data.roles.length} matching target roles`, tone: "success" });
+      }
+    } catch {
+      pushToast({ title: "Could not suggest roles", tone: "error" });
+    } finally {
+      setRolesLoading(false);
+    }
+  };
+
+  // Debounced dynamic ATS recalculation when editing while ATS view is active
+  useEffect(() => {
+    if (phase !== "ats" && !atsReport) return;
+    const timer = setTimeout(() => {
+      void fetch("/api/user/proxy/resumes/studio/ats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resume_data: resumeData,
+          job_description: jobDescription || undefined,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.data) setAtsReport(j.data as ATSReport);
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeData, jobDescription, phase]);
 
   const handleAiBullet = async (
     expIdx: number,
@@ -1033,7 +1103,7 @@ export default function AIResumeBuilderPage() {
                     <Button
                       size="sm"
                       variant={pageMode === "auto" ? "primary" : "secondary"}
-                      onClick={() => setPageMode("auto")}
+                      onClick={() => void handleSmartCondense("auto")}
                     >
                       Auto
                     </Button>
@@ -1143,7 +1213,35 @@ export default function AIResumeBuilderPage() {
                       >
                         {reviewLoading ? "Reviewing..." : "AI Review"}
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={handleSuggestRoles}
+                        disabled={rolesLoading}
+                      >
+                        {rolesLoading ? "Matching..." : "Suggest Roles"}
+                      </Button>
                     </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ui-muted)]">
+                    <span>Summary length:</span>
+                    {(["short", "standard", "detailed"] as const).map((len) => (
+                      <button
+                        key={len}
+                        type="button"
+                        onClick={() => setSummaryLength(len)}
+                        className={`rounded-md border px-2 py-0.5 capitalize ${
+                          summaryLength === len
+                            ? "border-indigo-500 bg-indigo-500/15 font-semibold text-indigo-300"
+                            : "border-[var(--ui-border)]"
+                        }`}
+                      >
+                        {len}
+                      </button>
+                    ))}
+                    {layoutAdvice && (
+                      <span className="ml-auto text-emerald-400">{layoutAdvice}</span>
+                    )}
                   </div>
                   <Textarea
                     rows={4}
@@ -1152,6 +1250,50 @@ export default function AIResumeBuilderPage() {
                     placeholder="Optional: paste a target Job Description to check keyword match or tailor your resume..."
                   />
                 </div>
+
+                {suggestedRoles.length > 0 && (
+                  <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
+                    <div className="font-semibold text-[var(--ui-text)]">
+                      Recommended Target Roles (Based on Your Profile)
+                    </div>
+                    <div className="space-y-2">
+                      {suggestedRoles.map((sr) => (
+                        <div
+                          key={sr.role}
+                          className="flex flex-col gap-1 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-bg)] p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--ui-text)]">
+                              {sr.role} ({sr.match_score}% match)
+                            </span>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => {
+                                updateData({
+                                  ...resumeData,
+                                  personalInfo: {
+                                    ...resumeData.personalInfo,
+                                    professionalTitle: sr.role,
+                                  },
+                                });
+                                pushToast({ title: `Target role set to ${sr.role}`, tone: "success" });
+                              }}
+                            >
+                              Set Role
+                            </Button>
+                          </div>
+                          <p className="text-[11px] text-[var(--ui-muted)]">{sr.why_it_matches}</p>
+                          {sr.missing_skills.length > 0 && (
+                            <p className="text-[11px] text-amber-400">
+                              Learning gaps: {sr.missing_skills.join(", ")}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {tailorReport && (
                   <div className="space-y-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3.5 text-xs">

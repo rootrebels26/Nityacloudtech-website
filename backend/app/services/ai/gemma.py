@@ -95,6 +95,14 @@ class GemmaProvider:
             else:
                 if response.status_code < 400:
                     return self._parse(response)
+                if response.status_code == 404 and payload.get("model") == "gemini/gemma-4-26b-a4b-it":
+                    payload["model"] = "google/gemma-4-26b-a4b-it"
+                    logger.info("Gemma model gemini/gemma-4-26b-a4b-it returned 404; switching to google/gemma-4-26b-a4b-it")
+                    continue
+                if response.status_code in (400, 404, 422) and "response_format" in payload:
+                    payload.pop("response_format", None)
+                    logger.info("Gemma HTTP %s with response_format; retrying without response_format", response.status_code)
+                    continue
                 last_error = f"http_{response.status_code}"
                 logger.warning("Gemma HTTP %s (attempt %s)", response.status_code, attempt + 1)
                 if response.status_code not in RETRYABLE_STATUS:

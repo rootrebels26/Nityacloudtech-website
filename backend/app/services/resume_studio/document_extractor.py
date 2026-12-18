@@ -301,7 +301,7 @@ class DocumentExtractor:
                 b for b in enriched_text_blocks
                 if b[1] >= page_height * 0.11
                 or (b[3] - b[1]) > page_height * 0.25
-                or (b[2] - b[0]) <= page_width * 0.45
+                or (b[2] - b[0]) <= page_width * 0.68
             ]
             if len(body_blocks) >= 3:
                 col1 = [b for b in body_blocks if b[2] <= page_width * 0.36]
@@ -366,7 +366,10 @@ class DocumentExtractor:
 
                 if best_cut is not None:
                     # Partition page into top spanning header, 2-column body band, and any bottom 1-column zone
-                    col_pool = [b for b in enriched_text_blocks if b[1] >= page_height * 0.12 or (b[3] - b[1]) > page_height * 0.25]
+                    col_pool = [
+                        b for b in enriched_text_blocks
+                        if not (b[0] < best_cut - 4 and b[2] > best_cut + 4)
+                    ]
                     lower_spanning = [
                         b for b in col_pool
                         if b[0] < best_cut - 4 and b[2] > best_cut + 4 and b[1] >= page_height * 0.25
