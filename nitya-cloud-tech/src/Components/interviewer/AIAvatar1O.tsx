@@ -114,6 +114,7 @@ export default function AIAvatar1O({
     rate,
     pitch,
     voiceName,
+    gender: persona.gender,
   });
 
   useEffect(() => {
@@ -157,6 +158,7 @@ export default function AIAvatar1O({
   }, []);
 
   const handleToggle = () => {
+    stop();
     const nextKey: PersonaKey = isAlex ? "elena" : "alex";
     onPersonaChange?.(nextKey);
   };

@@ -16,7 +16,52 @@ type Options = {
   rate?: number;
   pitch?: number;
   voiceName?: string | null;
+  gender?: "male" | "female";
 };
+
+const FEMALE_VOICE_HINTS =
+  /zira|hazel|susan|heera|neerja|aria|jenny|sonia|libby|natasha|samantha|karen|moira|tessa|veena|fiona|victoria|female|woman|google us english/i;
+const MALE_VOICE_HINTS =
+  /david|mark|george|ravi|prabhat|ryan|guy|christopher|eric|daniel|alex|rishi|thomas|oliver|male|man/i;
+
+function pickPreferredVoice(
+  available: SpeechSynthesisVoice[],
+  voiceName?: string | null,
+  gender?: "male" | "female",
+): { voice: SpeechSynthesisVoice | undefined; matchedGender: boolean } {
+  if (!available.length) return { voice: undefined, matchedGender: false };
+
+  if (voiceName) {
+    const exact = available.find((v) => v.name === voiceName);
+    if (exact) return { voice: exact, matchedGender: true };
+  }
+
+  const enVoices = available.filter((v) => /^en/i.test(v.lang));
+  const pool = enVoices.length ? enVoices : available;
+
+  if (gender) {
+    const pattern = gender === "female" ? FEMALE_VOICE_HINTS : MALE_VOICE_HINTS;
+    const antiPattern = gender === "female" ? MALE_VOICE_HINTS : FEMALE_VOICE_HINTS;
+    const genderMatches = pool.filter(
+      (v) => pattern.test(v.name) && !antiPattern.test(v.name),
+    );
+    if (genderMatches.length) {
+      const preferred =
+        genderMatches.find((v) => /en-IN/i.test(v.lang)) ||
+        genderMatches.find((v) => /en-GB/i.test(v.lang)) ||
+        genderMatches.find((v) => /en-US/i.test(v.lang)) ||
+        genderMatches[0];
+      return { voice: preferred, matchedGender: true };
+    }
+  }
+
+  const fallback =
+    pool.find((v) => /en-IN/i.test(v.lang)) ||
+    pool.find((v) => /en-GB/i.test(v.lang)) ||
+    pool.find((v) => /en/i.test(v.lang)) ||
+    pool[0];
+  return { voice: fallback, matchedGender: false };
+}
 
 /**
  * Browser-native interviewer voice (Web Speech Synthesis).
@@ -26,7 +71,13 @@ type Options = {
  * not emit boundary events fall back to a gentle procedural cadence while
  * `speaking` is true. This is approximate speech animation, not phoneme lip-sync.
  */
-export function useInterviewerVoice({ muted, rate = 1, pitch = 1, voiceName }: Options) {
+export function useInterviewerVoice({
+  muted,
+  rate = 1,
+  pitch = 1,
+  voiceName,
+  gender,
+}: Options) {
   const [supported] = useState(() =>
     typeof window !== "undefined" && "speechSynthesis" in window,
   );
@@ -80,16 +131,25 @@ export function useInterviewerVoice({ muted, rate = 1, pitch = 1, voiceName }: O
       window.speechSynthesis.cancel();
       setPaused(false);
 
+      const liveVoices = voices.length ? voices : window.speechSynthesis.getVoices();
+      const { voice: preferred, matchedGender } = pickPreferredVoice(
+        liveVoices,
+        voiceName,
+        gender,
+      );
+
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = Math.max(0.6, Math.min(1.6, rate));
-      utterance.pitch = Math.max(0.6, Math.min(1.6, pitch));
+      // If browser has no distinct voice for the selected gender, apply a subtle natural pitch offset
+      const effectivePitch =
+        !voiceName && gender && !matchedGender && Math.abs(pitch - 1) < 0.01
+          ? gender === "female"
+            ? 1.14
+            : 0.88
+          : pitch;
+      utterance.pitch = Math.max(0.6, Math.min(1.6, effectivePitch));
       utterance.lang = "en-IN";
 
-      const preferred =
-        (voiceName && voices.find((v) => v.name === voiceName)) ||
-        voices.find((v) => /en-IN/i.test(v.lang)) ||
-        voices.find((v) => /en-GB/i.test(v.lang)) ||
-        voices.find((v) => /en/i.test(v.lang));
       if (preferred) {
         utterance.voice = preferred;
         utterance.lang = preferred.lang;
@@ -113,7 +173,7 @@ export function useInterviewerVoice({ muted, rate = 1, pitch = 1, voiceName }: O
 
       window.speechSynthesis.speak(utterance);
     },
-    [muted, pitch, rate, supported, voiceName, voices],
+    [gender, muted, pitch, rate, supported, voiceName, voices],
   );
 
   useEffect(() => () => stop(), [stop]);

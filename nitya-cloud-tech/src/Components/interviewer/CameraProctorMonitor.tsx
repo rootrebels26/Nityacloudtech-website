@@ -609,77 +609,115 @@ export function CameraProctorMonitor({
   }, [cameraEnabled, stopTracks]);
 
   if (pipSquare) {
+    const statusText =
+      presenceStatus === "error"
+        ? "Camera error"
+        : multiPersonDetected
+          ? `${faceCount} People!`
+          : isFrozen || presenceStatus === "absent"
+            ? "No candidate"
+            : "All clear";
+
+    const frameBorderClass =
+      multiPersonDetected || isFrozen || presenceStatus === "error"
+        ? "border-red-400/80"
+        : "border-emerald-400/75";
+
     return (
-      <div className="relative h-full w-full overflow-hidden bg-[#020617] text-[#FFFFFF]">
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          className={`h-full w-full -scale-x-100 object-cover ${
-            cameraEnabled && presenceStatus !== "error" ? "block" : "hidden"
-          }`}
-        />
-        <canvas
-          ref={overlayRef}
-          className={`pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover ${
-            cameraEnabled && presenceStatus === "present" ? "block" : "hidden"
-          }`}
-        />
+      <div className="flex h-full w-full flex-col overflow-hidden bg-[#14151B] p-2.5 text-[#FFFFFF]">
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl bg-[#0B0C10]">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`h-full w-full -scale-x-100 object-cover ${
+              cameraEnabled && presenceStatus !== "error" ? "block" : "hidden"
+            }`}
+          />
+          <canvas
+            ref={overlayRef}
+            className={`pointer-events-none absolute inset-0 h-full w-full -scale-x-100 object-cover ${
+              cameraEnabled && presenceStatus === "present" ? "block" : "hidden"
+            }`}
+          />
 
-        {presenceStatus === "error" ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 text-center">
-            <ShieldAlert size={20} className="text-amber-400" />
-            <p className="text-[11px] text-[#E2E8F0]">{errorMessage}</p>
-          </div>
-        ) : null}
+          {/* Soft proctoring guide border inside video */}
+          <div
+            className={`pointer-events-none absolute inset-2 rounded-xl border-2 transition-colors ${frameBorderClass}`}
+          />
 
-        {cameraEnabled && presenceStatus === "present" ? (
-          <div className="pointer-events-none absolute left-2 top-2 right-2 flex items-center justify-between gap-1">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                multiPersonDetected
-                  ? "bg-red-600/85 text-[#FFFFFF]"
-                  : "bg-[#020617]/75 text-emerald-300"
-              }`}
-            >
+          {presenceStatus === "error" ? (
+            <div className="flex h-full flex-col items-center justify-center gap-1.5 px-3 text-center">
+              <ShieldAlert size={20} className="text-amber-400" />
+              <p className="text-[11px] text-[#E2E8F0]">{errorMessage}</p>
+            </div>
+          ) : null}
+
+          {cameraEnabled && presenceStatus !== "error" ? (
+            <div className="pointer-events-none absolute right-3.5 top-3.5 flex items-center gap-1.5">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  multiPersonDetected ? "animate-ping bg-red-300" : "animate-pulse bg-emerald-400"
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide shadow-sm backdrop-blur-md ${
+                  multiPersonDetected
+                    ? "bg-red-600/90 text-[#FFFFFF]"
+                    : "bg-emerald-500/85 text-[#FFFFFF]"
                 }`}
-              />
-              {multiPersonDetected ? `${faceCount} People!` : `Pos ${positionScore}%`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    multiPersonDetected ? "animate-ping bg-red-200" : "bg-[#FFFFFF]"
+                  }`}
+                />
+                {multiPersonDetected ? `${faceCount} PEOPLE` : "LIVE"}
+              </span>
+            </div>
+          ) : null}
+
+          {cameraEnabled && isFrozen ? (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-red-950/75 px-3 text-center backdrop-blur-[2px]">
+              <Lock size={18} className="mb-1 text-red-300" />
+              <p className="text-xs font-semibold text-[#FFFFFF]">No candidate detected</p>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Bottom Status Bar matching compact proctoring card */}
+        <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs">
+          <div className="flex items-center gap-1.5 font-medium">
+            {multiPersonDetected || isFrozen || presenceStatus === "error" ? (
+              <ShieldAlert size={14} className="shrink-0 text-red-400" />
+            ) : (
+              <ShieldCheck size={14} className="shrink-0 text-emerald-400" />
+            )}
+            <span
+              className={
+                multiPersonDetected || isFrozen || presenceStatus === "error"
+                  ? "text-red-300"
+                  : "text-[#F1F5F9]"
+              }
+            >
+              {statusText}
             </span>
           </div>
-        ) : null}
 
-        {cameraEnabled && isFrozen ? (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-red-950/75 px-3 text-center backdrop-blur-[2px]">
-            <Lock size={18} className="mb-1 text-red-300" />
-            <p className="text-xs font-semibold text-[#FFFFFF]">No candidate detected</p>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onToggleFreezeGuard(!freezeGuardEnabled)}
+              className="text-[11px] font-medium text-[#94A3B8] transition hover:text-[#FFFFFF]"
+              title={freezeGuardEnabled ? "Click to disable Freeze Guard" : "Click to enable Freeze Guard"}
+            >
+              {freezeGuardEnabled ? "proctoring" : "guard off"}
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleCamera(false)}
+              className="rounded p-1 text-[#94A3B8] transition hover:bg-red-600/25 hover:text-red-300"
+              title="Turn Camera Off"
+            >
+              <CameraOff size={12} />
+            </button>
           </div>
-        ) : null}
-
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[#020617]/80 px-2 py-1.5 text-[10px] backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => onToggleFreezeGuard(!freezeGuardEnabled)}
-            className={`rounded px-1.5 py-0.5 font-semibold transition ${
-              freezeGuardEnabled
-                ? "bg-emerald-500/20 text-emerald-300"
-                : "bg-[#FFFFFF]/10 text-[#94A3B8]"
-            }`}
-          >
-            {freezeGuardEnabled ? "Freeze: ON" : "Freeze: OFF"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onToggleCamera(false)}
-            className="inline-flex items-center gap-1 rounded bg-[#FFFFFF]/10 px-1.5 py-0.5 font-semibold text-[#E2E8F0] hover:bg-red-600/80 hover:text-[#FFFFFF]"
-            title="Turn Camera Off"
-          >
-            <CameraOff size={10} /> Off
-          </button>
         </div>
       </div>
     );

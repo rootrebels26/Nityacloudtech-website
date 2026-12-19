@@ -17,7 +17,6 @@ import {
   Layers,
   Lightbulb,
   Lock,
-  Maximize2,
   MessageSquare,
   Mic,
   MicOff,
@@ -285,20 +284,22 @@ export default function InterviewCoachStudio({
   // Camera presence & display freeze proctor state
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [freezeGuardEnabled, setFreezeGuardEnabled] = useState(true);
-  const [cameraPipMinimized, setCameraPipMinimized] = useState(false);
+  const [cameraPipMinimized, setCameraPipMinimized] = useState(true);
   const [cameraWidth, setCameraWidth] = useState(240);
-  const [cameraPos, setCameraPos] = useState({ x: 24, y: 140 });
+  const [cameraPos, setCameraPos] = useState({ x: 20, y: 140 });
   const [isDraggingCamera, setIsDraggingCamera] = useState(false);
   const dragOffsetRef = useRef({ x: 0, y: 0 });
   const isDraggingRef = useRef(false);
+  const shortcutStartRef = useRef({ x: 0, y: 0 });
+  const shortcutDidDragRef = useRef(false);
   const resizeDirRef = useRef<
     "left" | "right" | "bottom" | "bottom-right" | "bottom-left" | "top-right" | "top-left" | null
   >(null);
-  const resizeStartRef = useRef({ x: 0, y: 0, width: 240, posX: 24 });
+  const resizeStartRef = useRef({ x: 0, y: 0, width: 240, posX: 20 });
 
   useEffect(() => {
-    const defaultX = Math.max(12, window.innerWidth - 264);
-    const defaultY = Math.max(72, window.innerHeight - 280);
+    const defaultX = 20;
+    const defaultY = Math.max(72, window.innerHeight - 84);
     setCameraPos({ x: defaultX, y: defaultY });
   }, []);
 
@@ -336,8 +337,14 @@ export default function InterviewCoachStudio({
 
       if (!isDraggingRef.current) return;
       e.preventDefault();
-      const maxX = Math.max(10, window.innerWidth - cameraWidth - 10);
-      const maxY = Math.max(60, window.innerHeight - pipH - 10);
+      if (
+        Math.abs(e.clientX - shortcutStartRef.current.x) > 5 ||
+        Math.abs(e.clientY - shortcutStartRef.current.y) > 5
+      ) {
+        shortcutDidDragRef.current = true;
+      }
+      const maxX = Math.max(10, window.innerWidth - (cameraPipMinimized ? 58 : cameraWidth + 10));
+      const maxY = Math.max(60, window.innerHeight - (cameraPipMinimized ? 58 : pipH + 10));
       setCameraPos({
         x: Math.min(Math.max(10, e.clientX - dragOffsetRef.current.x), maxX),
         y: Math.min(Math.max(60, e.clientY - dragOffsetRef.current.y), maxY),
@@ -357,8 +364,8 @@ export default function InterviewCoachStudio({
     const onTouchMove = (e: TouchEvent) => {
       if (!isDraggingRef.current || e.touches.length !== 1) return;
       const t = e.touches[0];
-      const maxX = Math.max(10, window.innerWidth - cameraWidth - 10);
-      const maxY = Math.max(60, window.innerHeight - pipH - 10);
+      const maxX = Math.max(10, window.innerWidth - (cameraPipMinimized ? 58 : cameraWidth + 10));
+      const maxY = Math.max(60, window.innerHeight - (cameraPipMinimized ? 58 : pipH + 10));
       setCameraPos({
         x: Math.min(Math.max(10, t.clientX - dragOffsetRef.current.x), maxX),
         y: Math.min(Math.max(60, t.clientY - dragOffsetRef.current.y), maxY),
@@ -381,7 +388,7 @@ export default function InterviewCoachStudio({
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
     };
-  }, [cameraWidth]);
+  }, [cameraWidth, cameraPipMinimized]);
 
   const startCameraResize = (
     dir: "left" | "right" | "bottom" | "bottom-right" | "bottom-left" | "top-right" | "top-left",
@@ -1682,7 +1689,14 @@ export default function InterviewCoachStudio({
                     partTitle={question?.category || ""}
                     partProgress={question ? `Q${question.seq}` : ""}
                     personaKey={personaKey}
-                    onPersonaChange={setPersonaKey}
+                    onPersonaChange={(next) => {
+                      setPersonaKey(next);
+                      setVoiceName("");
+                      if (!muted && (spokenText || question?.question)) {
+                        setState("speaking");
+                        setSpeakTrigger((n) => n + 1);
+                      }
+                    }}
                     onReplay={() => {
                       if (question) setSpokenText(question.question);
                       setState("speaking");
@@ -1705,6 +1719,7 @@ export default function InterviewCoachStudio({
                     rate={rate}
                     pitch={pitch}
                     voiceName={voiceName || null}
+                    gender={personaKey === "elena" ? "female" : "male"}
                     onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
                     onVoicesLoaded={setVoiceOptions}
                   />
@@ -1849,29 +1864,59 @@ export default function InterviewCoachStudio({
               </Card>
             </div>
 
-            {/* Draggable & Edge/Corner Resizable Floating Camera PIP Panel */}
+            {/* Circular Camera Shortcut + Expandable Square Proctoring Card */}
             {cameraEnabled ? (
               <>
-                {cameraPipMinimized ? (
-                  <button
-                    type="button"
-                    onClick={() => setCameraPipMinimized(false)}
-                    style={{ left: `${cameraPos.x}px`, top: `${cameraPos.y}px` }}
-                    className="fixed z-40 flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#5A4BDA]/50 bg-[#1B1B1E]/90 px-3.5 text-xs font-semibold text-[#FFFFFF] shadow-xl backdrop-blur-md transition hover:scale-105"
-                    title="Expand Camera Panel"
-                  >
-                    <Camera size={14} className="text-cyan-400" />
-                    <span>Camera ({proctorState.faceCount} face)</span>
-                    <Maximize2 size={12} className="text-[#94A3B8]" />
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    shortcutDidDragRef.current = false;
+                    shortcutStartRef.current = { x: e.clientX, y: e.clientY };
+                    startCameraDragMouse(e);
+                  }}
+                  onTouchStart={startCameraDragTouch}
+                  onClick={() => {
+                    if (shortcutDidDragRef.current) return;
+                    setCameraPipMinimized((prev) => !prev);
+                  }}
+                  style={{ left: `${cameraPos.x}px`, top: `${cameraPos.y}px` }}
+                  className={`fixed z-50 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-[#FFFFFF]/15 bg-[#1B1C22] text-[#FFFFFF] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:scale-105 hover:border-emerald-400/60 ${
+                    !cameraPipMinimized ? "ring-2 ring-emerald-400/50" : ""
+                  }`}
+                  title={
+                    cameraPipMinimized
+                      ? "Click to show camera (or drag to move)"
+                      : "Click to hide camera (or drag to move)"
+                  }
+                >
+                  <Camera size={20} className="text-[#F8FAFC]" />
+                  <span
+                    className={`absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-[#1B1C22] ${
+                      proctorState.multiPersonDetected || proctorState.isFrozen
+                        ? "bg-red-500"
+                        : "bg-emerald-400"
+                    }`}
+                  />
+                </button>
                 <div
                   style={
                     cameraPipMinimized
                       ? undefined
                       : {
-                          left: `${cameraPos.x}px`,
-                          top: `${cameraPos.y}px`,
+                          left: `${
+                            typeof window !== "undefined" &&
+                            cameraPos.x + 60 + cameraWidth <= window.innerWidth - 12
+                              ? cameraPos.x + 60
+                              : Math.max(12, cameraPos.x - cameraWidth - 12)
+                          }px`,
+                          top: `${
+                            typeof window !== "undefined"
+                              ? Math.min(
+                                  Math.max(64, cameraPos.y - cameraWidth / 2 + 24),
+                                  Math.max(64, window.innerHeight - cameraWidth - 12)
+                                )
+                              : cameraPos.y
+                          }px`,
                           width: `${cameraWidth}px`,
                           height: `${cameraWidth}px`,
                         }
@@ -1879,7 +1924,7 @@ export default function InterviewCoachStudio({
                   className={
                     cameraPipMinimized
                       ? "pointer-events-none fixed -left-[9999px] h-1 w-1 opacity-0"
-                      : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border-2 border-[var(--ui-border-strong)] bg-[#020617] shadow-2xl ${
+                      : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${
                           isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
                         }`
                   }

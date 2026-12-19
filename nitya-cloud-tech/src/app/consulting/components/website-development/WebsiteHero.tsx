@@ -1,39 +1,18 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
-  Globe2,
-  LayoutPanelTop,
   MonitorSmartphone,
-  SearchCheck,
 } from "lucide-react";
 
 const proofPoints = [
   "Lead-focused website strategy",
   "Mobile-first responsive experience",
   "SEO-ready architecture",
-];
-
-const serviceAreas = [
-  {
-    title: "Corporate Websites",
-    icon: Globe2,
-  },
-  {
-    title: "Business Landing Pages",
-    icon: LayoutPanelTop,
-  },
-  {
-    title: "Website Redesign & Modernization",
-    icon: MonitorSmartphone,
-  },
-  {
-    title: "SEO-Optimized Development",
-    icon: SearchCheck,
-  },
 ];
 
 const quickStats = [
@@ -119,54 +98,14 @@ export default function WebsiteHero() {
             transition={{ duration: 0.8, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="relative"
           >
-            <div className="rounded-2xl border-2 border-[#111111] bg-white p-4 shadow-[6px_6px_0_#C9B3FF]">
-              <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#111111] p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#7CFF00]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#C9B3FF]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-white/50" />
-                  </div>
-                  <span className="font-y2k-mono text-xs font-bold tracking-[0.2em] text-[#7CFF00]">
-                   OUR APPROACH
-                  </span>
-                </div>
-
-                <div className="mt-5 rounded-xl border border-[#111111] bg-white p-4 text-[#111111]">
-                  <div className="rounded-xl border border-[#111111]/20 bg-[#F3ECFF] p-5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-blue-900">
-                      Website strategy
-                    </p>
-                    <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-                     Built for Credibility, Visibility, and Business Growth
-                    </h2>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                      {serviceAreas.map((item) => {
-                        const Icon = item.icon;
-
-                        return (
-                          <div
-                            key={item.title}
-                            className="rounded-2xl border border-blue-100 bg-white px-4 py-3"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-900">
-                                <Icon size={17} />
-                              </div>
-                              <p className="text-sm font-medium text-slate-800">
-                                {item.title}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                 
-                </div>
-              </div>
-            </div>
+            <Image
+              src="/icons/webdev.png"
+              alt="Website Development Services illustration"
+              width={520}
+              height={420}
+              priority
+              className="mx-auto h-auto w-full max-w-[420px] object-contain"
+            />
 
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               {quickStats.map((item) => (

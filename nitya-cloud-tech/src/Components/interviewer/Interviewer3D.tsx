@@ -13,6 +13,7 @@ type Props = {
   rate?: number;
   pitch?: number;
   voiceName?: string | null;
+  gender?: "male" | "female";
   onSpeakEnd?: () => void;
   onVoicesLoaded?: (names: string[]) => void;
 };
@@ -33,6 +34,7 @@ export default function Interviewer3D({
   rate = 1,
   pitch = 1,
   voiceName = null,
+  gender = "male",
   onSpeakEnd,
   onVoicesLoaded,
 }: Props) {
@@ -48,6 +50,7 @@ export default function Interviewer3D({
       rate,
       pitch,
       voiceName,
+      gender,
     });
 
   useEffect(() => {

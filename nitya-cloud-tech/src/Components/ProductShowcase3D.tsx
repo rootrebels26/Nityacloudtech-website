@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Check,
   CheckCircle2,
   Clock,
   FileCheck2,
@@ -19,76 +19,20 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-type ResumeTab = "ats" | "rewrite" | "export";
-type InterviewRole = "fabric" | "analytics" | "cloud";
+const RESUME_HIGHLIGHTS = [
+  "ATS + DOCX Support",
+  "Role Fit Check",
+  "Bullet Rewriter",
+];
 
-const RESUME_TABS: Record<
-  ResumeTab,
-  {
-    label: string;
-    score: number;
-    metricLabel: string;
-    checks: string[];
-  }
-> = {
-  ats: {
-    label: "ATS + DOCX Support",
-    score: 92,
-    metricLabel: "ATS Match",
-    checks: ["Keywords Matched", "Sections Complete", "Formatting Clean"],
-  },
-  rewrite: {
-    label: "Role Fit Check",
-    score: 95,
-    metricLabel: "Role Fit",
-    checks: ["Impact Bullets", "Quantified Metrics", "Stack Alignment"],
-  },
-  export: {
-    label: "Bullet Rewriter",
-    score: 100,
-    metricLabel: "Export Sync",
-    checks: ["PDF Verified", "DOCX Editable", "Zero PII Logs"],
-  },
-};
-
-const INTERVIEW_ROLES: Record<
-  InterviewRole,
-  {
-    label: string;
-    score: string;
-    comm: number;
-    tech: number;
-    conf: number;
-  }
-> = {
-  fabric: {
-    label: "Active Time Only",
-    score: "8.4",
-    comm: 88,
-    tech: 84,
-    conf: 82,
-  },
-  analytics: {
-    label: "No Idle Billing",
-    score: "8.7",
-    comm: 90,
-    tech: 86,
-    conf: 85,
-  },
-  cloud: {
-    label: "Structured Report",
-    score: "8.9",
-    comm: 91,
-    tech: 89,
-    conf: 87,
-  },
-};
+const INTERVIEW_HIGHLIGHTS = [
+  { label: "Active Time Only", icon: Clock },
+  { label: "No Idle Billing", icon: ShieldCheck },
+  { label: "Structured Report", icon: TrendingUp },
+];
 
 export default function ProductShowcase3D() {
   const router = useRouter();
-  const [activeResumeTab, setActiveResumeTab] = useState<ResumeTab>("ats");
-  const [activeInterviewRole, setActiveInterviewRole] =
-    useState<InterviewRole>("fabric");
   const [sessionUser, setSessionUser] = useState<{ email: string; role: string } | null>(null);
   const [sessionLoaded, setSessionLoaded] = useState(false);
 
@@ -138,9 +82,6 @@ export default function ProductShowcase3D() {
     }
     router.push("/login?next=/dashboard/interview");
   };
-
-  const resumePreview = RESUME_TABS[activeResumeTab];
-  const interviewPreview = INTERVIEW_ROLES[activeInterviewRole];
 
   return (
     <section
@@ -239,83 +180,29 @@ export default function ProductShowcase3D() {
                 </ul>
               </div>
 
-              {/* Right Laptop / Studio Preview */}
-              <div className="rounded-xl border border-[#CBD5E1] bg-[#0F172A] p-2.5 shadow-lg">
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-rose-400" />
-                    <span className="h-2 w-2 rounded-full bg-amber-400" />
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  </div>
-                  <span className="text-[10px] font-medium text-[#94A3B8]">
-                    Resume Studio
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-[0.82fr_1.4fr] overflow-hidden rounded-lg bg-[#FFFFFF]">
-                  {/* Mini Sidebar */}
-                  <div className="bg-[#1E1B4B] p-2.5 text-[10px] text-[#E2E8F0]">
-                    <p className="font-bold text-[#FFFFFF]">Workspace</p>
-                    <ul className="mt-2 space-y-1.5 text-[9px] text-[#CBD5E1]">
-                      <li className="rounded bg-[#4361EE] px-1.5 py-1 font-semibold text-[#FFFFFF]">
-                        Build Resume
-                      </li>
-                      <li className="px-1.5 py-0.5">Templates</li>
-                      <li className="px-1.5 py-0.5">ATS Check</li>
-                      <li className="px-1.5 py-0.5">My Resumes</li>
-                    </ul>
-                  </div>
-
-                  {/* Mini Analysis Panel */}
-                  <div className="p-3">
-                    <p className="text-[10px] font-bold text-[#111827]">
-                      Resume Analysis
-                    </p>
-                    <div className="mt-2 flex items-center gap-2.5">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full border-4 border-emerald-500 bg-emerald-50">
-                        <span className="text-xs font-extrabold text-[#111827]">
-                          {resumePreview.score}%
-                        </span>
-                      </div>
-                      <div className="space-y-1 text-[9px] text-[#374151]">
-                        {resumePreview.checks.map((chk) => (
-                          <div key={chk} className="flex items-center gap-1">
-                            <Check className="h-2.5 w-2.5 text-emerald-600" />
-                            <span>{chk}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="mt-2.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
-                      <p className="text-[9px] font-bold text-[#111827]">
-                        {resumePreview.metricLabel} Ready
-                      </p>
-                      <p className="text-[8px] text-[#64748B]">
-                        Microsoft Fabric • PySpark • SQL
-                      </p>
-                    </div>
-                  </div>
-                </div>
+              {/* Right Resume Illustration */}
+              <div className="flex items-center justify-center rounded-xl bg-gradient-to-br from-[#F8FAFF] to-[#EEF2FF]/70 p-4">
+                <Image
+                  src="/images/resume.png"
+                  alt="AI Resume Builder ATS analysis and template preview"
+                  width={420}
+                  height={420}
+                  className="h-auto w-full max-w-[230px] object-contain drop-shadow-[0_12px_24px_rgba(67,97,238,0.14)] transition duration-300 hover:scale-[1.03]"
+                />
               </div>
             </div>
 
-            {/* Card Footer Tabs + CTA */}
+            {/* Card Footer Highlights + CTA */}
             <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                {(Object.keys(RESUME_TABS) as ResumeTab[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setActiveResumeTab(key)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                      activeResumeTab === key
-                        ? "bg-[#EEF2FF] text-[#4361EE]"
-                        : "text-[#475569] hover:bg-[#F1F5F9]"
-                    }`}
+                {RESUME_HIGHLIGHTS.map((label) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]"
                   >
-                    <FileCheck2 className="h-3 w-3" />
-                    {RESUME_TABS[key].label}
-                  </button>
+                    <FileCheck2 className="h-3 w-3 text-[#4361EE]" />
+                    {label}
+                  </span>
                 ))}
               </div>
 
@@ -374,109 +261,29 @@ export default function ProductShowcase3D() {
                 </ul>
               </div>
 
-              {/* Right Laptop / Studio Preview */}
-              <div className="rounded-xl border border-[#CBD5E1] bg-[#0F172A] p-2.5 shadow-lg">
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full bg-rose-400" />
-                    <span className="h-2 w-2 rounded-full bg-amber-400" />
-                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  </div>
-                  <span className="text-[10px] font-medium text-[#94A3B8]">
-                    Interview Studio
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-[1.1fr_1fr] gap-2 overflow-hidden rounded-lg bg-[#0B1220] p-2.5">
-                  {/* Mini Interviewer Stage */}
-                  <div className="flex flex-col items-center justify-between rounded-lg border border-[#FFFFFF]/10 bg-[#111827] p-2.5 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-600 text-xs font-bold text-[#FFFFFF]">
-                      AI
-                    </div>
-                    <p className="mt-1.5 text-[9px] font-semibold text-[#E2E8F0]">
-                      Alex Vance · Lead
-                    </p>
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                      <span className="text-[8px] text-[#94A3B8]">Live Session</span>
-                    </div>
-                  </div>
-
-                  {/* Mini AI Feedback Card */}
-                  <div className="rounded-lg bg-[#FFFFFF] p-2.5">
-                    <p className="text-[10px] font-bold text-[#111827]">AI Feedback</p>
-                    <div className="mt-1.5 flex items-baseline gap-1">
-                      <span className="text-lg font-extrabold text-[#111827]">
-                        {interviewPreview.score}
-                      </span>
-                      <span className="text-[9px] text-[#64748B]">/ 10</span>
-                    </div>
-                    <div className="mt-2 space-y-1.5 text-[8px] text-[#475569]">
-                      <div>
-                        <div className="flex justify-between">
-                          <span>Communication</span>
-                          <span>{interviewPreview.comm}%</span>
-                        </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
-                          <div
-                            className="h-1 rounded-full bg-emerald-500"
-                            style={{ width: `${interviewPreview.comm}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between">
-                          <span>Technical Depth</span>
-                          <span>{interviewPreview.tech}%</span>
-                        </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
-                          <div
-                            className="h-1 rounded-full bg-[#4361EE]"
-                            style={{ width: `${interviewPreview.tech}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between">
-                          <span>Confidence</span>
-                          <span>{interviewPreview.conf}%</span>
-                        </div>
-                        <div className="mt-0.5 h-1 rounded-full bg-[#E2E8F0]">
-                          <div
-                            className="h-1 rounded-full bg-cyan-500"
-                            style={{ width: `${interviewPreview.conf}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              {/* Right Interviewer Illustration */}
+              <div className="flex items-center justify-center rounded-xl bg-gradient-to-br from-[#F8FAFF] to-[#EDE9FE]/70 p-4">
+                <Image
+                  src="/icons/interviewer.png"
+                  alt="AI Interview Coach mock interview and rubric feedback preview"
+                  width={420}
+                  height={420}
+                  className="h-auto w-full max-w-[230px] object-contain drop-shadow-[0_12px_24px_rgba(67,97,238,0.14)] transition duration-300 hover:scale-[1.03]"
+                />
               </div>
             </div>
 
-            {/* Card Footer Tabs + CTA */}
+            {/* Card Footer Highlights + CTA */}
             <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                {(Object.keys(INTERVIEW_ROLES) as InterviewRole[]).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setActiveInterviewRole(key)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                      activeInterviewRole === key
-                        ? "bg-[#EEF2FF] text-[#4361EE]"
-                        : "text-[#475569] hover:bg-[#F1F5F9]"
-                    }`}
+                {INTERVIEW_HIGHLIGHTS.map(({ label, icon: Icon }) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]"
                   >
-                    {key === "fabric" ? (
-                      <Clock className="h-3 w-3" />
-                    ) : key === "analytics" ? (
-                      <ShieldCheck className="h-3 w-3" />
-                    ) : (
-                      <TrendingUp className="h-3 w-3" />
-                    )}
-                    {INTERVIEW_ROLES[key].label}
-                  </button>
+                    <Icon className="h-3 w-3 text-[#4361EE]" />
+                    {label}
+                  </span>
                 ))}
               </div>
 
