@@ -411,7 +411,7 @@ class LocalHeuristicProvider(BaseAIProvider):
             "objective", "career objective", "personal details", "certifications", "awards",
             "achievements", "interests", "references", "technical skills", "core competencies"
         }
-        for line in lines[:12]:
+        for line in lines[:20]:
             l_clean = line.strip()
             l_lower = l_clean.lower()
             if not l_clean or re.match(r'^[\[\](){}\s]+$', l_clean) or re.match(r'^\[\[page\s+\d+\]\]$', l_lower):
@@ -422,20 +422,24 @@ class LocalHeuristicProvider(BaseAIProvider):
                 continue
             if "@" in l_clean or "http" in l_clean or re.search(r'\d{3,}', l_clean):
                 continue
-            if (location and l_clean == location) or re.search(r',\s*[A-Z]{2}\b', l_clean):
+            if (location and l_clean == location) or re.search(r',\s*(?:[A-Z]{2}|[A-Za-z.\s-]{2,25})$', l_clean):
                 continue
             words = l_clean.split()
-            if 1 <= len(words) <= 5 and all(w[0].isupper() for w in words if w.isalpha()) and len(l_clean) <= 45:
+            if 2 <= len(words) <= 5 and all(w[0].isupper() for w in words if w.isalpha()) and len(l_clean) <= 45:
                 candidate_name = l_clean
                 break
 
         if not candidate_name:
-            for line in lines[:8]:
+            for line in lines[:12]:
                 l_clean = line.strip()
                 l_lower = l_clean.lower()
                 if (
                     l_clean
                     and l_lower not in skip_name_keywords
+                    and "@" not in l_clean
+                    and "http" not in l_lower
+                    and not re.search(r'\d{3,}', l_clean)
+                    and not re.search(r',\s*(?:[A-Z]{2}|[A-Za-z.\s-]{2,25})$', l_clean)
                     and not re.match(r'^[\[\](){}\s]+$', l_clean)
                     and not re.match(r'^\[\[page\s+\d+\]\]$', l_lower)
                 ):

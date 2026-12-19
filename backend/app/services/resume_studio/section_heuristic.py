@@ -125,6 +125,9 @@ def parse_header_section(text: str) -> Dict[str, Any]:
             continue
         if "|" in cand and len(cand) > 35:
             continue
+        # Never treat a "City, ST" or "City, Country" location line as the candidate's full name
+        if "," in cand and re.match(r'^[A-Z][a-zA-Z.\s-]{1,25},\s*(?:[A-Z]{2}|[A-Za-z.\s-]{2,25})(?:,\s*[A-Za-z.\s-]{2,25})?$', cand):
+            continue
         tokens = [t for t in cand.split() if any(c.isalpha() for c in t)]
         if 4 <= len(tokens) <= 7 and TITLE_KEYWORDS.search(cand) and not TITLE_KEYWORDS.search(" ".join(tokens[:2])):
             # Split single-space merged "First Last ROLE TITLE" (e.g. "Aditya Chandak AZURE DATA ENGINEER")
@@ -637,6 +640,17 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
                     current["tech_stack"].append(ts)
             continue
 
+        # Never treat a standalone date or date-range line (e.g. "Jan 2023 - present", "Jan 2021") as a project title
+        if DATE_RANGE_RE.fullmatch(cleaned) or SINGLE_DATE_RE.fullmatch(cleaned):
+            if current:
+                dm_p = DATE_RANGE_RE.fullmatch(cleaned)
+                if dm_p:
+                    current["start_date"] = current["start_date"] or dm_p.group(1)
+                    current["end_date"] = current["end_date"] or dm_p.group(2)
+                else:
+                    current["start_date"] = current["start_date"] or cleaned
+            continue
+
         # Extract URLs if present
         urls = URL_REGEX.findall(cleaned)
         link = urls[0].rstrip(".,;)") if urls else None
@@ -670,9 +684,10 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             cleaned_header = m_numbered.group(2).strip() if m_numbered else cleaned
             parts = [p.strip() for p in cleaned_header.split("|") if p.strip()]
             name = parts[0]
-            # Strip URL from name if present
+            # Strip URL and any leftover empty parentheses/brackets from name
             if link:
                 name = name.replace(link, "").replace(link.replace("https://", ""), "").strip(" -–|:")
+            name = re.sub(r'\(\s*\)|\[\s*\]', '', name).strip(" -–|:")
             tech_stack: List[str] = []
             desc: Optional[str] = None
 

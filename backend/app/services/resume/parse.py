@@ -135,7 +135,7 @@ def _entries(lines: List[str], *, project_mode: bool = False) -> List[List[str]]
                 for prev in current
             )
         )
-        if current and not stripped.startswith(BULLET_PREFIXES) and (
+        if current and not stripped.startswith(BULLET_PREFIXES) and not (project_mode and _is_date_only(stripped)) and (
             _looks_like_entry_header(stripped)
             or is_numbered
             or is_followed_by_stack
@@ -218,6 +218,9 @@ def _extract_projects(lines: List[str]) -> List[dict]:
             ]
         else:
             name = header
+        name = re.sub(r"\(\s*\)|\[\s*\]", "", name).strip(" -–|:")
+        if not name or _is_date_only(name):
+            continue
 
         body_lines: List[str] = []
         github_url = ""
@@ -350,7 +353,7 @@ def _contact(text: str, header_lines: List[str]) -> dict:
             if len(cols) == 2 and 1 <= len(cols[0].split()) <= 4:
                 name = cols[0]
                 continue
-        if not name and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60 and not any(ch.isdigit() for ch in candidate) and not loc_re.search(candidate):
+        if not name and "," not in candidate and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60 and not any(ch.isdigit() for ch in candidate) and not loc_re.search(candidate):
             name = candidate
             continue
         if not location and (loc_re.search(candidate) or ("," in candidate and len(candidate) <= 45 and not any(ch.isdigit() for ch in candidate))):
