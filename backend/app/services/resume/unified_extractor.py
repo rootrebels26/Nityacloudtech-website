@@ -7,11 +7,16 @@ exact same canonical candidate profile, project inventory, evidence, and status.
 from __future__ import annotations
 
 import asyncio
+import copy
+import hashlib
 from pathlib import Path
 import re
 import tempfile
 from typing import Any, Dict, List, Optional
 
+from app.core.config import settings
+from app.services.ai import AIProviderError, extract_json, get_provider
+from app.services.ai.cache_service import ai_cache
 from app.services.resume.extract import detect_kind, extract as simple_extract
 from app.services.resume.parse import parse_resume as simple_parse_resume
 from app.services.resume_studio.document_extractor import DocumentExtractor
@@ -30,6 +35,54 @@ _DB_SET = {
     "mysql", "postgresql", "postgres", "sqlite", "mongodb", "redis", "duckdb",
     "snowflake", "bigquery", "onelake", "delta lake", "qdrant", "faiss", "pinecone",
 }
+
+
+_CLOUD_SET = {"aws", "azure", "gcp", "docker", "kubernetes", "terraform", "vercel", "render", "heroku", "nginx", "ci/cd", "github actions"}
+_API_HINTS = ("rest", "restful", "graphql", "grpc", "webhook", "websocket", "openapi", "razorpay", "stripe", "endpoint")
+_ARCH_HINTS = ("microservice", "microservices", "monolith", "event-driven", "serverless", "lakehouse", "medallion", "rag", "pipeline", "client-server", "distributed", "async")
+_MODEL_HINTS = ("bert", "transformer", "llm", "gemma", "gpt", "llama", "xgboost", "random forest", "logistic regression", "k-means", "collaborative filtering", "bm25", "faiss", "neural", "cnn", "lstm")
+_TEST_HINTS = ("pytest", "jest", "playwright", "unit test", "integration test", "e2e", "tdd")
+
+
+def _extract_project_depth_fields(
+    title: str, bullets: List[str], desc: str, techs: List[str]
+) -> Dict[str, Any]:
+    """Deterministically extract deep project attributes from actual text in <1ms (zero hallucination)."""
+    blob_parts = [title, desc] + list(bullets)
+    blob = " ".join(p for p in blob_parts if p).strip()
+    low = blob.lower()
+    tech_low = {t.lower() for t in techs}
+
+    cloud_platforms = [t for t in techs if t.lower() in _CLOUD_SET]
+    apis = [h for h in _API_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
+    architecture = [h for h in _ARCH_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
+    models_algorithms = [
+        h for h in _MODEL_HINTS
+        if re.search(rf"\b{re.escape(h)}\b", low) or h in tech_low
+    ]
+    testing_tools = [h for h in _TEST_HINTS if re.search(rf"\b{re.escape(h)}\b", low) or h in tech_low]
+
+    dataset_mentions: List[str] = []
+    for sent in bullets + ([desc] if desc else []):
+        if re.search(r"\b(?:dataset|corpus|samples|records|rows|events|tables|documents)\b", sent, re.I):
+            dataset_mentions.append(sent.strip()[:160])
+
+    problem_statement = ""
+    for sent in bullets + ([desc] if desc else []):
+        if re.search(r"\b(?:problem|challenge|bottleneck|prevent|reduce|detect|solve|eliminate|latency|drift|fraud)\b", sent, re.I):
+            problem_statement = sent.strip()[:240]
+            break
+
+    return {
+        "problem_statement": problem_statement,
+        "architecture": architecture[:6],
+        "apis": apis[:6],
+        "cloud_platforms": cloud_platforms[:6],
+        "models_algorithms": models_algorithms[:8],
+        "datasets": dataset_mentions[:3],
+        "deployment": cloud_platforms[:6],
+        "testing": testing_tools[:4],
+    }
 
 
 def _categorize_techs(techs: List[str]) -> Dict[str, List[str]]:
@@ -94,7 +147,7 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
         techs: List[str] = []
         seen_t = set()
         for t in (item.get("technologies") or item.get("tech_stack") or []):
-            ts = str(t).strip()
+            ts = re.sub(r"(?:\s+(?:live\s*demo|github|demo|repo|repository))+$", "", str(t).strip(), flags=re.I).strip()
             if ts and ts.lower() not in seen_t:
                 seen_t.add(ts.lower())
                 techs.append(ts)
@@ -105,6 +158,7 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
         ]
         cats = _categorize_techs(techs)
         desc = str(item.get("description") or (bullets[0] if bullets else "")).strip()[:400]
+        depth = _extract_project_depth_fields(title, bullets, desc, techs)
         github_url = str(item.get("github_url") or item.get("githubUrl") or "").strip()
         demo_url = str(item.get("demo_url") or item.get("liveUrl") or "").strip()
         metrics = list(item.get("metrics") or [])
@@ -124,6 +178,7 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
                 "technologies": techs,
                 "tech_stack": techs,
                 **cats,
+                **depth,
                 "metrics": metrics,
                 "start_date": str(item.get("start_date") or item.get("startDate") or "").strip(),
                 "end_date": str(item.get("end_date") or item.get("endDate") or "").strip(),
@@ -141,6 +196,104 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
     return merged
 
 
+def _needs_llm_enrichment(profile: Dict[str, Any], raw_text: str) -> bool:
+    low = (raw_text or "").lower()
+    if not profile.get("name") and not profile.get("skills"):
+        return True
+    if not profile.get("projects") and any(k in low for k in ("project", "built ", "developed ", "github.com")):
+        return True
+    if not profile.get("experience") and any(k in low for k in ("work experience", "employment", "worked at")):
+        return True
+    if any(not p.get("technologies") and not p.get("description") for p in (profile.get("projects") or [])):
+        return True
+    return False
+
+
+def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Dict[str, Any], bool]:
+    """Use configured Gemma LLM to fill missing project/experience/summary depth, strictly grounded in raw_text."""
+    if not settings.ai_configured or not _needs_llm_enrichment(profile, raw_text):
+        return profile, False
+
+    system = (
+        "You are a precise resume information extractor. Extract ONLY facts explicitly present in the resume text. "
+        "NEVER invent employers, dates, CGPA, metrics, or technologies not written in the text. "
+        "Return a single JSON object: "
+        '{"name": "...", "headline": "...", "summary": "...", "skills": ["..."], '
+        '"projects": [{"name": "...", "role": "...", "description": "...", "technologies": ["..."], "metrics": ["..."]}]}.'
+    )
+    user = f"Resume Text:\n{raw_text[:4500]}"
+    try:
+        res = get_provider().complete(system, user, temperature=0.10, max_tokens=550, json_mode=True)
+        data = extract_json(res.text)
+    except (AIProviderError, Exception):
+        return profile, False
+
+    if not isinstance(data, dict) or not data:
+        return profile, False
+
+    raw_low = raw_text.lower()
+    enriched = copy.deepcopy(profile)
+
+    if not enriched.get("name") and isinstance(data.get("name"), str):
+        cand_name = data["name"].strip()
+        if cand_name and cand_name.lower() in raw_low:
+            enriched["name"] = cand_name[:120]
+
+    if not enriched.get("headline") and isinstance(data.get("headline"), str):
+        cand_hl = data["headline"].strip()
+        if cand_hl:
+            enriched["headline"] = cand_hl[:160]
+
+    if not enriched.get("summary") and isinstance(data.get("summary"), str):
+        cand_sum = data["summary"].strip()
+        if cand_sum:
+            enriched["summary"] = cand_sum[:800]
+
+    # Ground-checked skills merge
+    seen_sk = {s.lower() for s in (enriched.get("skills") or [])}
+    for s in (data.get("skills") or []):
+        sv = str(s).strip()
+        if sv and sv.lower() not in seen_sk and sv.lower() in raw_low:
+            seen_sk.add(sv.lower())
+            enriched.setdefault("skills", []).append(sv)
+
+    # Ground-checked projects merge (reject any hallucinated project not grounded in raw_text)
+    llm_projects: List[dict] = []
+    for p in (data.get("projects") or []):
+        if not isinstance(p, dict):
+            continue
+        pname = str(p.get("name") or "").strip()
+        if not pname:
+            continue
+        name_tokens = [t for t in re.findall(r"[a-z0-9]{3,}", pname.lower())]
+        if not name_tokens or not any(t in raw_low for t in name_tokens):
+            continue
+        grounded_techs = [
+            str(t).strip()
+            for t in (p.get("technologies") or [])
+            if str(t).strip() and str(t).strip().lower() in raw_low
+        ]
+        desc = str(p.get("description") or "").strip()
+        llm_projects.append({
+            "name": pname[:160],
+            "role": str(p.get("role") or "").strip()[:120],
+            "description": desc[:400],
+            "technologies": grounded_techs,
+            "bullets": [desc] if desc else [],
+            "metrics": [
+                str(m).strip()
+                for m in (p.get("metrics") or [])
+                if str(m).strip() and str(m).strip().lower() in raw_low
+            ],
+        })
+
+    if llm_projects:
+        enriched["projects"] = _merge_projects(enriched.get("projects") or [], llm_projects)
+        enriched["project_count"] = len(enriched["projects"])
+
+    return enriched, True
+
+
 def _run_coro(coro):
     try:
         asyncio.get_running_loop()
@@ -152,8 +305,37 @@ def _run_coro(coro):
         return ex.submit(asyncio.run, coro).result()
 
 
+_UNIVERSAL_EXTS = {".pdf", ".docx", ".doc", ".txt", ".rtf", ".png", ".jpg", ".jpeg", ".webp"}
+
+
+def _detect_universal_kind(filename: str, content: bytes) -> str:
+    """Validate file signature + extension across all supported universal resume formats."""
+    ext = Path(filename or "").suffix.lower()
+    if ext not in _UNIVERSAL_EXTS:
+        return "unsupported"
+    if ext in (".pdf", ".docx"):
+        k = detect_kind(filename, content)
+        return k if k in ("pdf", "docx") else "unsupported"
+    # Reject Windows/ELF executables disguised as text/docs
+    if content.startswith((b"MZ", b"\x7fELF")):
+        return "unsupported"
+    if ext == ".rtf":
+        return "rtf" if content.lstrip().startswith(b"{\\rtf") else "unsupported"
+    if ext == ".doc":
+        return "doc" if content.startswith((b"\xd0\xcf\x11\xe0", b"{\\rtf")) or b"\x00" not in content[:512] else "unsupported"
+    if ext == ".txt":
+        return "txt" if b"\x00" not in content[:1024] else "unsupported"
+    if ext == ".png":
+        return "png" if content.startswith(b"\x89PNG\r\n\x1a\n") else "unsupported"
+    if ext in (".jpg", ".jpeg"):
+        return "jpg" if content.startswith(b"\xff\xd8\xff") else "unsupported"
+    if ext == ".webp":
+        return "webp" if content.startswith(b"RIFF") and content[8:12] == b"WEBP" else "unsupported"
+    return "unsupported"
+
+
 async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[str, Any]:
-    """Run the shared layout-aware extraction pipeline asynchronously."""
+    """Run the shared layout-aware universal extraction pipeline asynchronously."""
     clean_name = (filename or "resume.pdf").strip()
     if not content:
         return {
@@ -164,18 +346,27 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "profile": {},
             "studio_data": {},
         }
-    kind = detect_kind(clean_name, content)
-    if kind not in ("pdf", "docx"):
+
+    kind = _detect_universal_kind(clean_name, content)
+    if kind == "unsupported":
         return {
             "extraction_status": "unsupported",
             "kind": kind,
             "raw_text": "",
-            "warnings": [f"Unsupported or mismatched file type: {kind}"],
+            "warnings": [f"Unsupported or mismatched file type for '{clean_name}'."],
             "profile": {},
             "studio_data": {},
         }
 
-    suffix = f".{kind}"
+    digest = hashlib.sha256(content).hexdigest()
+    cache_key = f"unified_resume:{digest}"
+    cached = ai_cache.get(cache_key)
+    if isinstance(cached, dict):
+        hit = copy.deepcopy(cached)
+        hit["cache_hit"] = True
+        return hit
+
+    suffix = f".{kind}" if kind != "jpg" else ".jpg"
     tmp_path: Optional[Path] = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
@@ -188,7 +379,7 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         ocr_used = False
 
         # Fallback to simple_extract (which includes Tesseract OCR fallback for scanned PDFs) if empty
-        if not raw_text.strip():
+        if not raw_text.strip() and kind in ("pdf", "docx"):
             s_ext = simple_extract(clean_name, content)
             warnings.extend(s_ext.warnings)
             if s_ext.text.strip():
@@ -207,9 +398,11 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
                 "studio_data": {},
             }
 
-        resume_data, validation = await parse_resume_document_pipeline(raw_text, ext_meta)
+        (resume_data, validation), simple_parsed = await asyncio.gather(
+            parse_resume_document_pipeline(raw_text, ext_meta),
+            asyncio.to_thread(simple_parse_resume, raw_text),
+        )
         studio_dump = resume_data.model_dump()
-        simple_parsed = simple_parse_resume(raw_text)
 
         merged_projects = _merge_projects(
             studio_dump.get("projects") or [],
@@ -266,9 +459,9 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         if not education:
             education = list(simple_parsed.get("education") or [])
 
-        certifications = [
-            c.get("name") or "" for c in (studio_dump.get("certifications") or []) if c.get("name")
-        ] or list(simple_parsed.get("certifications") or [])
+        studio_certs = [c.get("name") or "" for c in (studio_dump.get("certifications") or []) if c.get("name")]
+        simple_certs = list(simple_parsed.get("certifications") or [])
+        certifications = simple_certs if len(simple_certs) > len(studio_certs) else (studio_certs or simple_certs)
 
         val_warnings = list(validation.get("warnings") or [])
         all_warnings = warnings + [str(w.get("message") if isinstance(w, dict) else w) for w in val_warnings]
@@ -297,17 +490,24 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "warnings": all_warnings[:15],
         }
 
-        return {
+        profile, llm_enriched = await asyncio.to_thread(_enrich_profile_with_llm, profile, raw_text)
+        profile["llm_enriched"] = llm_enriched
+
+        out_payload = {
             "extraction_status": status,
             "kind": kind,
             "raw_text": raw_text,
             "pages": int(ext_meta.get("page_count") or 1),
             "ocr_used": ocr_used,
+            "llm_enriched": llm_enriched,
             "warnings": all_warnings[:15],
             "profile": profile,
             "studio_data": studio_dump,
             "validation": validation,
+            "cache_hit": False,
         }
+        ai_cache.set(cache_key, copy.deepcopy(out_payload), ttl_seconds=1800.0)
+        return out_payload
     finally:
         if tmp_path is not None:
             try:

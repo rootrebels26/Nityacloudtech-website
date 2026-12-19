@@ -39,7 +39,11 @@ def _split_sections(text: str) -> Dict[str, List[str]]:
     current = "header"
     for raw_line in text.splitlines():
         line = raw_line.rstrip()
-        heading = _canonical_heading(line) if line.strip() else None
+        stripped = line.strip()
+        if current in ("projects", "experience") and _TECH_LABEL_RE.match(stripped):
+            blocks.setdefault(current, []).append(line)
+            continue
+        heading = _canonical_heading(line) if stripped else None
         if heading:
             current = heading
             blocks.setdefault(current, [])
@@ -77,7 +81,7 @@ def _bullets(lines: List[str]) -> List[str]:
 
 
 _TECH_LABEL_RE = re.compile(
-    r"^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:\s*(.+)$",
+    r"^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:\s*(.*)$",
     re.IGNORECASE,
 )
 _NUMBERED_HEADER_RE = re.compile(r"^\s*\d{1,2}[.)]\s+([A-Z].+)$")
@@ -120,8 +124,8 @@ def _entries(lines: List[str], *, project_mode: bool = False) -> List[List[str]]
             and not re.match(r"^(?:https?://|github\.com/|live\s*demo\s*:|demo\s*:)", stripped, re.I)
             and not _ACTION_VERB_START_RE.match(stripped)
             and not stripped.endswith((".", "!", "?", ","))
-            and len(stripped) < 80
-            and len(stripped.split()) <= 9
+            and len(stripped) < 95
+            and len(stripped.split()) <= 12
             and stripped[0].isupper()
             and any(
                 prev.startswith(BULLET_PREFIXES)
@@ -161,14 +165,14 @@ def _looks_like_entry_header(line: str) -> bool:
 
 
 _TRAILING_DATE_RANGE = re.compile(
-    r"\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:19|20)\d{2}\s*[–—\-to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:(?:19|20)\d{2}|present|current)\s*$",
+    r"\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*-?\s*)?(?:19|20)\d{2}\s*[–—\-to]+\s*(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*-?\s*)?(?:(?:19|20)\d{2}|present|current)(?:\s*\|\s*[^|]{2,45})?\s*$",
     re.IGNORECASE,
 )
 
 
 def _title_and_company(headline: str):
     cleaned = _TRAILING_DATE_RANGE.sub("", headline).strip()
-    for separator in (" at ", " | ", " — ", " – ", ", "):
+    for separator in (" at ", " — ", " – ", " | ", ", "):
         if separator in cleaned:
             left, right = cleaned.split(separator, 1)
             return left.strip()[:160], right.strip()[:160]
@@ -224,10 +228,11 @@ def _extract_projects(lines: List[str]) -> List[dict]:
                 continue
             m_tech = _TECH_LABEL_RE.match(stripped_bl.lstrip("".join(BULLET_PREFIXES)).strip())
             if m_tech:
-                for t in re.split(r"[,/;•·|]", m_tech.group(1)):
-                    ts = t.strip()
-                    if ts and ts not in tech_stack:
-                        tech_stack.append(ts)
+                if m_tech.group(1).strip():
+                    for t in re.split(r"[,/;•·|]", m_tech.group(1)):
+                        ts = _PROJECT_LINK_TRAIL.sub("", t.strip()).strip()
+                        if ts and ts.lower() not in {x.lower() for x in tech_stack}:
+                            tech_stack.append(ts)
                 continue
             for u in _URL_IN_TEXT_RE.findall(stripped_bl):
                 clean_u = u.rstrip(".,;)")
@@ -340,6 +345,11 @@ def _contact(text: str, header_lines: List[str]) -> dict:
         candidate = line.strip()
         if not candidate or "@" in candidate or URL_RE.search(candidate):
             continue
+        if not name and re.search(r"\s{2,}", candidate) and not any(ch.isdigit() for ch in candidate):
+            cols = [c.strip() for c in re.split(r"\s{2,}", candidate) if c.strip()]
+            if len(cols) == 2 and 1 <= len(cols[0].split()) <= 4:
+                name = cols[0]
+                continue
         if not name and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60 and not any(ch.isdigit() for ch in candidate) and not loc_re.search(candidate):
             name = candidate
             continue
@@ -365,10 +375,12 @@ def parse_resume(text: str) -> dict:
     experience = _extract_experience(blocks.get("experience", []))
     projects = _extract_projects(blocks.get("projects", []))
     education = _extract_education(blocks.get("education", []))
+    cert_lines = _clean(blocks.get("certifications", []))
+    joined_certs = " ".join(cert_lines) if any("•" in l or "·" in l for l in cert_lines) else "\n".join(cert_lines)
     certifications = [
-        line.lstrip("".join(BULLET_PREFIXES)).strip()
-        for line in _clean(blocks.get("certifications", []))
-        if line.lstrip("".join(BULLET_PREFIXES)).strip()
+        item.lstrip("".join(BULLET_PREFIXES)).strip()
+        for item in re.split(r"\n|[•·]", joined_certs)
+        if item.lstrip("".join(BULLET_PREFIXES)).strip()
     ][:20]
     achievements = [
         line.lstrip("".join(BULLET_PREFIXES)).strip()

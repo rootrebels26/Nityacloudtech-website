@@ -15,9 +15,9 @@ TITLE_KEYWORDS = re.compile(
     re.IGNORECASE,
 )
 DATE_RANGE_RE = re.compile(
-    r'((?:expected\s+|pursuing\s+)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))'
+    r'((?:expected\s+|pursuing\s+)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))'
     r'\s*(?:[-–—]+|\bto\b)\s*'
-    r'((?:expected\s+|pursuing\s+)?(?:present|current|till\s+date|to\s+date|ongoing|now|till\s+now|continuing|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))',
+    r'((?:expected\s+|pursuing\s+)?(?:present|current|till\s+date|to\s+date|ongoing|now|till\s+now|continuing|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))',
     re.IGNORECASE,
 )
 SINGLE_DATE_RE = re.compile(
@@ -110,29 +110,46 @@ def parse_header_section(text: str) -> Dict[str, Any]:
                         break
             if full_name:
                 break
+        # Handle same-line "Full Name   TITLE" separated by 2+ spaces
+        if not full_name and re.search(r'\s{2,}', cand) and "@" not in cand and not any(ch.isdigit() for ch in cand):
+            cols = [c.strip() for c in re.split(r'\s{2,}', cand) if c.strip()]
+            if len(cols) == 2:
+                c0_toks = [t for t in cols[0].split() if any(c.isalpha() for c in t)]
+                if 1 <= len(c0_toks) <= 4 and not TITLE_KEYWORDS.search(cols[0]) and TITLE_KEYWORDS.search(cols[1]):
+                    full_name = cols[0]
+                    name_idx = idx
+                    headline_from_sameline = cols[1]
+                    break
         low = cand.lower()
         if low in skip_words or "@" in cand or "http" in low or any(ch.isdigit() for ch in cand):
             continue
         if "|" in cand and len(cand) > 35:
             continue
         tokens = [t for t in cand.split() if any(c.isalpha() for c in t)]
+        if 4 <= len(tokens) <= 7 and TITLE_KEYWORDS.search(cand) and not TITLE_KEYWORDS.search(" ".join(tokens[:2])):
+            # Split single-space merged "First Last ROLE TITLE" (e.g. "Aditya Chandak AZURE DATA ENGINEER")
+            split_at = 2
+            full_name = " ".join(tokens[:split_at])
+            name_idx = idx
+            headline_from_sameline = " ".join(tokens[split_at:])
+            break
         if 1 <= len(tokens) <= 4 and len(cand) <= 45 and not TITLE_KEYWORDS.search(cand):
             full_name = cand
             name_idx = idx
             break
 
-    # Headline: short line directly under full_name that looks like a role/tagline
-    headline: Optional[str] = None
-    if name_idx >= 0 and name_idx + 1 < len(lines):
+    # Headline: short line directly under full_name (or same-line right column)
+    headline: Optional[str] = locals().get("headline_from_sameline")
+    if not headline and name_idx >= 0 and name_idx + 1 < len(lines):
         next_l = lines[name_idx + 1]
         if "@" not in next_l and "http" not in next_l.lower() and not PHONE_REGEX.search(next_l):
-            if len(next_l) <= 65 and "|" not in next_l and "," not in next_l:
+            if len(next_l) <= 85 and (TITLE_KEYWORDS.search(next_l) or ("|" not in next_l and "," not in next_l)):
                 headline = next_l
 
-    # Location: City, State/Country in header only
+    # Location: City, State/Country in header only (never cross newlines)
     location_obj = None
     loc_m = re.search(
-        r'\b([A-Z][a-zA-Z.\s-]{1,25},\s*(?:[A-Z]{2}|[A-Z][a-zA-Z.\s-]{2,25})(?:,\s*[A-Z][a-zA-Z.\s-]{2,25})?)\b',
+        r'\b([A-Z][a-zA-Z. -]{1,25},\s*(?:[A-Z]{2}|[A-Z][a-zA-Z. -]{2,25})(?:,\s*[A-Z][a-zA-Z. -]{2,25})?)\b',
         text,
     )
     if loc_m:
@@ -604,18 +621,19 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
         if not cleaned:
             continue
 
-        # Explicit stack line inside project (including middle-dot separated tech lines)
-        m_stack = re.match(r'^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:\s*(.+)$', cleaned, re.IGNORECASE)
-        if m_stack and current:
-            for t in re.split(r'[,;|•·]+', m_stack.group(1)):
-                ts = t.strip()
-                if ts and ts not in current["tech_stack"]:
-                    current["tech_stack"].append(ts)
+        # Explicit stack line inside project (including empty "Tech Stack:" or middle-dot separated tech lines)
+        m_stack = re.match(r'^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:\s*(.*)$', cleaned, re.IGNORECASE)
+        if m_stack:
+            if current and m_stack.group(1).strip():
+                for t in re.split(r'[,;|•·]+', m_stack.group(1)):
+                    ts = re.sub(r'(?:\s+(?:live\s*demo|github|demo|repo|repository))+$', '', t.strip(), flags=re.I).strip()
+                    if ts and ts.lower() not in {x.lower() for x in current["tech_stack"]}:
+                        current["tech_stack"].append(ts)
             continue
         if current and ("·" in cleaned or "•" in cleaned) and not cleaned.endswith(".") and len(cleaned) < 100 and not URL_REGEX.search(cleaned):
             for t in re.split(r'[·•,;|]+', cleaned):
-                ts = t.strip()
-                if ts and ts not in current["tech_stack"]:
+                ts = re.sub(r'(?:\s+(?:live\s*demo|github|demo|repo|repository))+$', '', t.strip(), flags=re.I).strip()
+                if ts and ts.lower() not in {x.lower() for x in current["tech_stack"]}:
                     current["tech_stack"].append(ts)
             continue
 
@@ -637,8 +655,8 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
         ))
         looks_like_header = (
             not is_bullet
-            and len(cleaned) < 80
-            and len(cleaned.split()) <= 8
+            and len(cleaned) < 95
+            and len(cleaned.split()) <= 12
             and bool(cleaned)
             and (cleaned[0].isupper() or bool(m_numbered))
             and not cleaned.endswith((".", "!", "?", ","))
@@ -664,7 +682,10 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
                         continue
                     # Comma-separated or short pipe-separated tech tokens
                     if ("," in p and len(p) < 100) or (len(p.split()) <= 4 and not p.endswith(".")):
-                        tech_stack.extend([t.strip() for t in re.split(r'[,/]+', p) if t.strip()])
+                        for raw_t in re.split(r'[,/]+', p):
+                            cleaned_t = re.sub(r'(?:\s+(?:live\s*demo|github|demo|repo|repository))+$', '', raw_t.strip(), flags=re.I).strip()
+                            if cleaned_t and cleaned_t.lower() not in {x.lower() for x in tech_stack}:
+                                tech_stack.append(cleaned_t)
                     elif not desc:
                         desc = p
 

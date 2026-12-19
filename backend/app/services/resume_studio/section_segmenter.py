@@ -56,7 +56,8 @@ SECTION_SYNONYMS: Dict[str, List[str]] = {
         "project work", "side projects", "freelance projects", "open source projects",
         "open source contributions", "capstone project", "final year project",
         "case studies", "selected work", "what i've built",
-        "data & analytics projects", "software projects", "engineering projects"
+        "data & analytics projects", "software projects", "engineering projects",
+        "key projects & systems", "projects & systems", "technical projects & systems", "notable projects & systems"
     ],
     "certifications": [
         "certification", "certifications", "certificate", "certificates", "licenses",
@@ -200,7 +201,11 @@ class SectionSegmenter:
                 and ":" in stripped
                 and bool(stripped.split(":", 1)[1].strip())
             )
-            if not is_inline_skill_cat and _is_probable_heading(stripped):
+            is_project_sublabel = (
+                current_type in ("projects", "experience", "internships")
+                and bool(re.match(r'^(?:tech(?:\s*stack)?|technologies|built\s+with|stack|tools)\s*:', stripped, re.I))
+            )
+            if not is_inline_skill_cat and not is_project_sublabel and _is_probable_heading(stripped):
                 norm = _normalize_heading_candidate(stripped)
                 has_header_content = any(l.strip() for l in current_lines)
                 if norm in synonym_map:
@@ -213,7 +218,7 @@ class SectionSegmenter:
                     if cls_type != "custom" and cls_conf >= 0.85:
                         matched_type = cls_type
                         heading_raw = stripped.rstrip(':').strip()
-                    elif norm.endswith(("projects", "project work", "project", "portfolio")):
+                    elif norm.endswith(("projects", "project work", "project", "portfolio", "projects & systems")):
                         matched_type = "projects"
                         heading_raw = stripped.rstrip(':').strip()
                     elif norm.endswith(("competencies", "skills", "tech stack", "technologies", "toolkit")):

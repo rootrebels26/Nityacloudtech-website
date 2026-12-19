@@ -336,9 +336,13 @@ class _HeadingQuestionParser(HTMLParser):
 
 def _heading_to_interview_question(raw_heading: str, role_title: str) -> Optional[str]:
     text = re.sub(r"\s*#+$", "", html_lib.unescape(raw_heading or "")).strip(" :-•\t")
-    if len(text) < 18 or len(text) > 220:
+    if len(text) < 18 or len(text) > 220 or len(text.split()) < 3:
         return None
     low = text.lower()
+    if "http://" in low or "https://" in low:
+        return None
+    if low.startswith(("i have ", "i've ", "we have ", "this repo", "this document", "note:", "disclaimer")):
+        return None
     noise = (
         "table of contents",
         "on this page",
@@ -350,6 +354,14 @@ def _heading_to_interview_question(raw_heading: str, role_title: str) -> Optiona
         "edit on github",
         "prerequisite",
         "in this article",
+        "following facts",
+        "preparing this",
+        "preparting this",
+        "this document",
+        "contributing",
+        "license",
+        "star this",
+        "acknowledgement",
     )
     if any(n in low for n in noise):
         return None

@@ -226,3 +226,12 @@ def test_speech_delivery_and_detected_intent_populated(monkeypatch):
     )
     assert res.detected_intent == "relevant_technical_answer"
     assert res.meta.get("delivery", {}).get("word_count", 0) >= 10
+
+
+def test_near_duplicate_question_deduplication():
+    from app.services.ai.interview_service import _is_near_duplicate
+
+    asked = ["How do you design idempotent webhook handlers in PostgreSQL?"]
+    assert _is_near_duplicate("How do you design idempotent webhook handlers in PostgreSQL?", asked) is True
+    assert _is_near_duplicate("Explain how you design idempotent webhook handlers using PostgreSQL", asked) is True
+    assert _is_near_duplicate("How does consistent hashing distribute cache shards?", asked) is False

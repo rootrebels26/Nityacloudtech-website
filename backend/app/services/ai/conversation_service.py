@@ -215,7 +215,7 @@ def _ask_model(
                 last_question=last_question,
                 is_meta=is_meta,
             ),
-            temperature=0.35,
+            temperature=0.52,
             max_tokens=300,
             json_mode=True,
         )

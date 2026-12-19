@@ -512,3 +512,106 @@ def test_three_page_resume_full_extraction(tmp_path: Path):
     assert len(profile["education"]) >= 1
     assert any("python" in s.lower() for s in profile["skills"])
     assert any("databricks" in c.lower() for c in profile["certifications"])
+
+
+def test_universal_txt_rtf_and_sha256_cache_speed():
+    from app.services.resume.unified_extractor import extract_unified_resume
+
+    txt_resume = (
+        "Sonia Kapoor\n"
+        "sonia.kapoor@example.org | +91 9876501234\n\n"
+        "PROJECTS\n"
+        "Vector Search Engine | Python, FastAPI, FAISS\n"
+        "- Indexed 100k documents under 25ms p95.\n\n"
+        "SKILLS\n"
+        "Python, FastAPI, FAISS, Docker\n"
+    ).encode("utf-8")
+
+    r1 = extract_unified_resume("sonia_resume.txt", txt_resume)
+    assert r1["extraction_status"] == "complete"
+    assert r1["kind"] == "txt"
+    assert r1["cache_hit"] is False
+    assert any("Vector Search Engine" in p["name"] for p in r1["profile"]["projects"])
+
+    # Second call with identical bytes hits SHA-256 cache immediately
+    r2 = extract_unified_resume("sonia_resume.txt", txt_resume)
+    assert r2["cache_hit"] is True
+    assert r2["profile"]["projects"] == r1["profile"]["projects"]
+
+    # RTF resume
+    rtf_bytes = (
+        r"{\rtf1\ansi {\b Devendra Rao}\par devendra.rao@example.org\par "
+        r"PROJECTS\par Cloud Billing Notifier | Python, AWS\par - Saved 20% spend.\par}"
+    ).encode("utf-8")
+    r_rtf = extract_unified_resume("devendra.rtf", rtf_bytes)
+    assert r_rtf["extraction_status"] in ("complete", "partial")
+    assert r_rtf["kind"] == "rtf"
+    assert "devendra.rao@example.org" in r_rtf["profile"]["contact"]["email"]
+
+
+def test_deep_project_fields_extracted_fast_without_hallucination():
+    import time
+    from app.services.resume.unified_extractor import extract_unified_resume
+
+    txt = (
+        "Meera Iyer\nmeera@example.org\n\n"
+        "PROJECTS\n"
+        "Fraud Detection Microservices | Python, FastAPI, PostgreSQL, Docker, XGBoost, Pytest\n"
+        "- Built REST and webhook endpoints to reduce false positives by 18% across 500k transaction records.\n"
+        "- Deployed containerized microservices on Docker and tested with pytest.\n"
+    ).encode("utf-8")
+
+    t0 = time.perf_counter()
+    res = extract_unified_resume("meera.txt", txt)
+    elapsed_ms = (time.perf_counter() - t0) * 1000
+    assert res["extraction_status"] == "complete"
+    proj = res["profile"]["projects"][0]
+    assert "python" in [x.lower() for x in proj["programming_languages"]]
+    assert "fastapi" in [x.lower() for x in proj["frameworks"]]
+    assert "postgresql" in [x.lower() for x in proj["databases"]]
+    assert "docker" in [x.lower() for x in proj["deployment"]]
+    assert "xgboost" in [x.lower() for x in proj["models_algorithms"]]
+    assert "pytest" in [x.lower() for x in proj["testing"]]
+    assert "rest" in proj["apis"] and "webhook" in proj["apis"]
+    assert "microservices" in proj["architecture"]
+    assert proj["datasets"]
+    assert proj["problem_statement"]
+    assert elapsed_ms < 2000
+
+
+def test_llm_enrichment_recovers_missing_projects_and_blocks_hallucinations(monkeypatch):
+    from types import SimpleNamespace
+    from app.services.resume.unified_extractor import _enrich_profile_with_llm
+
+    raw_text = (
+        "Kabir Verma\nkabir@example.org\n"
+        "Built a distributed log aggregator using Go and Kafka that handled 20k events/sec."
+    )
+    base_profile = {"name": "Kabir Verma", "summary": "", "skills": [], "projects": [], "experience": []}
+
+    class _FakeProvider:
+        def complete(self, *args, **kwargs):
+            return SimpleNamespace(
+                text=(
+                    '{"name": "Kabir Verma", "headline": "Backend Engineer", '
+                    '"summary": "Built a distributed log aggregator using Go and Kafka.", '
+                    '"skills": ["Go", "Kafka", "InventedRust"], '
+                    '"projects": ['
+                    '{"name": "Distributed Log Aggregator", "role": "Author", '
+                    '"description": "Handled 20k events/sec.", "technologies": ["Go", "Kafka", "FakeTech"], "metrics": ["20k events/sec"]},'
+                    '{"name": "Completely Hallucinated Project", "description": "Never in resume", "technologies": ["Java"]}'
+                    ']}'
+                )
+            )
+
+    monkeypatch.setattr("app.services.resume.unified_extractor.settings.AI_API_KEY", "fake-key-for-unit-test")
+    monkeypatch.setattr("app.services.resume.unified_extractor.get_provider", lambda: _FakeProvider())
+
+    enriched, used = _enrich_profile_with_llm(base_profile, raw_text)
+    assert used is True
+    assert "Go" in enriched["skills"] and "Kafka" in enriched["skills"]
+    assert "InventedRust" not in enriched["skills"]
+    proj_names = [p["name"] for p in enriched["projects"]]
+    assert "Distributed Log Aggregator" in proj_names
+    assert "Completely Hallucinated Project" not in proj_names
+    assert "FakeTech" not in enriched["projects"][0]["technologies"]

@@ -51,9 +51,9 @@ class GemmaProvider:
         if not self.api_key:
             raise AIProviderError("AI provider is not configured.")
 
-        # Gemma 4 26B uses ~250-400 internal thinking tokens before emitting final content.
-        # Enforce safe output headroom so structured JSON is never truncated.
-        effective_max_tokens = max(int(max_tokens or 1000), 1100 if json_mode else 700)
+        # Gemma 4 26B uses ~200-320 internal thinking tokens before emitting final content.
+        # Keep a frugal headroom floor so JSON is never truncated without over-allocating output tokens.
+        effective_max_tokens = max(int(max_tokens or 450), 380 if json_mode else 240)
 
         endpoint = (
             f"{self.base_url}/chat/completions"

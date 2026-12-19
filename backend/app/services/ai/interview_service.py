@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from app.core.config import settings
 from app.services.ai import extract_json, get_provider, interview_personalization
 from app.services.ai.base import AIProviderError
 from app.services.ai.cache_service import ai_cache
@@ -320,6 +321,25 @@ def _normalize_question(item: object) -> Optional[dict]:
     }
 
 
+def _is_near_duplicate(candidate: str, asked_list: list[str]) -> bool:
+    cand_norm = re.sub(r"[^a-z0-9]+", " ", (candidate or "").lower()).strip()
+    if not cand_norm:
+        return True
+    cand_tokens = {w for w in cand_norm.split() if len(w) > 3}
+    for prev in asked_list:
+        prev_norm = re.sub(r"[^a-z0-9]+", " ", (prev or "").lower()).strip()
+        if not prev_norm:
+            continue
+        if cand_norm == prev_norm:
+            return True
+        prev_tokens = {w for w in prev_norm.split() if len(w) > 3}
+        if cand_tokens and prev_tokens:
+            overlap = len(cand_tokens & prev_tokens) / max(1, min(len(cand_tokens), len(prev_tokens)))
+            if overlap >= 0.72:
+                return True
+    return False
+
+
 def generate_questions(
     role: str,
     company: Optional[str],
@@ -335,6 +355,23 @@ def generate_questions(
 ) -> dict:
     count = max(1, min(int(count), 12))
     provider = get_provider()
+    ckey = None
+    if not previous_turns:
+        ckey = ai_cache.make_key(
+            "gen_q",
+            provider.name,
+            settings.AI_MODEL,
+            role.lower(),
+            (company or "").lower(),
+            level,
+            difficulty,
+            count,
+            compact_profile_summary(resume_context),
+        )
+        cached = ai_cache.get(ckey)
+        if isinstance(cached, dict) and cached.get("questions"):
+            return {**cached, "tokens": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached": True}
+
     result = provider.complete(
         INTERVIEW_SYSTEM,
         questions_prompt(
@@ -349,16 +386,27 @@ def generate_questions(
             reference_topics=reference_topics,
             rolling_summary=rolling_summary,
         ),
-        temperature=0.5,
-        max_tokens=360 if count == 1 else 950,
+        temperature=0.68,
+        max_tokens=320 if count == 1 else 780,
         json_mode=True,
     )
     data = extract_json(result.text)
     raw = data.get("questions") if isinstance(data.get("questions"), list) else []
-    questions = [q for q in (_normalize_question(item) for item in raw) if q is not None]
+    asked_prev = [
+        str(t.get("question") or "")
+        for t in (previous_turns or [])
+        if isinstance(t, dict) and t.get("question")
+    ]
+    questions = []
+    for item in raw:
+        q = _normalize_question(item)
+        if q is not None and not _is_near_duplicate(q["question"], asked_prev + [x["question"] for x in questions]):
+            questions.append(q)
+    if not questions:
+        questions = [q for q in (_normalize_question(item) for item in raw) if q is not None]
     if not questions:
         raise AIProviderError("The model did not return interview questions. Please retry.")
-    return {
+    out_q = {
         "questions": questions[:count],
         "tokens": result.total_tokens,
         "prompt_tokens": result.prompt_tokens,
@@ -367,6 +415,9 @@ def generate_questions(
         "provider": provider.name,
         "local_fallback": bool(result.meta.get("local_fallback")),
     }
+    if ckey is not None:
+        ai_cache.set(ckey, out_q, ttl_seconds=1800.0)
+    return out_q
 
 
 def evaluate_answer(question: str, answer: str, role: str) -> dict:
@@ -389,7 +440,7 @@ def evaluate_answer(question: str, answer: str, role: str) -> dict:
     result = provider.complete(
         INTERVIEW_SYSTEM,
         evaluation_prompt(question, answer, role),
-        temperature=0.2,
+        temperature=0.18,
         max_tokens=450,
         json_mode=True,
     )
@@ -460,8 +511,8 @@ def evaluate_and_next(
             job_description=job_description,
             need_next=need_next,
         ),
-        temperature=0.25,
-        max_tokens=580 if need_next else 420,
+        temperature=0.18,
+        max_tokens=480 if need_next else 360,
         json_mode=True,
     )
     data = extract_json(result.text)
@@ -502,7 +553,7 @@ def evaluate_and_next(
                 (
                     s
                     for s in (scraped_sources or [])
-                    if str(s.get("question") or "").strip().lower() not in asked_low
+                    if not _is_near_duplicate(str(s.get("question") or "").strip(), list(asked_topics or []))
                 ),
                 None,
             )
@@ -661,15 +712,15 @@ def build_deep_report(
     readiness = readiness_label(overall)
     profile = get_role_profile(role)
 
-    # --- model synthesis (best effort) ------------------------------------
+    # --- model synthesis (best effort, frugal context & cached) ------------
     transcript_block = "\n\n".join(
-        f"Q{review['seq']} [{review['category']}] {review['question'][:140]}\n"
-        f"Candidate: {review['answer'][:500] or '(no answer)'}\n"
+        f"Q{review['seq']} [{review['category']}] {review['question'][:120]}\n"
+        f"Candidate: {review['answer'][:280] or '(no answer)'}\n"
         f"Score: {review['score']}/100"
-        for review in reviews[:15]
+        for review in reviews[:10]
     )
     if rolling_summary:
-        transcript_block = f"Progress: {rolling_summary[:400]}\n\n{transcript_block}"
+        transcript_block = f"Progress: {rolling_summary[:300]}\n\n{transcript_block}"
 
     synthesis: dict = {}
     provider_name = "deterministic"
@@ -677,32 +728,41 @@ def build_deep_report(
     tokens = prompt_tokens = completion_tokens = 0
     local_fallback = False
 
-    try:
-        provider = get_provider()
-        provider_name = provider.name
-        result = provider.complete(
-            INTERVIEW_SYSTEM,
-            deep_report_prompt(
-                role=role,
-                company=company,
-                difficulty=difficulty,
-                average=overall,
-                readiness=readiness,
-                transcript_block=transcript_block,
-            ),
-            temperature=0.3,
-            max_tokens=1400,
-            json_mode=True,
-        )
-        synthesis = extract_json(result.text)
-        model_name = result.model
-        tokens = result.total_tokens
-        prompt_tokens = result.prompt_tokens
-        completion_tokens = result.completion_tokens
-        local_fallback = bool(result.meta.get("local_fallback"))
-    except Exception:  # noqa: BLE001 - the report must still render
-        synthesis = {}
-        local_fallback = True
+    rkey = ai_cache.make_key("deep_rep", settings.AI_MODEL, role.lower(), company.lower(), difficulty, transcript_block)
+    cached_rep = ai_cache.get(rkey)
+    if isinstance(cached_rep, dict):
+        synthesis = cached_rep.get("synthesis") or {}
+        model_name = cached_rep.get("model", "cached")
+        provider_name = cached_rep.get("provider", "cached")
+    else:
+        try:
+            provider = get_provider()
+            provider_name = provider.name
+            result = provider.complete(
+                INTERVIEW_SYSTEM,
+                deep_report_prompt(
+                    role=role,
+                    company=company,
+                    difficulty=difficulty,
+                    average=overall,
+                    readiness=readiness,
+                    transcript_block=transcript_block,
+                ),
+                temperature=0.25,
+                max_tokens=950,
+                json_mode=True,
+            )
+            synthesis = extract_json(result.text)
+            model_name = result.model
+            tokens = result.total_tokens
+            prompt_tokens = result.prompt_tokens
+            completion_tokens = result.completion_tokens
+            local_fallback = bool(result.meta.get("local_fallback"))
+            if synthesis:
+                ai_cache.set(rkey, {"synthesis": synthesis, "model": model_name, "provider": provider_name}, ttl_seconds=3600.0)
+        except Exception:  # noqa: BLE001 - the report must still render
+            synthesis = {}
+            local_fallback = True
 
     practice = _strings(synthesis.get("practice_questions"), 5)
     if not practice:

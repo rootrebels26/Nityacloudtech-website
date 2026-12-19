@@ -188,3 +188,15 @@ def test_admin_question_bank_endpoints_enforce_rbac_and_ssrf(
     deact = client.delete(f"/api/v1/admin/erp/question-bank/{first_id}", headers=ah)
     assert deact.status_code == 200
     assert db.get(InterviewQuestionBank, first_id).is_active is False
+
+
+def test_scraper_filters_readme_intro_and_meta_lines():
+    from app.services.ai.live_scraper import _heading_to_interview_question
+
+    assert _heading_to_interview_question(
+        "I have consider the following facts while preparting this document",
+        "Backend Developer",
+    ) is None
+    assert _heading_to_interview_question("See https://github.com/example/repo", "Backend Developer") is None
+    q = _heading_to_interview_question("How does Redis handle key eviction under memory pressure?", "Backend Developer")
+    assert q == "How does Redis handle key eviction under memory pressure?"
