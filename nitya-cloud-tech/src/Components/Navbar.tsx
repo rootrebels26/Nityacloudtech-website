@@ -435,11 +435,11 @@ export default function Navbar() {
         >
           <div className="mb-4 flex flex-col gap-2.5 border-b border-[#E5E7EB] pb-4">
             <Link
-              href="/programs/live"
+              href="/courses"
               onClick={() => setOpen(false)}
               className="y2k-btn-primary w-full justify-center"
             >
-              Explore Live Programs
+              Explore All Programs
             </Link>
             {sessionUser ? (
               <div className="grid grid-cols-2 gap-2.5">

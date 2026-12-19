@@ -14,7 +14,9 @@ from typing import Any, Optional
 __all__ = [
     "candidate_followup",
     "first_project_question",
+    "mode_opening_question",
     "project_coverage_status",
+    "rank_projects_for_role",
     "resume_context_block",
 ]
 
@@ -137,21 +139,62 @@ def resume_context_block(resume: dict | None, limit: int = 1100) -> str:
     return " ; ".join(parts)[:limit]
 
 
-def first_project_question(resume: dict | None) -> Optional[dict]:
-    """A resume-grounded opening / deep-dive question, or ``None``."""
+def rank_projects_for_role(
+    resume: dict | None,
+    job_role: str = "",
+    job_description: str | None = None,
+) -> list[dict[str, Any]]:
+    """Rank extracted resume projects by alignment with the target role and JD."""
     projects = _projects(resume)
-    if projects:
-        project = projects[0]
-        name = project["name"]
-        skills = _skills(resume)[:4]
-        focus = f"Architecture, trade-offs and failure modes in {name}"
+    if not projects:
+        return []
+    target_tokens = {
+        t
+        for t in re.findall(r"[a-z0-9+#.-]{2,}", f"{job_role} {job_description or ''}".lower())
+        if t not in _STOPWORDS
+    }
+    ranked: list[dict[str, Any]] = []
+    for idx, proj in enumerate(projects):
+        blob = f"{proj['name']} {' '.join(proj['technologies'])} {' '.join(proj['bullets'])}".lower()
+        matched = [tok for tok in target_tokens if tok in blob]
+        tech_bonus = min(4, len(proj["technologies"])) * 3
+        bullet_bonus = min(3, len(proj["bullets"])) * 2
+        score = len(matched) * 12 + tech_bonus + bullet_bonus - idx
+        reason = (
+            f"Matches role/JD terms ({', '.join(sorted(matched)[:4])})"
+            if matched
+            else f"Demonstrates implementation depth ({len(proj['technologies'])} tech, {len(proj['bullets'])} details)"
+        )
+        ranked.append({
+            "name": proj["name"],
+            "technologies": proj["technologies"],
+            "score": max(1, score),
+            "reason": reason,
+        })
+    ranked.sort(key=lambda x: x["score"], reverse=True)
+    return ranked
+
+
+def first_project_question(
+    resume: dict | None,
+    job_role: str = "",
+    job_description: str | None = None,
+) -> Optional[dict]:
+    """A resume-grounded opening / deep-dive question on the strongest role-aligned project."""
+    ranked = rank_projects_for_role(resume, job_role=job_role, job_description=job_description)
+    if ranked:
+        top = ranked[0]
+        name = top["name"]
+        skills = top["technologies"][:4] or _skills(resume)[:4]
+        focus = f"Architecture, trade-offs and failure modes in {name} ({top['reason']})"
         if skills:
             focus += f"; relevant skills: {', '.join(skills)}"
+        role_hint = f" Since this {job_role} role values those skills," if job_role else ""
         return {
             "question": (
-                f'Your resume lists "{name}". Walk me through how you designed it - '
-                f"the data flow, the main trade-offs you made, and the hardest production "
-                f"issue you had to fix in it."
+                f'I noticed your project "{name}".{role_hint} walk me through how you designed it — '
+                f"the architecture, your personal contribution, the main trade-offs, and the hardest "
+                f"issue you solved in it."
             ),
             "category": "Project",
             "focus": focus[:200],
@@ -171,6 +214,53 @@ def first_project_question(resume: dict | None) -> Optional[dict]:
             "project_name": exp["title"],
         }
     return None
+
+
+def mode_opening_question(
+    interview_mode: str,
+    *,
+    role: str,
+    company: str | None,
+    resume: dict | None,
+    job_description: str | None = None,
+) -> Optional[dict]:
+    """Select an authentic opening question tailored to the 5 mock interview modes."""
+    mode = (interview_mode or "full_length").strip().lower()
+    comp = (company or "our team").strip()
+    if mode == "hr_behavioral":
+        return {
+            "question": (
+                f"Tell me about yourself and what motivates you to pursue the {role} role at {comp}, "
+                "including a situation where you navigated a tough deadline or disagreement."
+            ),
+            "category": "behavioral",
+            "focus": "Motivation, communication, ownership, and conflict resolution",
+        }
+    if mode == "project_deep_dive":
+        return first_project_question(resume, job_role=role, job_description=job_description)
+    if mode == "company_job":
+        jd_hint = " and the job requirements" if job_description else ""
+        return {
+            "question": (
+                f"Looking at {comp}'s {role} role{jd_hint}, which part of your past work or project "
+                f"experience maps most directly to the day-to-day responsibilities, and why?"
+            ),
+            "category": "company_fit",
+            "focus": f"Company & job-description alignment for {role} at {comp}",
+        }
+    if mode == "technical":
+        skills = _skills(resume)[:4]
+        skill_text = ", ".join(skills) if skills else role
+        return {
+            "question": (
+                f"Let's dive into core {role} engineering. Thinking about {skill_text}, "
+                "how would you design, test, and troubleshoot a high-throughput production workflow?"
+            ),
+            "category": "technical",
+            "focus": f"Core technical depth for {role}",
+        }
+    # full_length: prioritize strongest relevant resume project when available
+    return first_project_question(resume, job_role=role, job_description=job_description)
 
 
 def _salient_term(message: str, resume: dict | None) -> str:

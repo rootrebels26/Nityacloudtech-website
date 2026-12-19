@@ -29,6 +29,7 @@ __all__ = [
     "readiness_label",
     "score_rubric",
     "six_factor_scores",
+    "validate_report_consistency",
 ]
 
 _TECH_KEYWORDS = (
@@ -714,6 +715,18 @@ def build_deep_report(
             f"How would you explain {profile['internals_focus']} to a junior engineer?",
         ]
 
+    unanswered_seqs = [r["seq"] for r in reviews if not r["answer"] or r["score"] <= 0]
+    evidence_trail = [
+        {
+            "seq": r["seq"],
+            "category": r["category"],
+            "question": r["question"][:200],
+            "answer_excerpt": r["answer"][:240] if r["answer"] else "(unanswered)",
+            "score": r["score"],
+        }
+        for r in reviews
+    ]
+
     return {
         "summary": str(synthesis.get("summary") or "").strip()[:1600]
         or (
@@ -725,11 +738,14 @@ def build_deep_report(
         "difficulty": difficulty,
         "average_score": overall,
         "questions_answered": scored_count,
+        "questions_unanswered": len(unanswered_seqs),
+        "unanswered_questions": unanswered_seqs,
         "questions_asked": len(reviews),
         "readiness": readiness,
         "facets": facets,
         "rubric_weights": dict(RUBRIC_WEIGHTS),
         "question_reviews": reviews,
+        "evidence_trail": evidence_trail,
         # Qualitative blocks, always shaped, sometimes profile-driven.
         "top_strengths": _strings(synthesis.get("what_they_did_well"), 6)
         or _strings(synthesis.get("strongest_answers"), 6),
@@ -751,3 +767,39 @@ def build_deep_report(
         "local_fallback": local_fallback,
     }
 
+
+
+def validate_report_consistency(report: dict, turns: list[dict]) -> dict:
+    """Verify report totals, unanswered tracking, and arithmetic match the real transcript."""
+    issues: list[str] = []
+    reviews = report.get("question_reviews") or []
+    if len(reviews) != len(turns):
+        issues.append(f"Question count mismatch: report={len(reviews)} turns={len(turns)}")
+
+    expected_answered = 0
+    expected_sum = 0.0
+    for t in turns:
+        ans = str(t.get("answer") or "").strip()
+        sc = float(t.get("score") or 0.0)
+        if ans and sc > 0:
+            expected_answered += 1
+            expected_sum += sc
+
+    if int(report.get("questions_answered") or 0) != expected_answered:
+        issues.append(
+            f"Answered count mismatch: report={report.get('questions_answered')} expected={expected_answered}"
+        )
+
+    expected_avg = round(expected_sum / expected_answered, 1) if expected_answered else float(report.get("average_score") or 0.0)
+    if expected_answered and abs(float(report.get("average_score") or 0.0) - expected_avg) > 0.2:
+        issues.append(
+            f"Average score mismatch: report={report.get('average_score')} expected={expected_avg}"
+        )
+
+    expected_unanswered = len(turns) - expected_answered
+    if int(report.get("questions_unanswered") or 0) != expected_unanswered:
+        issues.append(
+            f"Unanswered count mismatch: report={report.get('questions_unanswered')} expected={expected_unanswered}"
+        )
+
+    return {"valid": len(issues) == 0, "issues": issues}

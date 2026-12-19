@@ -65,8 +65,8 @@ def _sample_resume(dense: bool = False) -> dict:
 
 
 def test_grounded_summary_lengths_and_no_hallucination(client, make_user, auth_headers):
-    make_user("sum@example.com")
-    headers = auth_headers("sum@example.com")
+    make_user("studio_intel_sum@example.com")
+    headers = auth_headers("studio_intel_sum@example.com")
     resume = _sample_resume()
 
     for length in ("short", "standard", "detailed"):
@@ -92,8 +92,8 @@ def test_grounded_summary_lengths_and_no_hallucination(client, make_user, auth_h
 
 
 def test_suggest_roles_from_actual_profile(client, make_user, auth_headers):
-    make_user("roles@example.com")
-    headers = auth_headers("roles@example.com")
+    make_user("studio_intel_roles@example.com")
+    headers = auth_headers("studio_intel_roles@example.com")
     res = client.post(
         "/api/v1/resumes/studio/suggest-roles",
         headers=headers,
@@ -110,8 +110,8 @@ def test_suggest_roles_from_actual_profile(client, make_user, auth_headers):
 
 
 def test_intelligent_1page_2page_and_autofit(client, make_user, auth_headers):
-    make_user("fit@example.com")
-    headers = auth_headers("fit@example.com")
+    make_user("studio_intel_fit@example.com")
+    headers = auth_headers("studio_intel_fit@example.com")
 
     # 1. Dense resume forced to 1_page recommends 2 pages without shrinking below 0.88
     dense = _sample_resume(dense=True)
@@ -147,8 +147,8 @@ def test_intelligent_1page_2page_and_autofit(client, make_user, auth_headers):
 
 
 def test_dynamic_ats_recalculates_with_jd_and_edits(client, make_user, auth_headers):
-    make_user("ats@example.com")
-    headers = auth_headers("ats@example.com")
+    make_user("studio_intel_ats@example.com")
+    headers = auth_headers("studio_intel_ats@example.com")
     resume = _sample_resume()
 
     r_base = client.post(

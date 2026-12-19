@@ -376,7 +376,8 @@ def public_chatbot(
         }
 
     interest = (payload.selected_interest or "General").strip()
-    cache_key = f"pub_chat:{interest.lower()}:{re.sub(r'\s+', ' ', q.lower())}"
+    norm_q = " ".join(q.lower().split())
+    cache_key = f"pub_chat:{interest.lower()}:{norm_q}"
     cached = ai_cache.get(cache_key)
     if isinstance(cached, dict) and cached.get("answer"):
         return {"success": True, "answer": cached["answer"], "mode": cached.get("mode", "cached")}

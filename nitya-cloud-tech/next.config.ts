@@ -38,13 +38,13 @@ const nextConfig: NextConfig = {
   // individual files inside the default `.next` folder and cause EPERM on rebuild;
   // setting NEXT_DIST_DIR lets us build into a clean folder. Defaults to `.next`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  reactCompiler: true,
+  reactCompiler: process.env.NODE_ENV === "production",
   poweredByHeader: false,
   compress: true,
   images: { formats: ["image/avif", "image/webp"] },
   // Tree-shake the icon barrel: only the icons actually imported ship.
   experimental: {
-    optimizePackageImports: ["lucide-react", "framer-motion"],
+    optimizePackageImports: ["lucide-react", "framer-motion", "three", "docx", "jspdf"],
   },
 
   async headers() {

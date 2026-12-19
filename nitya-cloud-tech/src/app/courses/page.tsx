@@ -27,8 +27,20 @@ async function loadCourses(): Promise<{ items: PublicCourse[]; error: boolean }>
   }
 }
 
-export default async function CoursesPage() {
-  const { items, error } = await loadCourses();
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ type?: string }>;
+}) {
+  const [{ items, error }, resolvedParams] = await Promise.all([
+    loadCourses(),
+    searchParams ?? Promise.resolve({} as { type?: string }),
+  ]);
+  const rawType = (resolvedParams?.type || "all").toLowerCase();
+  const initialType =
+    rawType === "live" || rawType === "workshop" || rawType === "recorded"
+      ? rawType
+      : "all";
 
   return (
     <div className="bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
@@ -77,7 +89,7 @@ export default async function CoursesPage() {
               </p>
             </div>
           ) : (
-            <CourseExplorer courses={items} />
+            <CourseExplorer courses={items} initialType={initialType} />
           )}
         </div>
       </section>

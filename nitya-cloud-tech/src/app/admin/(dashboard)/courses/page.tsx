@@ -258,6 +258,16 @@ export default function AdminCoursesPage() {
               onChange={(e) => setForm({ ...form, discounted_price_inr: e.target.value })}
             />
             <select
+              aria-label="Program Type"
+              value={form.type}
+              onChange={(e) => setForm({ ...form, type: e.target.value })}
+              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+            >
+              <option value="live">Live Cohort Programs</option>
+              <option value="workshop">Technical Workshops</option>
+              <option value="recorded">Self-Paced Tracks</option>
+            </select>
+            <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
               className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"

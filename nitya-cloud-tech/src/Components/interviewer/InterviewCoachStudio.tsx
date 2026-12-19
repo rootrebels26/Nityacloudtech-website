@@ -441,6 +441,7 @@ export default function InterviewCoachStudio({
     experience_level: "mid",
     difficulty: "medium",
     duration_minutes: 30,
+    interview_mode: "full_length",
     resume_id: "",
     template_id: "",
     job_description: "",
@@ -707,6 +708,7 @@ export default function InterviewCoachStudio({
       experience_level: setup.experience_level,
       difficulty: setup.difficulty,
       duration_minutes: setup.duration_minutes,
+      interview_mode: setup.interview_mode,
       resume_id: setup.resume_id ? Number(setup.resume_id) : undefined,
       template_id: setup.template_id ? Number(setup.template_id) : undefined,
       job_description: setup.job_description.trim() || undefined,
@@ -1528,6 +1530,25 @@ export default function InterviewCoachStudio({
                           value={setup.company}
                           onChange={(e) => setSetup({ ...setup, company: e.target.value })}
                         />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
+                          Mock Interview Mode
+                        </label>
+                        <select
+                          aria-label="Mock Interview Mode"
+                          value={setup.interview_mode}
+                          onChange={(e) =>
+                            setSetup({ ...setup, interview_mode: e.target.value })
+                          }
+                          className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+                        >
+                          <option value="full_length">Full-Length Realistic</option>
+                          <option value="hr_behavioral">HR &amp; Behavioural</option>
+                          <option value="technical">Technical Interview</option>
+                          <option value="project_deep_dive">Resume &amp; Project Deep-Dive</option>
+                          <option value="company_job">Company &amp; Job-Specific</option>
+                        </select>
                       </div>
                       <div>
                         <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">

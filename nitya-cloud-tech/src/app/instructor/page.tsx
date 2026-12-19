@@ -48,6 +48,7 @@ type InstructorOverview = {
 
 export default function InstructorOverviewPage() {
   const [data, setData] = useState<InstructorOverview | null>(null);
+  const [instructorName, setInstructorName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
@@ -56,9 +57,22 @@ export default function InstructorOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/user/proxy/lms/instructor/overview", {
-        cache: "no-store",
-      });
+      const [res, sessionRes] = await Promise.all([
+        fetch("/api/user/proxy/lms/instructor/overview", {
+          cache: "no-store",
+        }),
+        fetch("/api/session", { cache: "no-store" }).catch(() => null),
+      ]);
+      if (sessionRes && sessionRes.ok) {
+        const sJson = (await sessionRes.json().catch(() => ({}))) as {
+          user?: { full_name?: string | null; email?: string | null };
+        };
+        const rawName = (sJson?.user?.full_name || "").trim();
+        const fallbackEmailName = (sJson?.user?.email || "").split("@")[0] || "";
+        if (rawName || fallbackEmailName) {
+          setInstructorName(rawName || fallbackEmailName);
+        }
+      }
       if (res.status === 401) {
         window.location.href = "/login?next=/instructor/dashboard";
         return;
@@ -85,10 +99,10 @@ export default function InstructorOverviewPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
-            Instructor console
+            {instructorName ? `Welcome back, ${instructorName}` : "Welcome to Instructor Console"}
           </h1>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-            Scoped strictly to your assigned courses and enrolled learners.
+            Instructor console · Scoped strictly to your assigned courses and enrolled learners.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

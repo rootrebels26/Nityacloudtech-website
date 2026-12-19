@@ -189,10 +189,10 @@ export default function HomeHero() {
           {/* CTA Row */}
           <div className="hero-fade mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5" style={{ animationDelay: "360ms" }}>
             <Link
-              href="/programs/live"
+              href="/courses"
               className="y2k-btn-primary h-[50px] w-full justify-center px-7 text-sm sm:h-[52px] sm:w-auto"
             >
-              Explore Live Programs
+              Explore All Programs
               <ArrowRight className="btn-arrow h-4 w-4" />
             </Link>
 

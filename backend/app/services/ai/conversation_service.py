@@ -28,11 +28,19 @@ from typing import Any, Optional
 
 from app.services.ai import AIProviderError, extract_json, get_provider
 from app.services.ai.dialogue_guards import (
+    analyze_speech_delivery,
+    classify_candidate_intent,
     is_acknowledgement,
     is_audio_check,
+    is_cannot_hear,
+    is_clarification_request,
     is_explicit_move_on,
     is_greeting_only,
+    is_inappropriate,
     is_meta_inquiry,
+    is_mic_issue,
+    is_pause_request,
+    is_repeat_request,
     is_stuck,
     sanitize_speech,
     word_count,
@@ -74,12 +82,16 @@ class TurnResult:
     score_now: bool = False
     praised_concept: Optional[str] = None
     local_fallback: bool = False
+    detected_intent: str = "other"
+    next_action: str = "ask_follow_up"
     meta: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "interviewer_reply": self.interviewer_reply,
             "intent": self.intent,
+            "detected_intent": self.detected_intent,
+            "next_action": self.next_action,
             "is_satisfied": self.is_satisfied,
             "should_advance": self.should_advance,
             "hint": self.hint,
@@ -271,7 +283,44 @@ def process_turn(
     project_q = interview_personalization.first_project_question(resume_snapshot)
     project_name = str((project_q or {}).get("project_name") or "")
 
+    detected_intent, next_action = classify_candidate_intent(
+        message, question_text=question_text, request_hint=request_hint
+    )
+
     # --- 1. Non-technical input: re-anchor, never score ---------------------
+    if is_inappropriate(message):
+        return TurnResult(
+            interviewer_reply=(
+                "Let's keep our conversation professional and focused on the interview. "
+                "When you're ready, please share your thoughts on the question."
+            ),
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_cannot_hear(message):
+        return TurnResult(
+            interviewer_reply=(
+                "Sorry about that. Let's check your audio first — please verify your device "
+                "volume and speaker output, or use the text chat box below. Let me know when you're ready."
+            ),
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_mic_issue(message):
+        return TurnResult(
+            interviewer_reply=(
+                "It looks like there's a microphone or transcription issue. Please check your "
+                "browser mic permissions or type your response in the text box below."
+            ),
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
     if is_audio_check(message):
         follow = (
             f' When you are ready, walk me through "{project_name}".'
@@ -281,6 +330,35 @@ def process_turn(
         return TurnResult(
             interviewer_reply=("I can hear you clearly." + follow),
             intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_pause_request(message):
+        return TurnResult(
+            interviewer_reply="Of course. Take your time. Let me know when you're ready to continue.",
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_repeat_request(message):
+        return TurnResult(
+            interviewer_reply=f"Of course. Let me repeat the question clearly: {question_text} Take your time.",
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
+            cumulative_answer=prior_cumulative,
+        )
+    if is_clarification_request(message):
+        return TurnResult(
+            interviewer_reply=(
+                f"Sure — in simpler terms, I'm asking about your practical approach to: "
+                f"{question_text} Focus on the concrete steps or trade-offs you'd use."
+            ),
+            intent=_INTENT_HINT,
+            detected_intent=detected_intent,
+            next_action=next_action,
             cumulative_answer=prior_cumulative,
         )
     if is_meta_inquiry(message):
@@ -291,24 +369,29 @@ def process_turn(
                 f"at {company}{resume_bit}. Let's use it: how would you approach the question on screen?"
             ),
             intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action=next_action,
             cumulative_answer=prior_cumulative,
         )
 
-
-
     if is_greeting_only(message):
-        opener = (
-            f'Hello, good to meet you. Let\'s start with your project "{project_name}" - '
-            f"walk me through the architecture and the hardest problem you solved there."
-            if project_name
-            else (
-                "Hello, good to meet you. Let's begin: how would you approach the "
-                f"question in front of you as a {role}?"
+        if "how are you" in message.lower():
+            opener = (
+                "I'm doing well, thank you! I hope you're doing well too. "
+                "Let's make this a comfortable and productive session — shall we start with a quick introduction?"
             )
-        )
+        else:
+            opener = (
+                f"Hello! Welcome. I'm glad you're here. I'll guide you through your {role} interview "
+                f"based on your experience"
+                + (f' and your project "{project_name}"' if project_name else "")
+                + ". Are you ready to begin?"
+            )
         return TurnResult(
             interviewer_reply=opener,
             intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action="respond_to_greeting",
             cumulative_answer=prior_cumulative,
         )
 
@@ -384,6 +467,31 @@ def process_turn(
             score_now=True,
         )
 
+    # --- 4b. Polite redirect for off-topic/very-short first-turn replies ---
+    if turn == 1 and not explicit_move and detected_intent == "irrelevant_answer":
+        return TurnResult(
+            interviewer_reply=(
+                f"I see where you're coming from, though I'd like to bring us back to the question: "
+                f"{question_text} Could you walk me through your approach specifically for that?"
+            ),
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action="redirect_to_question",
+            cumulative_answer=combined_answer,
+        )
+
+    if turn == 1 and not explicit_move and detected_intent == "very_short_answer":
+        return TurnResult(
+            interviewer_reply=(
+                "That's a starting point — could you expand on the specific technical mechanism, "
+                "trade-off, or example behind that?"
+            ),
+            intent=_INTENT_PROBE,
+            detected_intent=detected_intent,
+            next_action="ask_follow_up",
+            cumulative_answer=combined_answer,
+        )
+
     # --- 5. Ask the model, then clamp its decision -------------------------
     hesitant = is_stuck(message)
     reply, parsed, fallback_used = _ask_model(
@@ -417,27 +525,35 @@ def process_turn(
 
     cleaned_reply = sanitize_speech(reply, candidate_name=candidate_name)
 
+    delivery = analyze_speech_delivery(message)
+
     if should_advance:
         return TurnResult(
             interviewer_reply=_closing_line(cleaned_reply),
             intent=_INTENT_ADVANCE,
+            detected_intent=detected_intent,
+            next_action="move_to_next_topic",
             should_advance=True,
             is_satisfied=is_satisfied,
             cumulative_answer=combined_answer,
             score_now=True,
             praised_concept=_opt_str(parsed.get("praised_concept")),
             local_fallback=fallback_used,
+            meta={"delivery": delivery},
         )
 
     return TurnResult(
         interviewer_reply=cleaned_reply,
         intent=_INTENT_HINT if intent == _INTENT_HINT else _INTENT_PROBE,
+        detected_intent=detected_intent,
+        next_action=next_action,
         is_satisfied=False,
         should_advance=False,
         hint=_opt_str(parsed.get("hint")),
         cumulative_answer=combined_answer,
         praised_concept=_opt_str(parsed.get("praised_concept")),
         local_fallback=fallback_used,
+        meta={"delivery": delivery},
     )
 
 

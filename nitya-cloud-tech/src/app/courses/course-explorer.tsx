@@ -28,8 +28,27 @@ type Sort = "recommended" | "price_low" | "price_high" | "title";
 const field =
   "h-10 rounded-xl border-[1.5px] border-[#111111] bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#6D28D9] focus:ring-2 focus:ring-[#C9B3FF]";
 
-export default function CourseExplorer({ courses }: { courses: PublicCourse[] }) {
+const PROGRAM_TYPE_LABELS: Record<string, string> = {
+  live: "Live Cohort Programs",
+  workshop: "Technical Workshops",
+  recorded: "Self-Paced Tracks",
+};
+
+const PROGRAM_TYPE_BADGE: Record<string, { label: string; bg: string }> = {
+  live: { label: "Live Cohort", bg: "bg-[#FFF7ED]" },
+  workshop: { label: "Technical Workshop", bg: "bg-[#EEF2FF]" },
+  recorded: { label: "Self-Paced Track", bg: "bg-[#ECFDF5]" },
+};
+
+export default function CourseExplorer({
+  courses,
+  initialType = "all",
+}: {
+  courses: PublicCourse[];
+  initialType?: string;
+}) {
   const [query, setQuery] = useState("");
+  const [programType, setProgramType] = useState<string>(initialType || "all");
   const [level, setLevel] = useState("all");
   const [sort, setSort] = useState<Sort>("recommended");
   const [visible, setVisible] = useState(9);
@@ -42,9 +61,10 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = courses.filter((course) => {
+      if (programType !== "all" && (course.type || "").toLowerCase() !== programType) return false;
       if (level !== "all" && course.level !== level) return false;
       if (!needle) return true;
-      return `${course.title} ${course.short_description ?? ""} ${course.level ?? ""}`
+      return `${course.title} ${course.short_description ?? ""} ${course.level ?? ""} ${PROGRAM_TYPE_LABELS[course.type] ?? course.type}`
         .toLowerCase()
         .includes(needle);
     });
@@ -54,7 +74,7 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
     if (sort === "price_high") sorted.sort((a, b) => b.charge_price - a.charge_price);
     if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title));
     return sorted;
-  }, [courses, level, query, sort]);
+  }, [courses, level, programType, query, sort]);
 
   return (
     <>
@@ -76,6 +96,21 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Program type"
+            value={programType}
+            onChange={(event) => {
+              setProgramType(event.target.value);
+              setVisible(9);
+            }}
+            className={field}
+          >
+            <option value="all">All Program Types</option>
+            <option value="live">Live Cohort Programs</option>
+            <option value="workshop">Technical Workshops</option>
+            <option value="recorded">Self-Paced Tracks</option>
+          </select>
+
           <select
             aria-label="Level"
             value={level}
@@ -142,11 +177,15 @@ export default function CourseExplorer({ courses }: { courses: PublicCourse[] })
 
 function CourseCard({ course }: { course: PublicCourse }) {
   const discounted = course.discounted_price !== null && course.discounted_price < course.price;
+  const typeBadge = PROGRAM_TYPE_BADGE[(course.type || "").toLowerCase()] ?? {
+    label: "Program",
+    bg: "bg-[#F3ECFF]",
+  };
   return (
     <article className="y2k-card flex flex-col p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-full border border-[#111111] bg-[#F3ECFF] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#111111]">
-          Course
+        <span className={`rounded-full border border-[#111111] ${typeBadge.bg} px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#111111]`}>
+          {typeBadge.label}
         </span>
         {course.enrollment_open ? (
           <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold text-[#111111]">

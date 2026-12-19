@@ -79,8 +79,22 @@ def compact_resume_for_ai(data: dict) -> dict:
         ],
         "projects": [
             {
-                "name": str(item.get("name") or "")[:160],
-                "bullets": [str(b)[:400] for b in (item.get("bullets") or [])[:6]],
+                "name": str(item.get("name") or item.get("title") or "")[:160],
+                "tech_stack": [
+                    str(t)[:60]
+                    for t in (item.get("technologies") or item.get("tech_stack") or [])[:16]
+                    if str(t).strip()
+                ],
+                "bullets": [
+                    str(b)[:400]
+                    for b in (
+                        item.get("bullets")
+                        or item.get("highlights")
+                        or item.get("responsibilities")
+                        or ([item.get("description")] if item.get("description") else [])
+                    )[:6]
+                    if str(b).strip()
+                ],
             }
             for item in (data.get("projects") or [])[:10]
             if isinstance(item, dict)

@@ -22,12 +22,20 @@ from __future__ import annotations
 import re
 
 __all__ = [
+    "analyze_speech_delivery",
+    "classify_candidate_intent",
     "is_acknowledgement",
     "is_audio_check",
+    "is_cannot_hear",
+    "is_clarification_request",
     "is_explicit_move_on",
     "is_greeting_only",
+    "is_inappropriate",
     "is_meta_inquiry",
+    "is_mic_issue",
     "is_non_substantive",
+    "is_pause_request",
+    "is_repeat_request",
     "is_stuck",
     "sanitize_speech",
     "word_count",
@@ -82,8 +90,52 @@ _STUCK_PATTERNS = (
     r"\bdoesn'?t\s+work\b",
 )
 
+_GREETING_PHRASES = (
+    r"^(?:hi|hello|hey|greetings|good\s+(?:morning|afternoon|evening))(?:\s+(?:there|everyone|sir|ma'?am|team))?[\s,!.]*(?:how\s+are\s+you(?:\s+doing)?[\s?!.]*)?$",
+    r"^how\s+are\s+you(?:\s+doing)?[\s?!.]*$",
+)
+
+_CANNOT_HEAR_PATTERNS = (
+    r"\b(can'?t|cannot|not\s+able\s+to|unable\s+to)\s+hear\s+(you|your\s+voice|anything)\b",
+    r"\byou\s+(are|r)\s+not\s+(audible|audiable|heard)\b",
+    r"\bnot\s+(audible|audiable)\b",
+    r"\bno\s+(sound|audio|voice)\b",
+    r"\baudio\s+(is\s+)?not\s+(playing|working)\b",
+)
+
+_MIC_ISSUE_PATTERNS = (
+    r"\bmy\s+mic(rophone)?\s+(is\s+)?not\s+working\b",
+    r"\bmic(rophone)?\s+(permission|error|issue|problem|broken|muted)\b",
+    r"\bspeech\s+recognition\s+(error|failed|not\s+working)\b",
+    r"^\[?(?:silence|inaudible|no\s+audio)\]?$",
+)
+
+_REPEAT_PATTERNS = (
+    r"\b(repeat|say\s+(?:that|it)\s+again|pardon|come\s+again)\b",
+    r"\bwhat\s+was\s+the\s+question\b",
+    r"\bcould\s+you\s+re-?read\b",
+)
+
+_CLARIFY_PATTERNS = (
+    r"\b(don'?t|do\s+not|didn'?t|can'?t)\s+understand(?:\s+(?:the\s+question|what\s+you\s+meant))?\b",
+    r"\bwhat\s+do\s+you\s+mean\b",
+    r"\b(?:can|could)\s+you\s+(?:please\s+)?(?:clarify|explain\s+the\s+question|rephrase)\b",
+    r"\bexplain\s+the\s+question\b",
+)
+
+_PAUSE_PATTERNS = (
+    r"\b(need|give\s+me)\s+(a\s+)?(?:quick\s+|short\s+)?(minute|moment|sec|second|break)\b",
+    r"\bhold\s+on\b",
+    r"\bwait\s+a\s+(sec|second|moment|minute)\b",
+    r"\blet\s+me\s+think\b",
+)
+
+_INAPPROPRIATE_PATTERNS = (
+    r"\b(fuck|shit|bitch|asshole|idiot|stupid\s+bot|shut\s+up)\b",
+)
+
 _AUDIO_CHECK_PATTERNS = (
-    r"\b(am\s+i|i\s+am|are\s+you)\s+(audible|audiable|clear|heard|coming\s+through)\b",
+    r"\b(am\s+i|i\s+am)\s+(audible|audiable|clear|heard|coming\s+through)\b",
     r"\bcan\s+you\s+hear\s+me\b",
     r"\bmic(rophone)?\s+check\b",
     r"\baudio\s+check\b",
@@ -181,12 +233,107 @@ def is_audio_check(text: str) -> bool:
     return any(re.search(pattern, cleaned) for pattern in _AUDIO_CHECK_PATTERNS)
 
 
+def is_cannot_hear(text: str) -> bool:
+    """True when the candidate reports they cannot hear the interviewer."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _CANNOT_HEAR_PATTERNS)
+
+
+def is_mic_issue(text: str) -> bool:
+    """True when the candidate reports mic/transcription failure."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _MIC_ISSUE_PATTERNS)
+
+
+def is_repeat_request(text: str) -> bool:
+    """True when the candidate asks to repeat the question."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _REPEAT_PATTERNS)
+
+
+def is_clarification_request(text: str) -> bool:
+    """True when the candidate asks to clarify or rephrase the question."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _CLARIFY_PATTERNS)
+
+
+def is_pause_request(text: str) -> bool:
+    """True when the candidate asks for a moment or short break."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _PAUSE_PATTERNS)
+
+
+def is_inappropriate(text: str) -> bool:
+    """True for abusive or inappropriate utterances."""
+    cleaned = (text or "").strip().lower()
+    return any(re.search(pattern, cleaned) for pattern in _INAPPROPRIATE_PATTERNS)
+
+
 def is_greeting_only(text: str) -> bool:
-    """True for a bare greeting with no technical content."""
-    words = _WORD_RE.findall((text or "").strip().lower())
+    """True for a bare greeting or pleasantry ("Hi", "Hello, how are you?")."""
+    cleaned = (text or "").strip().lower()
+    if any(re.search(p, cleaned) for p in _GREETING_PHRASES):
+        return True
+    words = _WORD_RE.findall(cleaned)
     if not words:
         return False
     return len(words) <= 4 and all(word in _GREETING_WORDS for word in words)
+
+
+def classify_candidate_intent(
+    text: str,
+    *,
+    question_text: str = "",
+    request_hint: bool = False,
+) -> tuple[str, str]:
+    """Classify candidate utterance into (intent, next_action) across 20 intents."""
+    msg = (text or "").strip()
+    if is_inappropriate(msg):
+        return "inappropriate_content", "redirect_to_question"
+    if is_cannot_hear(msg):
+        return "cannot_hear_interviewer", "clarify_audio_issue"
+    if is_mic_issue(msg) or is_audio_check(msg):
+        return "audio_mic_issue", "clarify_audio_issue"
+    if is_pause_request(msg):
+        return "break_request", "pause_interview"
+    if is_repeat_request(msg):
+        return "repeat_question", "repeat_question"
+    if is_clarification_request(msg):
+        return "cannot_understand_question", "explain_concept"
+    if request_hint or re.search(r"\bgive\s+me\s+a\s+(hint|clue)\b", msg, re.I):
+        return "hint_request", "give_hint"
+    if is_explicit_move_on(msg):
+        return "interview_completion" if "finish" in msg.lower() or "end interview" in msg.lower() else "other", "move_to_next_topic"
+    if is_greeting_only(msg):
+        return "greeting", "respond_to_greeting"
+    if is_meta_inquiry(msg):
+        return "question_to_interviewer", "redirect_to_question"
+    if is_stuck(msg):
+        return "i_dont_know", "give_hint"
+    if is_acknowledgement(msg):
+        return "self_introduction" if len(msg.split()) > 6 else "greeting", "acknowledge_answer"
+
+    wc = word_count(msg)
+    if wc <= 6:
+        return "very_short_answer", "ask_follow_up"
+
+    q_tokens = {w for w in _WORD_RE.findall((question_text or "").lower()) if len(w) > 3}
+    m_tokens = {w for w in _WORD_RE.findall(msg.lower()) if len(w) > 3}
+    has_tech_signal = bool(
+        re.search(
+            r"\b(?:api|database|sql|nosql|mysql|postgres|postgresql|sqlite|redis|kafka|spark|pyspark|"
+            r"delta|lakehouse|fastapi|django|flask|react|next|jwt|oauth|auth|token|cache|ttl|index|"
+            r"schema|query|async|docker|kubernetes|aws|azure|latency|throughput|p95|logs|monitoring|"
+            r"retry|backoff|timeout|idempot|upsert|merge|partition|skew|broadcast|pytest|fixture|"
+            r"upload|mime|magic|rate|limiter|lua|algorithm|pipeline|etl|architecture|microservice)\b",
+            msg,
+            re.IGNORECASE,
+        )
+    )
+    if q_tokens and len(q_tokens & m_tokens) == 0 and not has_tech_signal and wc < 20:
+        return "irrelevant_answer", "redirect_to_question"
+
+    return "relevant_technical_answer", "ask_deeper_question"
 
 
 def is_meta_inquiry(text: str) -> bool:
@@ -207,6 +354,29 @@ def is_explicit_move_on(text: str) -> bool:
     """True when the candidate explicitly asks to advance."""
     cleaned = (text or "").strip().lower()
     return any(phrase in cleaned for phrase in _MOVE_ON_PHRASES)
+
+
+_FILLER_RE = re.compile(
+    r"\b(?:um+|uh+|er+|ah+|like|basically|actually|literally|you know|sort of|kind of)\b",
+    re.IGNORECASE,
+)
+
+
+def analyze_speech_delivery(text: str, duration_seconds: float | None = None) -> dict[str, object]:
+    """Measure deterministic speech-delivery signals (word count, filler words, WPM)."""
+    words = _WORD_RE.findall(text or "")
+    fillers = [m.group(0).lower() for m in _FILLER_RE.finditer(text or "")]
+    wpm = (
+        round((len(words) / float(duration_seconds)) * 60.0, 1)
+        if duration_seconds and duration_seconds > 0
+        else None
+    )
+    return {
+        "word_count": len(words),
+        "filler_word_count": len(fillers),
+        "filler_words": fillers[:10],
+        "estimated_wpm": wpm,
+    }
 
 
 def sanitize_speech(text: str, candidate_name: str = "") -> str:

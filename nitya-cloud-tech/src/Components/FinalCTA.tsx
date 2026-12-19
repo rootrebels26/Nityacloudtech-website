@@ -47,10 +47,10 @@ export default function FinalCTA() {
               Get Instant Callback
             </Link>
             <Link
-              href="/programs/live"
+              href="/courses"
               className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/30 px-6 text-sm font-semibold text-white transition hover:bg-white/10 sm:w-auto"
             >
-              Explore Live Programs
+              Explore All Programs
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

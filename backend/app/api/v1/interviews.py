@@ -60,6 +60,10 @@ class InterviewCreate(BaseModel):
     template_id: Optional[int] = Field(default=None, ge=1)
     job_description: Optional[str] = Field(default=None, max_length=10000)
     include_welcome: bool = False
+    interview_mode: str = Field(
+        default="full_length",
+        pattern="^(hr_behavioral|technical|project_deep_dive|company_job|full_length)$",
+    )
 
 
 class AnswerRequest(BaseModel):
@@ -370,6 +374,12 @@ def start_interview(
         "overview of your background — once you reply, we'll step right into your tailored round."
     )
 
+    ranked_projects = interview_personalization.rank_projects_for_role(
+        resume_snapshot,
+        job_role=payload.job_role.strip(),
+        job_description=payload.job_description,
+    )
+
     now = utcnow()
     session = InterviewSession(
         user_id=user.id,
@@ -391,6 +401,8 @@ def start_interview(
             "grace_seconds": DEFAULT_GRACE_SECONDS,
             "max_heartbeat_gap_seconds": DEFAULT_MAX_HEARTBEAT_GAP_SECONDS,
             "awaiting_welcome_feedback": bool(payload.include_welcome),
+            "interview_mode": payload.interview_mode,
+            "ranked_projects": ranked_projects,
         },
         status=INTERVIEW_ACTIVE,
         started_at=now,
@@ -417,7 +429,13 @@ def start_interview(
         ]
     else:
         started = time.perf_counter()
-        resume_project_q = interview_personalization.first_project_question(resume_snapshot)
+        resume_project_q = interview_personalization.mode_opening_question(
+            payload.interview_mode,
+            role=payload.job_role.strip(),
+            company=(payload.company or "").strip() or None,
+            resume=resume_snapshot,
+            job_description=session.job_description,
+        )
         # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
         if resume_project_q is not None:
             question = resume_project_q

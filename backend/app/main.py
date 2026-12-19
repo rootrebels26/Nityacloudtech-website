@@ -78,9 +78,9 @@ app = FastAPI(
         "trials, quotas, courses, verified Razorpay payments and the admin ERP."
     ),
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
 
 # --- CORS: explicit allow-list only (never "*" together with credentials) ---
@@ -107,6 +107,8 @@ async def security_and_trace(request: Request, call_next) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
+    response.headers.setdefault("X-XSS-Protection", "0")
     response.headers.setdefault("Cache-Control", "no-store")
     if settings.is_production:
         response.headers.setdefault(

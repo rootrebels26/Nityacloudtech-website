@@ -35,6 +35,7 @@ def test_public_chatbot_db_grounded_and_injection_guarded(client, db, make_cours
         title="Microsoft Fabric Data Engineering",
         slug="ms-fabric-de-test",
         price="14999.00",
+        discounted_price_inr=None,
     )
 
     # 1. Prompt-injection attempt is blocked by policy_guard

@@ -81,8 +81,8 @@ const modes = [
     id: "training",
     label: "Training Programs",
     icon: Layers,
-    ctaLabel: "Explore Live Programs",
-    ctaHref: "/programs/live",
+    ctaLabel: "Explore All Programs",
+    ctaHref: "/courses",
     stages: [
       {
         step: "01",

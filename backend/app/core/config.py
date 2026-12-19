@@ -162,7 +162,11 @@ class Settings(BaseSettings):
     def required_problems(self) -> List[str]:
         """Return a list of human-readable configuration problems."""
         problems: List[str] = []
-        if not self.SECRET_KEY or self.SECRET_KEY == "change_me_use_a_long_random_value":
+        if (
+            not self.SECRET_KEY
+            or self.SECRET_KEY == "change_me_use_a_long_random_value"
+            or self.SECRET_KEY.startswith("demo-")
+        ):
             problems.append("SECRET_KEY must be set to a long random value")
         elif len(self.SECRET_KEY) < 32:
             problems.append("SECRET_KEY must be at least 32 characters")
@@ -178,6 +182,10 @@ class Settings(BaseSettings):
                 problems.append("ALLOWED_ORIGINS must not contain '*' in production")
             if self.APP_DEBUG:
                 problems.append("APP_DEBUG must be false in production")
+            for sec_name in ("ADMIN_SESSION_SECRET", "OTP_SECRET"):
+                val = str(getattr(self, sec_name, "") or "").strip()
+                if len(val) < 16 or val.startswith(("demo-", "change")):
+                    problems.append(f"{sec_name} must be a strong non-demo secret in production")
         if self.AI_PROVIDER.lower() != "local_offline" and not self.AI_API_KEY.strip():
             problems.append("AI_API_KEY is empty (AI endpoints will return 503)")
         return problems

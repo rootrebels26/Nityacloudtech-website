@@ -21,7 +21,7 @@ const tracks = [
       "Snowflake & AWS Data Pipelines",
       "Agentic AI Workflows",
     ],
-    href: "/programs/live",
+    href: "/courses?type=live",
   },
   {
     title: "TECHNICAL WORKSHOPS",
@@ -38,7 +38,7 @@ const tracks = [
       "PySpark Performance Tuning",
       "Applied RAG Pipelines",
     ],
-    href: "/workshops",
+    href: "/courses?type=workshop",
   },
   {
     title: "SELF-PACED TRACKS",
@@ -55,7 +55,7 @@ const tracks = [
       "Azure Cloud Foundations",
       "Git & CI/CD Workflows",
     ],
-    href: "/recorded",
+    href: "/courses?type=recorded",
   },
 ];
 
