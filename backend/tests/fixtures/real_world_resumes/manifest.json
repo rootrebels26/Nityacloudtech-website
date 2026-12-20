@@ -18,7 +18,7 @@
     "format": "pdf",
     "layout": "latex_template",
     "ground_truth": {
-      "name_contains": "Claud",
+      "name_contains": "Byungjin",
       "email_contains": "@"
     },
     "expect_negative": false

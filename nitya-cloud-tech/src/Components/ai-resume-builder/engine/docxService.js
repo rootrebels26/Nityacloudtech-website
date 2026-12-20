@@ -377,17 +377,6 @@ export const docxService = {
           );
         }
 
-        if (proj.startDate) {
-          projectChildren.push(
-            new TextRun({
-              text: `    (${proj.startDate} – ${proj.endDate || 'Present'})`,
-              font: bodyFont,
-              size: sz(19),
-              color: '64748B'
-            })
-          );
-        }
-
         children.push(
           new Paragraph({
             spacing: { before: 100, after: 30 },

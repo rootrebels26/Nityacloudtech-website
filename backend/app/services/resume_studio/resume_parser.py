@@ -401,8 +401,16 @@ def sanitize_and_hydrate_resume(data: Dict[str, Any], raw_text: str = "") -> Res
             except Exception as e:
                 logger.warning("Project recovery from raw_text failed: %s", e)
 
-    # Recovery 4: Only recover projects from experience if raw_text explicitly mentions projects
-    if not project_items and len(experience_items) > 0 and raw_text and re.search(r'\b(?:projects?|capstone|portfolio|open\s+source)\b', raw_text, re.IGNORECASE):
+    # Recovery 4: Only recover projects from experience if raw_text has a genuine standalone Projects heading
+    # (never trigger on casual words like "project managers" inside an experience bullet).
+    has_standalone_projects_heading = bool(
+        raw_text and re.search(
+            r'(?im)^\s*(?:(?:featured|key|technical|personal|academic|selected|notable|major|relevant)\s+)?'
+            r'(?:projects?|capstone\s+projects?|open\s+source(?:\s+projects?)?)(?:\s*&\s*systems)?\s*:?\s*$',
+            raw_text,
+        )
+    )
+    if not project_items and len(experience_items) > 0 and has_standalone_projects_heading:
         action_words = ['architected', 'designed', 'developed', 'engineered', 'built', 'created', 'implemented', 'orchestrated', 'automated']
         for exp in experience_items:
             for resp in exp.responsibilities:
@@ -1121,7 +1129,8 @@ async def parse_resume_document_pipeline(
             resume_data.professionalSummary = h_resume.professionalSummary
         if not resume_data.experience and h_resume.experience:
             resume_data.experience = h_resume.experience
-        if not resume_data.projects and h_resume.projects:
+        has_projects_section = any(b.get("section_type") == "projects" for b in blocks)
+        if not resume_data.projects and has_projects_section and h_resume.projects:
             resume_data.projects = h_resume.projects
         if not resume_data.education and h_resume.education:
             resume_data.education = h_resume.education

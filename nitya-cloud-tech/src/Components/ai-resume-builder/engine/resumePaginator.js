@@ -18,14 +18,17 @@ export function paginateResume(rawResumeData, options = {}) {
   if (!rawResumeData) return [{}];
   const resumeData = sanitizeResumeData(rawResumeData);
 
-  const forceTwoPages = options.forceTwoPages === true;
-  const forceSinglePage = options.forceSinglePage === true;
+  // Accept either a string mode ('auto' | '1_page' | '2_pages') or an options object
+  const opts = typeof options === 'string' ? { mode: options } : (options || {});
+  const mode = opts.mode || (opts.forceSinglePage ? '1_page' : opts.forceTwoPages ? '2_pages' : 'auto');
+  const forceTwoPages = mode === '2_pages' || opts.forceTwoPages === true;
+  const forceSinglePage = mode === '1_page' || opts.forceSinglePage === true;
 
   // Calibrated safety thresholds for 96 DPI A4 (1122.5px height - ~90px modern margins - ~24px footer ≈ 1008px)
-  const NATURAL_PAGE_1_MAX = options.page1Max || 960;
-  const PAGE_CONT_MAX = options.pageContMax || 960;
+  const NATURAL_PAGE_1_MAX = opts.page1Max || 960;
+  const PAGE_CONT_MAX = opts.pageContMax || 960;
 
-  const layout = options.layout || resumeData.preferences?.layout || 'single-column';
+  const layout = opts.layout || resumeData.preferences?.layout || 'single-column';
   const isSidebarOrTwoCol = layout === 'two-column' || layout === 'sidebar-left' || layout === 'sidebar-right';
   // Accurate chars-per-line for 180mm printable width (~680px) at 10.5px modern sans-serif
   const charsPerLine = isSidebarOrTwoCol ? 62 : 92;
@@ -123,10 +126,11 @@ export function paginateResume(rawResumeData, options = {}) {
     }];
   }
 
-  // Fill Page 1 naturally (~940px) before advancing to Page 2 so Page 1 has ZERO heavy blank space.
-  // Only split early if the user explicitly forced 2 pages on a short 1-page resume.
-  const PAGE_1_MAX = (forceTwoPages && totalCalculatedHeight <= NATURAL_PAGE_1_MAX)
-    ? Math.max(580, Math.round(totalCalculatedHeight * 0.65))
+  // In explicit 2-page mode, balance content ~56/44 across Page 1 and Page 2 so neither
+  // page looks sparse or leaves a lone trailing item on Page 2.
+  // In auto mode, fill Page 1 naturally (~960px) before advancing to Page 2.
+  const PAGE_1_MAX = forceTwoPages
+    ? Math.max(540, Math.min(NATURAL_PAGE_1_MAX, Math.round(totalCalculatedHeight * 0.56)))
     : NATURAL_PAGE_1_MAX;
   const EFFECTIVE_CONT_MAX = Number.MAX_SAFE_INTEGER;
 

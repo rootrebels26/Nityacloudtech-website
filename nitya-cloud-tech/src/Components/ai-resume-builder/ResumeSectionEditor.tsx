@@ -625,7 +625,7 @@ export function ResumeSectionEditor({
                   ...data,
                   skills: [
                     ...data.skills,
-                    { id: uid("sk"), categoryName: "Technical Skills", items: [] },
+                    { id: uid("sk"), categoryName: "Technical Skills", category: "Technical Skills", items: [] } as any,
                   ],
                 })
               }
@@ -640,10 +640,11 @@ export function ResumeSectionEditor({
             >
               <div className="flex items-center gap-2">
                 <Input
-                  value={cat.categoryName || ""}
+                  value={(cat as any).categoryName || (cat as any).category || (cat as any).name || ""}
                   onChange={(e) => {
                     const next = [...data.skills];
-                    next[idx] = { ...cat, categoryName: e.target.value };
+                    const val = e.target.value;
+                    next[idx] = { ...cat, categoryName: val, category: val } as any;
                     onChange({ ...data, skills: next });
                   }}
                   placeholder="Category (e.g. Cloud & DevOps)"
@@ -661,7 +662,8 @@ export function ResumeSectionEditor({
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <Input
+              <Textarea
+                rows={2}
                 value={(cat.items || []).join(", ")}
                 onChange={(e) => {
                   const next = [...data.skills];
@@ -786,6 +788,60 @@ export function ResumeSectionEditor({
                 }}
                 placeholder="Describe architecture, scale, and measurable outcome..."
               />
+              {/* Individual Project Bullet Points (highlights) */}
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-[var(--ui-muted)]">
+                    Project Bullet Points ({(proj.highlights || []).length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...data.projects];
+                      next[idx] = {
+                        ...proj,
+                        highlights: [...(proj.highlights || []), ""],
+                      };
+                      onChange({ ...data, projects: next });
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+                  >
+                    <Plus className="h-3 w-3" /> Add Bullet
+                  </button>
+                </div>
+                {(proj.highlights || []).map((bullet: string, bIdx: number) => (
+                  <div key={bIdx} className="flex items-start gap-1.5">
+                    <Textarea
+                      rows={2}
+                      value={bullet}
+                      onChange={(e) => {
+                        const next = [...data.projects];
+                        const nextBullets = [...(proj.highlights || [])];
+                        nextBullets[bIdx] = e.target.value;
+                        next[idx] = { ...proj, highlights: nextBullets };
+                        onChange({ ...data, projects: next });
+                      }}
+                      placeholder={`Bullet point #${bIdx + 1}...`}
+                      className="flex-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      title="Delete bullet"
+                      onClick={() => {
+                        const next = [...data.projects];
+                        next[idx] = {
+                          ...proj,
+                          highlights: (proj.highlights || []).filter((_: string, i: number) => i !== bIdx),
+                        };
+                        onChange({ ...data, projects: next });
+                      }}
+                      className="mt-2 rounded p-1 text-rose-500 hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>

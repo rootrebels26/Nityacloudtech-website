@@ -7,11 +7,11 @@ from app.services.resume_studio.section_prompts import (
 from app.services.resume_studio.text_utils import EMAIL_REGEX, PHONE_REGEX, URL_REGEX
 
 COMPANY_SUFFIXES = re.compile(
-    r'\b(inc\.?|llc|ltd\.?|pvt\.?|pvt\.?\s*ltd\.?|technologies|solutions|labs|systems|corp\.?|corporation|university|bank|group|studios|ventures)\b',
+    r'\b(inc\.?|llc|ltd\.?|pvt\.?|pvt\.?\s*ltd\.?|technologies|solutions|labs|systems|corp\.?|corporation|university|college|institute|academy|hospital|medical\s+center|clinic|bank|group|studios|ventures)\b',
     re.IGNORECASE,
 )
 TITLE_KEYWORDS = re.compile(
-    r'\b(engineer|developer|manager|analyst|designer|lead|intern|internship|consultant|architect|associate|director|head|executive|officer|scientist|specialist|coordinator|administrator)\b',
+    r'\b(engineer|developer|manager|analyst|designer|lead|intern|internship|consultant|architect|associate|director|head|executive|officer|scientist|specialist|coordinator|administrator|researcher|postdoctoral|professor|lecturer|fellow|instructor|nurse|physician|surgeon|therapist|pharmacist|attorney|counsel|auditor)\b',
     re.IGNORECASE,
 )
 DATE_RANGE_RE = re.compile(
@@ -66,8 +66,10 @@ def parse_header_section(text: str) -> Dict[str, Any]:
     if len(set(e.lower() for e in emails)) > 1:
         warnings.append({"code": "MULTIPLE_EMAILS", "message": "Multiple email addresses found in header; used the first."})
 
-    # Phones (preserve exact formatting)
-    phone_matches = [m.group(0).strip() for m in PHONE_REGEX.finditer(text)]
+    # Phones (strip URLs first so LinkedIn/GitHub IDs like '-24692825/' never match as phones)
+    phone_search_text = URL_REGEX.sub(" ", text)
+    phone_search_text = re.sub(r'\b(?:linkedin\.com|github\.com)/\S+', ' ', phone_search_text, flags=re.IGNORECASE)
+    phone_matches = [m.group(0).strip() for m in PHONE_REGEX.finditer(phone_search_text)]
     phone = phone_matches[0] if phone_matches else None
     if len(set(re.sub(r'\D', '', p) for p in phone_matches)) > 1:
         warnings.append({"code": "MULTIPLE_PHONES", "message": "Multiple phone numbers found in header; used the first."})
@@ -149,22 +151,32 @@ def parse_header_section(text: str) -> Dict[str, Any]:
             if len(next_l) <= 85 and (TITLE_KEYWORDS.search(next_l) or ("|" not in next_l and "," not in next_l)):
                 headline = next_l
 
-    # Location: City, State/Country in header only (never cross newlines)
+    # Location: City, State/Country in header only (never cross newlines, never match tech/skills lists)
+    _TECH_LOC_REJECT = re.compile(
+        r'\b(?:data|cloud|azure|aws|gcp|fabric|databricks|factory|spark|pyspark|python|sql|java|'
+        r'javascript|typescript|react|node|docker|kubernetes|snowflake|power\s*bi|analytics|'
+        r'engineering|engineer|developer|architect|devops|mlops|machine|learning|warehouse|'
+        r'lakehouse|pipeline|etl|elt|api|microservices?|tableau|airflow|terraform)\b',
+        re.IGNORECASE,
+    )
     location_obj = None
-    loc_m = re.search(
+    for loc_m in re.finditer(
         r'\b([A-Z][a-zA-Z. -]{1,25},\s*(?:[A-Z]{2}|[A-Z][a-zA-Z. -]{2,25})(?:,\s*[A-Z][a-zA-Z. -]{2,25})?)\b',
         text,
-    )
-    if loc_m:
+    ):
         raw_loc = loc_m.group(1).strip()
-        if "@" not in raw_loc and not TITLE_KEYWORDS.search(raw_loc):
-            parts = [p.strip() for p in raw_loc.split(",")]
-            location_obj = {
-                "city": parts[0] if len(parts) >= 1 else None,
-                "region": parts[1] if len(parts) >= 2 else None,
-                "country": parts[2] if len(parts) >= 3 else None,
-                "raw": raw_loc,
-            }
+        if "@" in raw_loc or TITLE_KEYWORDS.search(raw_loc) or _TECH_LOC_REJECT.search(raw_loc):
+            continue
+        parts = [p.strip() for p in raw_loc.split(",")]
+        if any(len(p.split()) > 3 for p in parts):
+            continue
+        location_obj = {
+            "city": parts[0] if len(parts) >= 1 else None,
+            "region": parts[1] if len(parts) >= 2 else None,
+            "country": parts[2] if len(parts) >= 3 else None,
+            "raw": raw_loc,
+        }
+        break
 
     return {
         "basics": {
@@ -249,6 +261,9 @@ def parse_experience_section(text: str) -> Dict[str, Any]:
                     })
 
             remainder = (cleaned[:d_m.start()] + " " + cleaned[d_m.end():]).strip(" |–—-,()")
+            # Clean OCR bullet noise like "+-" or trailing stray dashes inside remainder
+            remainder = re.sub(r'\s*\+-\s*', ' | ', remainder)
+            remainder = re.sub(r'\s*\|\s*', ' | ', remainder).strip(" |–—-,()")
 
             # Check if remainder has "Title at Company"
             at_m = re.match(r'^(.+?)\s+(?:at|@)\s+(.+)$', remainder, re.IGNORECASE)
@@ -261,31 +276,25 @@ def parse_experience_section(text: str) -> Dict[str, Any]:
                 title = at_m.group(1).strip()
                 company = at_m.group(2).strip()
             else:
-                # Check Company (Title) pattern
-                paren_m = re.match(r'^([^(]+)\(([^)]+)\)(.*)$', remainder)
-                if paren_m:
-                    p1, p2, tail = paren_m.group(1).strip(), paren_m.group(2).strip(), paren_m.group(3).strip(" ,|-")
-                    company, title, conf, prev_order = _disambiguate_company_title(p1, p2, prev_order)
-                    if tail:
-                        location = tail
-                else:
-                    parts = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+|,\s*(?=[A-Z])', remainder) if p.strip()]
-                    if len(parts) >= 3:
+                parts = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', remainder) if p.strip()]
+                if len(parts) >= 3:
+                    company, title, conf, prev_order = _disambiguate_company_title(parts[0], parts[1], prev_order)
+                    location = ", ".join(parts[2:])
+                elif len(parts) == 2:
+                    # Check comma-separated location after date e.g. "Title | Company" vs "Company, City"
+                    if TITLE_KEYWORDS.search(parts[0]) or TITLE_KEYWORDS.search(parts[1]) or COMPANY_SUFFIXES.search(parts[0]) or COMPANY_SUFFIXES.search(parts[1]):
                         company, title, conf, prev_order = _disambiguate_company_title(parts[0], parts[1], prev_order)
-                        location = ", ".join(parts[2:])
-                    elif len(parts) == 2:
-                        # Could be Company - Location (with Title on next line) OR Title | Company
-                        if TITLE_KEYWORDS.search(parts[0]) or TITLE_KEYWORDS.search(parts[1]) or COMPANY_SUFFIXES.search(parts[0]) or COMPANY_SUFFIXES.search(parts[1]):
-                            company, title, conf, prev_order = _disambiguate_company_title(parts[0], parts[1], prev_order)
-                        else:
-                            # Likely Company - Location, check next line for Title
-                            company = parts[0]
-                            location = parts[1]
-                    elif len(parts) == 1:
+                    else:
+                        company = parts[0]
+                        location = parts[1]
+                elif len(parts) == 1:
+                    sub_parts = [p.strip() for p in re.split(r',\s*(?=[A-Z])', parts[0]) if p.strip()]
+                    if len(sub_parts) >= 2:
+                        company, location = sub_parts[0], ", ".join(sub_parts[1:])
+                    else:
                         only = parts[0]
                         if TITLE_KEYWORDS.search(only) and not COMPANY_SUFFIXES.search(only):
                             title = only
-                            # Check if this is a promotion under previous company
                             if last_company and i > 0:
                                 company = last_company
                         else:
@@ -449,7 +458,8 @@ def parse_education_section(text: str) -> Dict[str, Any]:
         elif has_deg and current.get("degree") and not has_inst:
             is_new = True
 
-        if is_new and not is_bullet:
+        # Allow bulleted education entries (e.g. "• Bachelor of Engineering (IT) - 2010 RGPV, Bhopal")
+        if is_new and (not is_bullet or has_deg or has_inst):
             if current:
                 entries.append(current)
             current = {
@@ -557,8 +567,8 @@ def parse_skills_section(text: str) -> Dict[str, Any]:
 
     def _parse_skill_items(raw_items_str: str) -> List[Dict[str, Any]]:
         items: List[Dict[str, Any]] = []
-        # Split on comma, semicolon, pipe, or bullet (never slash or dot or + or #)
-        for tok in re.split(r'[,;|•▪➢\n]+', raw_items_str):
+        # Split on comma, semicolon, pipe, bullets, or OCR-damaged bullet glyphs (never slash/dot/+/#)
+        for tok in re.split(r'[,;|•▪➢▸◦·«»¢\n]+|\s+\*\s+', raw_items_str):
             t = tok.strip()
             if not t:
                 continue
@@ -584,8 +594,8 @@ def parse_skills_section(text: str) -> Dict[str, Any]:
         # Labelled line with items on same line: "Languages: Python, C++"
         m_cat = re.match(r'^([A-Za-z][A-Za-z\s&/+-]{1,35}):\s*(.+)$', cleaned)
         if m_cat:
-            pending_category = None
             cat_name = m_cat.group(1).strip()
+            pending_category = cat_name
             items = _parse_skill_items(m_cat.group(2))
             if items:
                 groups.append({"category": cat_name, "items": items})
@@ -598,7 +608,7 @@ def parse_skills_section(text: str) -> Dict[str, Any]:
 
         items = _parse_skill_items(cleaned)
         if pending_category and items:
-            # Append to existing pending category group if already created, else create it
+            # Wrapped continuation line: append to the previous category instead of creating "Technical Skills"
             if groups and groups[-1]["category"] == pending_category:
                 groups[-1]["items"].extend(items)
             else:

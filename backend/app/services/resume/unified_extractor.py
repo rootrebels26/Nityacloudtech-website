@@ -526,6 +526,9 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
 
         if not raw_text.strip():
             empty_status = ocr_status_override or "failed"
+            if kind == "pdf" and empty_status != "ocr_unavailable":
+                if not any("no_text_layer" in w for w in warnings):
+                    warnings.append("no_text_layer: PDF contains no extractable text.")
             return {
                 "extraction_status": empty_status,
                 "status": empty_status,
@@ -628,9 +631,16 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
 
         raw_name = str(pinfo.get("fullName") or simple_parsed.get("name") or "").strip()
         name_hint = str(ext_meta.get("header_name_hint") or "").strip()
+        loc_norm = re.sub(r"[^a-z0-9]+", " ", (contact.get("location") or "").lower()).strip()
+        name_norm = re.sub(r"[^a-z0-9]+", " ", raw_name.lower()).strip()
+        looks_like_location = bool(
+            (loc_norm and name_norm and name_norm == loc_norm)
+            or re.match(r"^[A-Z][a-zA-Z.\s-]+\s+(?:CA|NY|TX|WA|MA|IL|FL|GA|NJ|PA|CO|OH|NC|VA|UK|USA)$", raw_name)
+        )
         if name_hint and (
             not raw_name
             or "," in raw_name
+            or looks_like_location
             or raw_name.startswith(("•", "-", "*"))
             or len(raw_name.split()) > 5
         ):
@@ -661,6 +671,16 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
 
         profile, llm_enriched = await asyncio.to_thread(_enrich_profile_with_llm, profile, raw_text)
         profile["llm_enriched"] = llm_enriched
+
+        # Optional selective Gemma Vision pass (opt-in via ENABLE_GEMMA_VISION=true; 0 calls on clean native resumes)
+        from app.services.resume.vision_extractor import enhance_with_gemma_vision
+
+        profile, vision_metrics = await asyncio.to_thread(
+            enhance_with_gemma_vision, content, kind, profile, raw_text, page_provenance
+        )
+        if vision_metrics.get("warnings"):
+            all_warnings.extend(vision_metrics["warnings"])
+
         profile["schema_version"] = SCHEMA_VERSION
         profile["engine_version"] = ENGINE_VERSION
         profile["field_provenance"] = build_field_provenance(profile, raw_text)
@@ -692,6 +712,7 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "confidence": doc_confidence if doc_confidence is not None else validation.get("confidence", 0.85),
             "page_provenance": page_provenance,
             "llm_enriched": llm_enriched,
+            "vision_metrics": vision_metrics,
             "chunk_coverage": chunk_cov,
             "chunks_total": chunk_cov["chunks_total"],
             "chunks_processed": chunk_cov["chunks_processed"],

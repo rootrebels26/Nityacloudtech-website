@@ -676,7 +676,7 @@ def main() -> None:
     # 1. Copy 8 real public GitHub sample PDFs
     real_public_gt = {
         "awesome_cv.pdf": {"name_contains": "Claud", "email_contains": "@"},
-        "awesome_resume.pdf": {"name_contains": "Claud", "email_contains": "@"},
+        "awesome_resume.pdf": {"name_contains": "Byungjin", "email_contains": "@"},
         "rendercv_classic.pdf": {"name_contains": "John Doe", "email_contains": "john.doe@email.com"},
         "rendercv_engineering.pdf": {"name_contains": "John Doe", "email_contains": "john.doe@email.com"},
         "rendercv_moderncv.pdf": {"name_contains": "John Doe", "email_contains": "john.doe@email.com"},

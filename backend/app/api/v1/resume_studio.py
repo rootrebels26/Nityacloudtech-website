@@ -147,29 +147,97 @@ async def parse_resume_studio(
     file: UploadFile = File(...),
     _user: User = Depends(get_current_user),
 ) -> dict:
-    """Validate, extract, and parse an uploaded resume (9 formats supported)."""
+    """Validate, extract, and parse an uploaded resume through the shared unified engine (9 formats)."""
+    from app.services.resume.unified_extractor import extract_unified_resume_async
+
     content = await file.read()
     validate_uploaded_file(file, content)
 
     clean_name = sanitize_filename(file.filename or "resume")
-    suffix = os.path.splitext(clean_name)[1].lower()
+    unified = await extract_unified_resume_async(clean_name, content)
 
-    with temporary_upload_file(content, suffix=suffix) as temp_path:
-        extraction_res = DocumentExtractor.extract_document(temp_path, filename=clean_name)
-        raw_text = extraction_res.get("text", "")
-        warnings = extraction_res.get("warnings", [])
-        layout = {
-            "page_count": extraction_res.get("page_count", 1),
-            "is_scanned": extraction_res.get("is_scanned", False),
-            "layout": extraction_res.get("layout", "single_column"),
-            "pages": extraction_res.get("pages", []),
-            "links": extraction_res.get("links", []),
-            "source_blocks": extraction_res.get("source_blocks", []),
-            "language": extraction_res.get("language", {}),
-        }
+    raw_text = str(unified.get("raw_text") or "")
+    profile = dict(unified.get("profile") or {})
+    studio_data = dict(unified.get("studio_data") or {})
+    validation = dict(unified.get("validation") or {})
+    all_warnings = list(unified.get("warnings") or [])
 
-    resume_data, validation = await parse_resume_document_pipeline(raw_text, layout)
-    all_warnings = warnings + validation.get("warnings", [])
+    # Sync canonical unified profile improvements back into studio_data so the UI always
+    # receives the single highest-accuracy result (header_name_hint, link recovery, OCR, Vision).
+    pinfo = dict(studio_data.get("personalInfo") or {})
+    contact = profile.get("contact") or {}
+    if profile.get("name"):
+        pinfo["fullName"] = profile["name"]
+    if profile.get("headline") and not pinfo.get("professionalTitle"):
+        pinfo["professionalTitle"] = profile["headline"]
+    for src_key, dst_key in (
+        ("email", "email"),
+        ("phone", "phone"),
+        ("location", "location"),
+        ("linkedin", "linkedin"),
+        ("github", "github"),
+        ("website", "website"),
+    ):
+        if contact.get(src_key) and not pinfo.get(dst_key):
+            pinfo[dst_key] = contact[src_key]
+    studio_data["personalInfo"] = pinfo
+
+    if profile.get("summary") and not studio_data.get("professionalSummary"):
+        studio_data["professionalSummary"] = profile["summary"]
+    if not (studio_data.get("experience") or []) and (profile.get("experience") or []):
+        studio_data["experience"] = [
+            {
+                "id": f"exp_{i + 1}",
+                "position": e.get("title") or "",
+                "company": e.get("company") or "",
+                "location": e.get("location") or "",
+                "startDate": e.get("start_date") or "",
+                "endDate": e.get("end_date") or "",
+                "responsibilities": list(e.get("bullets") or []),
+            }
+            for i, e in enumerate(profile.get("experience") or [])
+        ]
+    if not (studio_data.get("education") or []) and (profile.get("education") or []):
+        studio_data["education"] = [
+            {
+                "id": f"edu_{i + 1}",
+                "institution": ed.get("institution") or "",
+                "degree": ed.get("degree") or "",
+                "fieldOfStudy": ed.get("field_of_study") or "",
+                "endDate": ed.get("year") or "",
+                "cgpa": ed.get("gpa") or "",
+            }
+            for i, ed in enumerate(profile.get("education") or [])
+        ]
+
+    # Ensure every skill group carries BOTH category and categoryName for editor/preview parity
+    norm_skills = []
+    for i, sg in enumerate(studio_data.get("skills") or []):
+        if isinstance(sg, dict):
+            cat_label = sg.get("categoryName") or sg.get("category") or sg.get("name") or "Technical Skills"
+            norm_skills.append({
+                **sg,
+                "id": sg.get("id") or f"sk_{i + 1}",
+                "category": cat_label,
+                "categoryName": cat_label,
+            })
+    if norm_skills:
+        studio_data["skills"] = norm_skills
+
+    # Ensure every project carries id, name, description, highlights, and techStack cleanly
+    norm_projects = []
+    for i, pr in enumerate(studio_data.get("projects") or []):
+        if isinstance(pr, dict):
+            techs = pr.get("techStack") or pr.get("technologies") or []
+            norm_projects.append({
+                **pr,
+                "id": pr.get("id") or f"proj_{i + 1}",
+                "name": pr.get("name") or pr.get("title") or "",
+                "techStack": list(techs) if isinstance(techs, list) else [],
+                "technologies": list(techs) if isinstance(techs, list) else [],
+                "highlights": list(pr.get("highlights") or pr.get("bullets") or []),
+            })
+    studio_data["projects"] = norm_projects
 
     return {
         "success": True,
@@ -178,14 +246,20 @@ async def parse_resume_studio(
             "raw_text": raw_text,
             "raw_text_length": len(raw_text),
             "layout": {
-                "page_count": layout.get("page_count", 1),
-                "is_scanned": layout.get("is_scanned", False),
+                "page_count": int(unified.get("pages") or 1),
+                "is_scanned": bool(unified.get("ocr_used")),
+                "layout_type": profile.get("layout_type") or "single_column",
             },
-            "resume_data": resume_data.model_dump(),
+            "resume_data": studio_data,
+            "profile": profile,
             "validation": validation,
             "unmapped": validation.get("unmapped", []),
             "structured_warnings": validation.get("structuredWarnings", []),
             "confidence_score": validation.get("overallConfidence", 85),
+            "ocr_used": bool(unified.get("ocr_used")),
+            "extraction_status": unified.get("extraction_status", "complete"),
+            "page_provenance": unified.get("page_provenance", []),
+            "vision_metrics": unified.get("vision_metrics", {}),
             "warnings": all_warnings,
         },
         "message": "Resume extracted and parsed successfully." if not all_warnings else "Resume parsed with notices.",

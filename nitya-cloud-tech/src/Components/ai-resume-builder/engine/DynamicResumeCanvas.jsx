@@ -1041,11 +1041,6 @@ export function DynamicResumeCanvas({
                       </a>
                     )}
                   </div>
-                  {(proj.date || proj.period || proj.startDate || proj.endDate) && (
-                    <span className="text-xs font-medium shrink-0 whitespace-nowrap" style={{ color: accentColor, lineHeight: 1.35 }}>
-                      {proj.date || proj.period || [proj.startDate, proj.endDate].filter(Boolean).join(' — ')}
-                    </span>
-                  )}
                 </div>
 
                 {proj.technologies && (Array.isArray(proj.technologies) ? proj.technologies.length > 0 : String(proj.technologies).trim().length > 0) && (

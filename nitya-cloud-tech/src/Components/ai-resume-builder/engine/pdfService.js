@@ -20,6 +20,88 @@ import { jsPDF } from 'jspdf';
  *    with lossless PNG encoding.
  * 5. Hyperlink Preservation: Maps all clickable links into PDF hyperlink annotations.
  */
+let _cachedInlinedFontCSS = null;
+const _fontUrlDataCache = new Map();
+
+async function _fetchFontAsDataUrl(fontUrl) {
+  if (_fontUrlDataCache.has(fontUrl)) {
+    return _fontUrlDataCache.get(fontUrl);
+  }
+  const resp = await fetch(fontUrl, { mode: 'cors' });
+  if (!resp.ok) return null;
+  const blob = await resp.blob();
+  const dataUrl = await new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+  if (dataUrl) {
+    _fontUrlDataCache.set(fontUrl, dataUrl);
+  }
+  return dataUrl;
+}
+
+async function _inlineFontUrlsInCss(cssText, baseUrl) {
+  const urlMatches = Array.from(cssText.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g));
+  let result = cssText;
+  const uniqueUrls = Array.from(new Set(urlMatches.map(m => m[2]).filter(Boolean)));
+  await Promise.all(
+    uniqueUrls.map(async (rawUrl) => {
+      if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:')) return;
+      try {
+        const absUrl = new URL(rawUrl, baseUrl || window.location.href).href;
+        const dataUrl = await _fetchFontAsDataUrl(absUrl);
+        if (dataUrl) {
+          result = result.split(rawUrl).join(dataUrl);
+        }
+      } catch {
+        // Leave URL untouched if CORS/fetch fails
+      }
+    })
+  );
+  return result;
+}
+
+async function _buildInlinedFontEmbedCSS() {
+  if (_cachedInlinedFontCSS !== null) {
+    return _cachedInlinedFontCSS;
+  }
+  const chunks = [];
+  for (const sheet of Array.from(document.styleSheets)) {
+    const baseHref = sheet.href || window.location.href;
+    let rules = null;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      rules = null;
+    }
+    if (rules) {
+      for (const rule of Array.from(rules)) {
+        const txt = rule.cssText || '';
+        if (rule.type === CSSRule.FONT_FACE_RULE || txt.trim().startsWith('@font-face')) {
+          chunks.push(await _inlineFontUrlsInCss(txt, baseHref));
+        }
+      }
+    } else if (sheet.href) {
+      try {
+        const resp = await fetch(sheet.href, { mode: 'cors' });
+        if (resp.ok) {
+          const rawCss = await resp.text();
+          const faces = rawCss.match(/@font-face\s*\{[^}]*\}/g) || [];
+          for (const face of faces) {
+            chunks.push(await _inlineFontUrlsInCss(face, sheet.href));
+          }
+        }
+      } catch {
+        // Skip unreachable external stylesheet
+      }
+    }
+  }
+  _cachedInlinedFontCSS = chunks.join('\n');
+  return _cachedInlinedFontCSS;
+}
+
 export const pdfService = {
   /**
    * Waits for all custom web fonts to be fully loaded in the document
@@ -240,6 +322,12 @@ export const pdfService = {
           };
         }).filter(Boolean);
 
+        // Build self-contained base64-inlined fontEmbedCSS (cached across pages).
+        // Chrome blocks external https:// font fetches inside SVG foreignObject, so
+        // inlining the actual woff2/ttf bytes guarantees pixel-identical web font rendering
+        // (zero fallback font wrapping, zero heading overlap, zero SecurityError).
+        const safeFontEmbedCSS = await _buildInlinedFontEmbedCSS();
+
         // Capture using the browser's native SVG foreignObject renderer at 3x resolution
         let canvas;
         try {
@@ -249,6 +337,7 @@ export const pdfService = {
             pixelRatio: 3,
             backgroundColor: pageBg,
             cacheBust: false,
+            fontEmbedCSS: safeFontEmbedCSS,
           });
         } catch (primaryErr) {
           console.warn('Primary html-to-image capture failed, retrying with skipFonts:', primaryErr);

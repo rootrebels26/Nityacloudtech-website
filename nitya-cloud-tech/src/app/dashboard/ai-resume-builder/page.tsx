@@ -803,7 +803,11 @@ export default function AIResumeBuilderPage() {
 
   const deferredResumeData = useDeferredValue(resumeData);
   const pages = useMemo(() => {
-    const paginated = paginateResume(deferredResumeData, pageMode);
+    const paginated = paginateResume(deferredResumeData, {
+      mode: pageMode,
+      forceSinglePage: pageMode === "1_page",
+      forceTwoPages: pageMode === "2_pages",
+    });
     return Array.isArray(paginated) && paginated.length > 0
       ? paginated
       : [deferredResumeData];

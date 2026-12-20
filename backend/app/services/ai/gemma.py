@@ -114,6 +114,90 @@ class GemmaProvider:
         raise AIProviderError(f"AI provider unavailable ({last_error}).")
 
     # ------------------------------------------------------------------
+    def complete_vision(
+        self,
+        system: str,
+        user: str,
+        images: list[tuple[str, str]],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 900,
+        json_mode: bool = True,
+    ) -> AIResult:
+        """Multimodal vision completion using OpenAI-compatible image_url data URIs.
+
+        ``images`` is a list of ``(mime_type, base64_data)`` tuples.
+        Never logs API keys, base64 image payloads, or candidate text.
+        """
+        if not self.api_key:
+            raise AIProviderError("AI provider is not configured.")
+        if not images:
+            raise AIProviderError("At least one image is required for vision completion.")
+
+        effective_max_tokens = max(int(max_tokens or 600), 380 if json_mode else 240)
+        endpoint = (
+            f"{self.base_url}/chat/completions"
+            if self.base_url.endswith("/v1")
+            else f"{self.base_url}/v1/chat/completions"
+        )
+
+        content_parts: list[dict] = [{"type": "text", "text": user}]
+        for mime, b64 in images:
+            content_parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                }
+            )
+
+        payload = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": content_parts},
+            ],
+            "temperature": temperature,
+            "max_tokens": effective_max_tokens,
+            "stream": False,
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+
+        last_error: str = "unknown error"
+        for attempt in range(self.max_retries + 1):
+            try:
+                with httpx.Client(timeout=self.timeout) as client:
+                    response = client.post(
+                        endpoint,
+                        json=payload,
+                        headers={
+                            "Authorization": f"Bearer {self.api_key}",
+                            "Content-Type": "application/json",
+                        },
+                    )
+            except httpx.TimeoutException:
+                last_error = "timeout"
+                logger.warning("Gemma vision timeout (attempt %s)", attempt + 1)
+            except httpx.HTTPError as exc:
+                last_error = exc.__class__.__name__
+                logger.warning("Gemma vision transport error: %s", last_error)
+            else:
+                if response.status_code < 400:
+                    return self._parse(response)
+                if response.status_code in (400, 404, 422) and "response_format" in payload:
+                    payload.pop("response_format", None)
+                    continue
+                last_error = f"http_{response.status_code}"
+                logger.warning("Gemma vision HTTP %s (attempt %s)", response.status_code, attempt + 1)
+                if response.status_code not in RETRYABLE_STATUS:
+                    break
+
+            if attempt < self.max_retries:
+                time.sleep(min(2 ** attempt, 4))
+
+        raise AIProviderError(f"AI vision provider unavailable ({last_error}).")
+
+    # ------------------------------------------------------------------
     def _parse(self, response: httpx.Response) -> AIResult:
         try:
             data = response.json()
