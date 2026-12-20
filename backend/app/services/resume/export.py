@@ -1,13 +1,85 @@
 """Resume export helpers: DOCX (python-docx) and template-matched A4 PDF (PyMuPDF).
 
-Both run locally on the server with already-installed libraries (zero external
-APIs) and mirror the Classic, Modern, and Minimal templates in `ResumePreview.tsx`.
+Both generators consume ONE canonical ``TEMPLATE_DESIGN_TOKENS`` dictionary so
+page size (A4 210x297 mm), margins (42 pt), font family, sizes, line height,
+colors, header alignment, section rules, and pagination hints stay synchronized
+across preview, PDF, and DOCX.
 """
 from __future__ import annotations
 
 import html
 import io
 from typing import Any
+
+# Canonical A4 page & margin constants shared by PDF and DOCX exporters.
+PAGE_WIDTH_MM = 210.0
+PAGE_HEIGHT_MM = 297.0
+PAGE_MARGIN_PT = 42.0
+
+TEMPLATE_DESIGN_TOKENS: dict[str, dict[str, Any]] = {
+    "classic": {
+        "accent_hex": "#1d4ed8",
+        "accent_rgb": (29, 78, 216),
+        "rule_hex": "#bfdbfe",
+        "ink_hex": "#0f172a",
+        "ink_rgb": (15, 23, 42),
+        "muted_hex": "#475569",
+        "muted_rgb": (71, 85, 105),
+        "font_family_css": "Helvetica, Arial, sans-serif",
+        "font_family_docx": "Arial",
+        "name_pt": 18.0,
+        "role_pt": 10.5,
+        "heading_pt": 10.0,
+        "body_pt": 9.8,
+        "bullet_pt": 9.5,
+        "contact_pt": 8.6,
+        "line_height": 1.42,
+        "header_align": "center",
+    },
+    "modern": {
+        "accent_hex": "#0284c7",
+        "accent_rgb": (2, 132, 199),
+        "rule_hex": "#bae6fd",
+        "ink_hex": "#0f172a",
+        "ink_rgb": (15, 23, 42),
+        "muted_hex": "#475569",
+        "muted_rgb": (71, 85, 105),
+        "font_family_css": "Helvetica, Arial, sans-serif",
+        "font_family_docx": "Arial",
+        "name_pt": 18.0,
+        "role_pt": 10.5,
+        "heading_pt": 10.0,
+        "body_pt": 9.8,
+        "bullet_pt": 9.5,
+        "contact_pt": 8.6,
+        "line_height": 1.42,
+        "header_align": "left",
+    },
+    "minimal": {
+        "accent_hex": "#0f172a",
+        "accent_rgb": (15, 23, 42),
+        "rule_hex": "#cbd5e1",
+        "ink_hex": "#0f172a",
+        "ink_rgb": (15, 23, 42),
+        "muted_hex": "#475569",
+        "muted_rgb": (71, 85, 105),
+        "font_family_css": "Helvetica, Arial, sans-serif",
+        "font_family_docx": "Arial",
+        "name_pt": 18.0,
+        "role_pt": 10.5,
+        "heading_pt": 10.0,
+        "body_pt": 9.8,
+        "bullet_pt": 9.5,
+        "contact_pt": 8.6,
+        "line_height": 1.42,
+        "header_align": "left",
+    },
+}
+
+
+def get_template_tokens(template_id: str | None) -> tuple[str, dict[str, Any]]:
+    tpl = template_id if template_id in TEMPLATE_DESIGN_TOKENS else "classic"
+    return tpl, TEMPLATE_DESIGN_TOKENS[tpl]
 
 
 def _str_list(items: Any) -> list[str]:
@@ -16,49 +88,77 @@ def _str_list(items: Any) -> list[str]:
     return [str(x).strip() for x in items if str(x).strip()]
 
 
+def _set_paragraph_bottom_border(paragraph: Any, color_hex: str, size_eighths_pt: int = 6) -> None:
+    """Apply a clean native Word bottom border rule matching the PDF section underline."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    p_pr = paragraph._p.get_or_add_pPr()
+    p_bdr = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    bottom.set(qn("w:val"), "single")
+    bottom.set(qn("w:sz"), str(size_eighths_pt))
+    bottom.set(qn("w:space"), "2")
+    bottom.set(qn("w:color"), color_hex.lstrip("#").upper())
+    p_bdr.append(bottom)
+    p_pr.append(p_bdr)
+
+
 def build_resume_docx(
     title: str,
     target_role: str | None,
     data: dict,
     template_id: str | None = "classic",
 ) -> bytes:
-    """Render structured resume JSON into a clean, ATS-friendly DOCX document."""
+    """Render structured resume JSON into an editable A4 DOCX synchronized with PDF tokens."""
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.shared import Inches, Pt, RGBColor
+    from docx.shared import Mm, Pt, RGBColor
 
-    tpl = template_id if template_id in {"classic", "modern", "minimal"} else "classic"
+    tpl, tok = get_template_tokens(template_id)
     doc = Document()
-    for section in doc.sections:
-        section.top_margin = Inches(0.55)
-        section.bottom_margin = Inches(0.55)
-        section.left_margin = Inches(0.65)
-        section.right_margin = Inches(0.65)
 
-    accent_rgb = (
-        RGBColor(2, 132, 199)
-        if tpl == "modern"
-        else (RGBColor(15, 23, 42) if tpl == "minimal" else RGBColor(29, 78, 216))
-    )
+    # Exact A4 page size and identical 42pt margins as build_resume_pdf.
+    for section in doc.sections:
+        section.page_width = Mm(PAGE_WIDTH_MM)
+        section.page_height = Mm(PAGE_HEIGHT_MM)
+        section.top_margin = Pt(PAGE_MARGIN_PT)
+        section.bottom_margin = Pt(PAGE_MARGIN_PT)
+        section.left_margin = Pt(PAGE_MARGIN_PT)
+        section.right_margin = Pt(PAGE_MARGIN_PT)
+
+    accent_rgb = RGBColor(*tok["accent_rgb"])
+    ink_rgb = RGBColor(*tok["ink_rgb"])
+    muted_rgb = RGBColor(*tok["muted_rgb"])
+    font_name = tok["font_family_docx"]
+    line_h = tok["line_height"]
+    is_center = tok["header_align"] == "center"
+
+    def _style_run(run: Any, size_pt: float, color: Any = ink_rgb, bold: bool = False) -> None:
+        run.font.name = font_name
+        run.font.size = Pt(size_pt)
+        run.font.color.rgb = color
+        run.bold = bold
 
     contact = data.get("contact") if isinstance(data.get("contact"), dict) else {}
     name = str(contact.get("name") or title or "Candidate Resume").strip()
 
-    heading = doc.add_heading(name, level=0)
-    if tpl == "classic":
-        heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    if heading.runs:
-        heading.runs[0].font.size = Pt(20)
-        heading.runs[0].font.color.rgb = RGBColor(15, 23, 42)
+    name_p = doc.add_paragraph()
+    name_p.paragraph_format.space_before = Pt(0)
+    name_p.paragraph_format.space_after = Pt(2)
+    name_p.paragraph_format.keep_with_next = True
+    if is_center:
+        name_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    _style_run(name_p.add_run(name), tok["name_pt"], RGBColor(2, 6, 23), bold=True)
 
     if target_role:
         role_p = doc.add_paragraph()
-        if tpl == "classic":
+        role_p.paragraph_format.space_before = Pt(0)
+        role_p.paragraph_format.space_after = Pt(4)
+        role_p.paragraph_format.keep_with_next = True
+        if is_center:
             role_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        role_run = role_p.add_run(target_role.strip())
-        role_run.bold = True
-        role_run.font.size = Pt(11)
-        role_run.font.color.rgb = accent_rgb
+        _style_run(role_p.add_run(target_role.strip()), tok["role_pt"], accent_rgb, bold=True)
 
     contact_parts = [
         str(contact.get(k)).strip()
@@ -66,32 +166,37 @@ def build_resume_docx(
         if contact.get(k)
     ]
     if contact_parts:
-        cp = doc.add_paragraph("  •  ".join(contact_parts))
-        if tpl == "classic":
+        cp = doc.add_paragraph()
+        cp.paragraph_format.space_before = Pt(0)
+        cp.paragraph_format.space_after = Pt(8)
+        if is_center:
             cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        if cp.runs:
-            cp.runs[0].font.size = Pt(9.5)
-            cp.runs[0].font.color.rgb = RGBColor(71, 85, 105)
+        _style_run(cp.add_run("  •  ".join(contact_parts)), tok["contact_pt"], muted_rgb)
+        _set_paragraph_bottom_border(cp, tok["accent_hex"] if tpl == "classic" else tok["rule_hex"], size_eighths_pt=12 if tpl == "classic" else 6)
 
     def add_section(heading_text: str) -> None:
-        p = doc.add_heading(heading_text.upper(), level=2)
-        if p.runs:
-            p.runs[0].font.size = Pt(11)
-            p.runs[0].font.color.rgb = accent_rgb
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(9)
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.keep_with_next = True
+        _style_run(p.add_run(heading_text.upper()), tok["heading_pt"], accent_rgb, bold=True)
+        _set_paragraph_bottom_border(p, tok["rule_hex"], size_eighths_pt=6)
 
     summary = str(data.get("summary") or "").strip()
     if summary:
         add_section("Professional Summary")
-        sp = doc.add_paragraph(summary)
-        if sp.runs:
-            sp.runs[0].font.size = Pt(10)
+        sp = doc.add_paragraph()
+        sp.paragraph_format.space_after = Pt(4)
+        sp.paragraph_format.line_spacing = line_h
+        _style_run(sp.add_run(summary), tok["body_pt"], ink_rgb)
 
     skills = _str_list(data.get("skills"))
     if skills:
         add_section("Skills")
-        sk = doc.add_paragraph(" • ".join(skills))
-        if sk.runs:
-            sk.runs[0].font.size = Pt(10)
+        sk = doc.add_paragraph()
+        sk.paragraph_format.space_after = Pt(4)
+        sk.paragraph_format.line_spacing = line_h
+        _style_run(sk.add_run(" • ".join(skills)), tok["body_pt"], ink_rgb)
 
     experience = data.get("experience") if isinstance(data.get("experience"), list) else []
     if experience:
@@ -103,17 +208,20 @@ def build_resume_docx(
             company = str(item.get("company") or "").strip()
             duration = str(item.get("duration") or "").strip()
             header_line = " — ".join(p for p in (role_title, company) if p)
-            if duration:
-                header_line = f"{header_line} ({duration})" if header_line else duration
-            if header_line:
+            if header_line or duration:
                 hp = doc.add_paragraph()
-                hr = hp.add_run(header_line)
-                hr.bold = True
-                hr.font.size = Pt(10.5)
+                hp.paragraph_format.space_before = Pt(2)
+                hp.paragraph_format.space_after = Pt(2)
+                hp.paragraph_format.keep_with_next = True
+                if header_line:
+                    _style_run(hp.add_run(header_line), tok["body_pt"], ink_rgb, bold=True)
+                if duration:
+                    _style_run(hp.add_run(f" ({duration})" if header_line else duration), tok["contact_pt"], muted_rgb)
             for bullet in _str_list(item.get("bullets")):
-                bp = doc.add_paragraph(bullet, style="List Bullet")
-                if bp.runs:
-                    bp.runs[0].font.size = Pt(9.5)
+                bp = doc.add_paragraph(style="List Bullet")
+                bp.paragraph_format.space_after = Pt(2)
+                bp.paragraph_format.line_spacing = line_h
+                _style_run(bp.add_run(bullet), tok["bullet_pt"], ink_rgb)
 
     projects = data.get("projects") if isinstance(data.get("projects"), list) else []
     if projects:
@@ -124,13 +232,15 @@ def build_resume_docx(
             pname = str(item.get("name") or "").strip()
             if pname:
                 pp = doc.add_paragraph()
-                pr = pp.add_run(pname)
-                pr.bold = True
-                pr.font.size = Pt(10.5)
+                pp.paragraph_format.space_before = Pt(2)
+                pp.paragraph_format.space_after = Pt(2)
+                pp.paragraph_format.keep_with_next = True
+                _style_run(pp.add_run(pname), tok["body_pt"], ink_rgb, bold=True)
             for bullet in _str_list(item.get("bullets")):
-                bp = doc.add_paragraph(bullet, style="List Bullet")
-                if bp.runs:
-                    bp.runs[0].font.size = Pt(9.5)
+                bp = doc.add_paragraph(style="List Bullet")
+                bp.paragraph_format.space_after = Pt(2)
+                bp.paragraph_format.line_spacing = line_h
+                _style_run(bp.add_run(bullet), tok["bullet_pt"], ink_rgb)
 
     education = data.get("education") if isinstance(data.get("education"), list) else []
     if education:
@@ -145,25 +255,26 @@ def build_resume_docx(
             else:
                 line = str(edu).strip()
             if line:
-                ep = doc.add_paragraph(line)
-                if ep.runs:
-                    ep.runs[0].font.size = Pt(9.5)
+                ep = doc.add_paragraph(style="List Bullet")
+                ep.paragraph_format.space_after = Pt(2)
+                ep.paragraph_format.line_spacing = line_h
+                _style_run(ep.add_run(line), tok["bullet_pt"], ink_rgb)
 
     certs = _str_list(data.get("certifications"))
     if certs:
         add_section("Certifications")
         for c in certs:
-            cp = doc.add_paragraph(c, style="List Bullet")
-            if cp.runs:
-                cp.runs[0].font.size = Pt(9.5)
+            cp = doc.add_paragraph(style="List Bullet")
+            cp.paragraph_format.space_after = Pt(2)
+            _style_run(cp.add_run(c), tok["bullet_pt"], ink_rgb)
 
     achievements = _str_list(data.get("achievements"))
     if achievements:
         add_section("Achievements")
         for ach in achievements:
-            ap = doc.add_paragraph(ach, style="List Bullet")
-            if ap.runs:
-                ap.runs[0].font.size = Pt(9.5)
+            ap = doc.add_paragraph(style="List Bullet")
+            ap.paragraph_format.space_after = Pt(2)
+            _style_run(ap.add_run(ach), tok["bullet_pt"], ink_rgb)
 
     buf = io.BytesIO()
     doc.save(buf)
@@ -176,10 +287,10 @@ def build_resume_pdf(
     data: dict,
     template_id: str | None = "classic",
 ) -> bytes:
-    """Render structured resume JSON into an A4 PDF matching Classic, Modern, or Minimal preview."""
+    """Render structured resume JSON into an A4 PDF synchronized with DOCX design tokens."""
     import fitz
 
-    tpl = template_id if template_id in {"classic", "modern", "minimal"} else "classic"
+    tpl, tok = get_template_tokens(template_id)
     contact = data.get("contact") if isinstance(data.get("contact"), dict) else {}
     name = html.escape(str(contact.get("name") or title or "Candidate Resume").strip())
     role_html = (
@@ -196,17 +307,17 @@ def build_resume_pdf(
         else ""
     )
 
-    accent = "#1d4ed8"
-    rule = "#bfdbfe"
-    header_css = "border-bottom: 2pt solid #1d4ed8; padding-bottom: 7pt; margin-bottom: 8pt; text-align: center;"
-    if tpl == "modern":
-        accent = "#0284c7"
-        rule = "#bae6fd"
-        header_css = "border-left: 3.5pt solid #0284c7; padding-left: 10pt; margin-bottom: 10pt;"
-    elif tpl == "minimal":
-        accent = "#0f172a"
-        rule = "#cbd5e1"
-        header_css = "border-bottom: 1pt solid #cbd5e1; padding-bottom: 7pt; margin-bottom: 8pt;"
+    accent = tok["accent_hex"]
+    rule = tok["rule_hex"]
+    header_css = (
+        f"border-bottom: 2pt solid {accent}; padding-bottom: 7pt; margin-bottom: 8pt; text-align: center;"
+        if tpl == "classic"
+        else (
+            f"border-left: 3.5pt solid {accent}; padding-left: 10pt; margin-bottom: 10pt;"
+            if tpl == "modern"
+            else f"border-bottom: 1pt solid {rule}; padding-bottom: 7pt; margin-bottom: 8pt;"
+        )
+    )
 
     blocks: list[str] = [f"<div class='hdr'><h1>{name}</h1>{role_html}{contact_html}</div>"]
 
@@ -278,36 +389,36 @@ def build_resume_pdf(
             if line:
                 edus.append(f"<li>{html.escape(line)}</li>")
         if edus:
-            blocks.append(f"<h2>Education</h2><ul>{''.join(edus)}</ul>")
+            blocks.append(f"<div class='entry'><h2>Education</h2><ul>{''.join(edus)}</ul></div>")
 
     certs = _str_list(data.get("certifications"))
     if certs:
         c_html = "".join(f"<li>{html.escape(c)}</li>" for c in certs)
-        blocks.append(f"<h2>Certifications</h2><ul>{c_html}</ul>")
+        blocks.append(f"<div class='entry'><h2>Certifications</h2><ul>{c_html}</ul></div>")
 
     achievements = _str_list(data.get("achievements"))
     if achievements:
         a_html = "".join(f"<li>{html.escape(a)}</li>" for a in achievements)
-        blocks.append(f"<h2>Achievements</h2><ul>{a_html}</ul>")
+        blocks.append(f"<div class='entry'><h2>Achievements</h2><ul>{a_html}</ul></div>")
 
     html_doc = f"""
     <html>
     <head>
     <style>
-      body {{ font-family: Helvetica, Arial, sans-serif; color: #0f172a; font-size: 9.8pt; line-height: 1.42; }}
+      body {{ font-family: {tok['font_family_css']}; color: {tok['ink_hex']}; font-size: {tok['body_pt']}pt; line-height: {tok['line_height']}; }}
       .hdr {{ {header_css} }}
-      h1 {{ font-size: 18pt; margin: 0 0 2pt 0; color: #020617; }}
-      .role {{ font-size: 10.5pt; font-weight: bold; color: {accent}; margin: 0 0 4pt 0; }}
-      .contact {{ font-size: 8.6pt; color: #475569; margin: 0; }}
-      h2 {{ font-size: 10pt; text-transform: uppercase; letter-spacing: 0.6pt; color: {accent}; border-bottom: 0.75pt solid {rule}; margin: 11pt 0 5pt 0; padding-bottom: 2pt; }}
-      p {{ margin: 0 0 4pt 0; }}
-      .chips {{ line-height: 1.8; }}
+      h1 {{ font-size: {tok['name_pt']}pt; margin: 0 0 2pt 0; color: #020617; }}
+      .role {{ font-size: {tok['role_pt']}pt; font-weight: bold; color: {accent}; margin: 0 0 4pt 0; }}
+      .contact {{ font-size: {tok['contact_pt']}pt; color: {tok['muted_hex']}; margin: 0; }}
+      h2 {{ font-size: {tok['heading_pt']}pt; text-transform: uppercase; letter-spacing: 0.6pt; color: {accent}; border-bottom: 0.75pt solid {rule}; margin: 8.5pt 0 3.5pt 0; padding-bottom: 2pt; break-after: avoid; page-break-after: avoid; }}
+      p {{ margin: 0 0 2.5pt 0; }}
+      .chips {{ line-height: 1.65; }}
       .chip {{ background: #f1f5f9; border: 0.5pt solid #cbd5e1; color: #1e293b; padding: 1.5pt 6pt; margin-right: 4pt; font-size: 8.6pt; }}
-      .entry {{ margin-bottom: 6pt; }}
-      .entry-title {{ font-weight: bold; margin: 0 0 2pt 0; }}
+      .entry {{ margin-bottom: 4pt; break-inside: avoid; page-break-inside: avoid; }}
+      .entry-title {{ font-weight: bold; margin: 0 0 1.5pt 0; }}
       .muted {{ font-weight: normal; color: #64748b; font-size: 8.8pt; }}
-      ul {{ margin: 2pt 0 4pt 14pt; padding: 0; }}
-      li {{ margin-bottom: 2pt; }}
+      ul {{ margin: 1.5pt 0 3pt 14pt; padding: 0; }}
+      li {{ margin-bottom: 1.5pt; font-size: {tok['bullet_pt']}pt; }}
     </style>
     </head>
     <body>{''.join(blocks)}</body>
@@ -315,7 +426,7 @@ def build_resume_pdf(
     """
 
     mediabox = fitz.paper_rect("a4")
-    where = mediabox + (42, 42, -42, -42)
+    where = mediabox + (PAGE_MARGIN_PT, PAGE_MARGIN_PT, -PAGE_MARGIN_PT, -PAGE_MARGIN_PT)
     story = fitz.Story(html=html_doc)
     writer = fitz.DocumentWriter(buf := io.BytesIO())
     more = True

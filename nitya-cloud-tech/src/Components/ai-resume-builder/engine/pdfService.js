@@ -168,6 +168,8 @@ export const pdfService = {
         sandbox.style.fontFamily = computedStyle.fontFamily;
         sandbox.style.fontSize = computedStyle.fontSize;
         sandbox.style.lineHeight = computedStyle.lineHeight;
+        sandbox.style.color = computedStyle.color;
+        sandbox.style.letterSpacing = computedStyle.letterSpacing;
 
         const pageClone = pageEl.cloneNode(true);
         pageClone.style.boxShadow = 'none';
@@ -178,6 +180,8 @@ export const pdfService = {
         pageClone.style.boxSizing = 'border-box';
         pageClone.style.backgroundColor = pageBg;
         pageClone.style.fontFamily = computedStyle.fontFamily;
+        pageClone.style.color = computedStyle.color;
+        pageClone.style.letterSpacing = computedStyle.letterSpacing;
 
         await this.inlineExternalImages(pageClone);
 

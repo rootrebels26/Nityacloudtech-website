@@ -75,6 +75,12 @@ export const docxService = {
     const inkHex = normalizeDocxHex(preferences.textColor, '1E293B');
     const fontScale = Math.max(0.85, Math.min(1.2, Number(preferences.fontScale || 1)));
     const nameScale = Math.max(0.85, Math.min(1.3, Number(preferences.nameScale || 1)));
+    const lineHeight = Math.max(1.15, Math.min(1.8, Number(preferences.lineHeight || 1.38)));
+    const lineTwips = Math.round(240 * lineHeight);
+    const pageFormat = String(preferences.pageFormat || 'a4').toLowerCase();
+    const isLetter = pageFormat === 'letter';
+    const pageWidthTwips = isLetter ? 12240 : 11906;   // US Letter 215.9mm | A4 210mm
+    const pageHeightTwips = isLetter ? 15840 : 16838;  // US Letter 279.4mm | A4 297mm
     const headingCase = preferences.headingCase || 'uppercase';
     const headerAlign =
       preferences.headerStyle === 'centered' || preferences.headerStyle === 'centered-boxed'
@@ -91,7 +97,8 @@ export const docxService = {
 
     const createSectionHeader = (title) =>
       new Paragraph({
-        spacing: { before: 220, after: 90 },
+        keepNext: true,
+        spacing: { before: 220, after: 90, line: lineTwips },
         border: {
           bottom: {
             color: accentHex,
@@ -528,6 +535,10 @@ export const docxService = {
         {
           properties: {
             page: {
+              size: {
+                width: pageWidthTwips,
+                height: pageHeightTwips
+              },
               margin: {
                 top: marginTwips,
                 right: marginTwips,

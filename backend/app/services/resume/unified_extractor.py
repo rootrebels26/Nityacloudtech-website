@@ -19,6 +19,12 @@ from app.services.ai import AIProviderError, extract_json, get_provider
 from app.services.ai.cache_service import ai_cache
 from app.services.resume.extract import detect_kind, extract as simple_extract
 from app.services.resume.parse import parse_resume as simple_parse_resume
+from app.services.resume.schema import (
+    ENGINE_VERSION,
+    SCHEMA_VERSION,
+    CanonicalResumeProfile,
+    build_field_provenance,
+)
 from app.services.resume_studio.document_extractor import DocumentExtractor
 from app.services.resume_studio.resume_parser import parse_resume_document_pipeline
 
@@ -44,6 +50,12 @@ _MODEL_HINTS = ("bert", "transformer", "llm", "gemma", "gpt", "llama", "xgboost"
 _TEST_HINTS = ("pytest", "jest", "playwright", "unit test", "integration test", "e2e", "tdd")
 
 
+_FRONTEND_SET = {"react", "next.js", "nextjs", "vue", "vue.js", "angular", "svelte", "html", "css", "tailwind", "tailwindcss", "bootstrap", "vite", "typescript", "javascript", "streamlit"}
+_BACKEND_SET = {"python", "fastapi", "django", "flask", "node.js", "nodejs", "express", "spring", "spring boot", "go", "golang", "java", "rust", "c#", "php", "ruby", "celery", "graphql", "grpc"}
+_AUTH_HINTS = ("jwt", "oauth", "oauth2", "sso", "rbac", "session", "bcrypt", "saml", "passkey", "authentication", "authorization")
+_DATA_PROC_HINTS = ("etl", "elt", "preprocessing", "feature engineering", "chunking", "embedding", "tokenization", "normalization", "streaming", "ingestion", "cleaning")
+
+
 def _extract_project_depth_fields(
     title: str, bullets: List[str], desc: str, techs: List[str]
 ) -> Dict[str, Any]:
@@ -54,32 +66,53 @@ def _extract_project_depth_fields(
     tech_low = {t.lower() for t in techs}
 
     cloud_platforms = [t for t in techs if t.lower() in _CLOUD_SET]
+    frontend_technologies = [t for t in techs if t.lower() in _FRONTEND_SET]
+    backend_technologies = [t for t in techs if t.lower() in _BACKEND_SET]
     apis = [h for h in _API_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
+    authentication = [h for h in _AUTH_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
     architecture = [h for h in _ARCH_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
     models_algorithms = [
         h for h in _MODEL_HINTS
         if re.search(rf"\b{re.escape(h)}\b", low) or h in tech_low
     ]
+    data_processing = [h for h in _DATA_PROC_HINTS if re.search(rf"\b{re.escape(h)}\b", low)]
     testing_tools = [h for h in _TEST_HINTS if re.search(rf"\b{re.escape(h)}\b", low) or h in tech_low]
 
     dataset_mentions: List[str] = []
-    for sent in bullets + ([desc] if desc else []):
-        if re.search(r"\b(?:dataset|corpus|samples|records|rows|events|tables|documents)\b", sent, re.I):
-            dataset_mentions.append(sent.strip()[:160])
-
+    technical_challenges: List[str] = []
+    solutions: List[str] = []
+    features: List[str] = []
     problem_statement = ""
+
     for sent in bullets + ([desc] if desc else []):
-        if re.search(r"\b(?:problem|challenge|bottleneck|prevent|reduce|detect|solve|eliminate|latency|drift|fraud)\b", sent, re.I):
-            problem_statement = sent.strip()[:240]
-            break
+        s_clean = sent.strip()
+        if not s_clean:
+            continue
+        if re.search(r"\b(?:dataset|corpus|samples|records|rows|events|tables|documents)\b", s_clean, re.I):
+            dataset_mentions.append(s_clean[:160])
+        if re.search(r"\b(?:challenge|bottleneck|latency|drift|fail(?:ure)?|overflow|deadlock|rate limit)\b", s_clean, re.I):
+            technical_challenges.append(s_clean[:180])
+        if re.search(r"\b(?:solved|resolved|mitigated|eliminated|reduced|fixed|prevented)\b", s_clean, re.I):
+            solutions.append(s_clean[:180])
+        if not problem_statement and re.search(r"\b(?:problem|challenge|bottleneck|prevent|reduce|detect|solve|eliminate|latency|drift|fraud)\b", s_clean, re.I):
+            problem_statement = s_clean[:240]
+        if len(features) < 6 and s_clean not in features and re.search(r"\b(?:built|implemented|created|added|supported|enabled|designed|developed)\b", s_clean, re.I):
+            features.append(s_clean[:160])
 
     return {
         "problem_statement": problem_statement,
+        "frontend_technologies": frontend_technologies[:8],
+        "backend_technologies": backend_technologies[:8],
+        "authentication": authentication[:6],
         "architecture": architecture[:6],
         "apis": apis[:6],
         "cloud_platforms": cloud_platforms[:6],
         "models_algorithms": models_algorithms[:8],
         "datasets": dataset_mentions[:3],
+        "data_processing": data_processing[:6],
+        "features": features[:6],
+        "technical_challenges": technical_challenges[:4],
+        "solutions": solutions[:4],
         "deployment": cloud_platforms[:6],
         "testing": testing_tools[:4],
     }
@@ -209,8 +242,43 @@ def _needs_llm_enrichment(profile: Dict[str, Any], raw_text: str) -> bool:
     return False
 
 
+def _chunk_resume_text(text: str, chunk_size: int = 4500, overlap: int = 300, max_chunks: int = 8) -> List[str]:
+    """Split long multi-page resumes into overlapping windows so late-page projects are never truncated."""
+    if not text:
+        return []
+    if len(text) <= chunk_size:
+        return [text]
+    chunks: List[str] = []
+    start = 0
+    while start < len(text) and len(chunks) < max_chunks:
+        end = min(len(text), start + chunk_size)
+        chunks.append(text[start:end])
+        if end >= len(text):
+            break
+        start = max(start + 1, end - overlap)
+    return chunks
+
+
+def _chunk_coverage(text: str, chunk_size: int = 4500, overlap: int = 300, max_chunks: int = 8) -> Dict[str, int]:
+    """Report how many characters/chunks are covered by LLM enrichment (never silently truncate)."""
+    if not text:
+        return {"chunks_total": 0, "chunks_processed": 0, "unprocessed_chars": 0}
+    step = max(1, chunk_size - overlap)
+    total_chars = len(text)
+    if total_chars <= chunk_size:
+        return {"chunks_total": 1, "chunks_processed": 1, "unprocessed_chars": 0}
+    chunks_total = 1 + (total_chars - chunk_size + step - 1) // step
+    chunks_processed = min(chunks_total, max_chunks)
+    covered_chars = chunk_size + (chunks_processed - 1) * step
+    return {
+        "chunks_total": chunks_total,
+        "chunks_processed": chunks_processed,
+        "unprocessed_chars": max(0, total_chars - covered_chars),
+    }
+
+
 def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Dict[str, Any], bool]:
-    """Use configured Gemma LLM to fill missing project/experience/summary depth, strictly grounded in raw_text."""
+    """Use configured Gemma LLM with overlapping chunking to fill missing depth, strictly grounded in raw_text."""
     if not settings.ai_configured or not _needs_llm_enrichment(profile, raw_text):
         return profile, False
 
@@ -221,15 +289,30 @@ def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Di
         '{"name": "...", "headline": "...", "summary": "...", "skills": ["..."], '
         '"projects": [{"name": "...", "role": "...", "description": "...", "technologies": ["..."], "metrics": ["..."]}]}.'
     )
-    user = f"Resume Text:\n{raw_text[:4500]}"
-    try:
-        res = get_provider().complete(system, user, temperature=0.10, max_tokens=550, json_mode=True)
-        data = extract_json(res.text)
-    except (AIProviderError, Exception):
-        return profile, False
+    chunks = _chunk_resume_text(raw_text, chunk_size=4500, overlap=300, max_chunks=8)
+    combined_data: Dict[str, Any] = {"skills": [], "projects": []}
+    any_ok = False
+    for idx, ch in enumerate(chunks, start=1):
+        user = f"Resume Text (part {idx}/{len(chunks)}):\n{ch}"
+        try:
+            res = get_provider().complete(system, user, temperature=0.10, max_tokens=550, json_mode=True)
+            part = extract_json(res.text)
+        except (AIProviderError, Exception):
+            break
+        if not isinstance(part, dict) or not part:
+            continue
+        any_ok = True
+        for k in ("name", "headline", "summary"):
+            if not combined_data.get(k) and isinstance(part.get(k), str) and part[k].strip():
+                combined_data[k] = part[k].strip()
+        if isinstance(part.get("skills"), list):
+            combined_data["skills"].extend(part["skills"])
+        if isinstance(part.get("projects"), list):
+            combined_data["projects"].extend(part["projects"])
 
-    if not isinstance(data, dict) or not data:
+    if not any_ok:
         return profile, False
+    data = combined_data
 
     raw_low = raw_text.lower()
     enriched = copy.deepcopy(profile)
@@ -434,6 +517,18 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "github": pinfo.get("github") or s_contact.get("github") or "",
             "website": pinfo.get("website") or pinfo.get("portfolio") or s_contact.get("website") or "",
         }
+        # Recover hyperlinks embedded in PDF annotations (e.g. clickable "LinkedIn | GitHub | Portfolio")
+        for lnk in (ext_meta.get("links") or []):
+            uri = str((lnk or {}).get("uri") or "").strip()
+            ulow = uri.lower()
+            if not uri.startswith(("http://", "https://")):
+                continue
+            if "linkedin.com" in ulow and not contact["linkedin"]:
+                contact["linkedin"] = uri
+            elif "github.com" in ulow and not contact["github"]:
+                contact["github"] = uri
+            elif "linkedin.com" not in ulow and "github.com" not in ulow and not contact["website"]:
+                contact["website"] = uri
 
         experience = []
         for exp in (studio_dump.get("experience") or []):
@@ -467,8 +562,18 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         all_warnings = warnings + [str(w.get("message") if isinstance(w, dict) else w) for w in val_warnings]
         status = "partial" if (ext_meta.get("is_scanned") and not ocr_used) or len(all_warnings) > 4 else "complete"
 
+        raw_name = str(pinfo.get("fullName") or simple_parsed.get("name") or "").strip()
+        name_hint = str(ext_meta.get("header_name_hint") or "").strip()
+        if name_hint and (
+            not raw_name
+            or "," in raw_name
+            or raw_name.startswith(("•", "-", "*"))
+            or len(raw_name.split()) > 5
+        ):
+            raw_name = name_hint
+
         profile = {
-            "name": pinfo.get("fullName") or simple_parsed.get("name") or "",
+            "name": raw_name,
             "headline": pinfo.get("professionalTitle") or pinfo.get("headline") or simple_parsed.get("headline") or "",
             "summary": studio_dump.get("summary") or simple_parsed.get("summary") or "",
             "contact": contact,
@@ -492,16 +597,30 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
 
         profile, llm_enriched = await asyncio.to_thread(_enrich_profile_with_llm, profile, raw_text)
         profile["llm_enriched"] = llm_enriched
+        profile["schema_version"] = SCHEMA_VERSION
+        profile["engine_version"] = ENGINE_VERSION
+        profile["field_provenance"] = build_field_provenance(profile, raw_text)
+        validated_profile = CanonicalResumeProfile.model_validate(profile).model_dump()
+
+        chunk_cov = _chunk_coverage(raw_text)
+        if chunk_cov["unprocessed_chars"] > 0:
+            all_warnings.append(
+                f"Document exceeds chunk window ({chunk_cov['unprocessed_chars']} trailing chars not LLM-enriched)."
+            )
+            status = "partial"
 
         out_payload = {
+            "schema_version": SCHEMA_VERSION,
+            "engine_version": ENGINE_VERSION,
             "extraction_status": status,
             "kind": kind,
             "raw_text": raw_text,
             "pages": int(ext_meta.get("page_count") or 1),
             "ocr_used": ocr_used,
             "llm_enriched": llm_enriched,
+            "chunk_coverage": chunk_cov,
             "warnings": all_warnings[:15],
-            "profile": profile,
+            "profile": validated_profile,
             "studio_data": studio_dump,
             "validation": validation,
             "cache_hit": False,

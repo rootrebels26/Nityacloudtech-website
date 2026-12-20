@@ -192,6 +192,7 @@ class DocumentExtractor:
             page_count = max_pages
 
         source_blocks: List[Dict[str, Any]] = []
+        header_name_hint = ""
 
         combined_text_lines = []
 
@@ -227,6 +228,47 @@ class DocumentExtractor:
             if has_hidden and "HIDDEN_TEXT: Excluded white, tiny, or off-page text." not in warnings:
                 warnings.append("HIDDEN_TEXT: Excluded white, tiny, or off-page text.")
             hidden_set = set(hidden_snippets)
+
+            # 2b. Font-size based candidate name hint on page 1 (top 25% of page)
+            if page_idx == 0 and not header_name_hint:
+                try:
+                    pdict = page.get_text("dict")
+                    best_sz = 0.0
+                    best_txt = ""
+                    all_sizes: List[float] = []
+                    cand_spans: List[Tuple[float, float, str]] = []
+                    for blk in pdict.get("blocks", []):
+                        if blk.get("type") != 0:
+                            continue
+                        for ln in blk.get("lines", []):
+                            for sp in ln.get("spans", []):
+                                sz = float(sp.get("size") or 0.0)
+                                txt = str(sp.get("text") or "").strip()
+                                if sz > 0 and txt:
+                                    all_sizes.append(sz)
+                                    y0 = float((sp.get("bbox") or [0, 9999])[1])
+                                    if y0 < page_height * 0.25:
+                                        cand_spans.append((y0, sz, txt))
+                    median_sz = sorted(all_sizes)[len(all_sizes) // 2] if all_sizes else 10.0
+                    for y0, sz, txt in cand_spans:
+                        words_t = [w for w in txt.split() if any(c.isalpha() for c in w)]
+                        if (
+                            sz >= median_sz * 1.25
+                            and sz >= best_sz
+                            and 2 <= len(words_t) <= 5
+                            and len(txt) <= 48
+                            and "@" not in txt
+                            and "http" not in txt.lower()
+                            and "," not in txt
+                            and not any(ch.isdigit() for ch in txt)
+                            and txt.lower() not in {"resume", "curriculum vitae", "cv", "professional summary", "work experience", "education", "projects", "skills"}
+                        ):
+                            best_sz = sz
+                            best_txt = txt
+                    if best_txt:
+                        header_name_hint = best_txt
+                except Exception:
+                    pass
 
             # 3. Extract text words and match with hyperlink annotations
             words = []
@@ -297,21 +339,28 @@ class DocumentExtractor:
             mid_blocks = []
             right_blocks = []
 
+            top_band_ids = {
+                b[5] for b in enriched_text_blocks
+                if page_idx == 0 and b[1] < page_height * 0.11 and (b[3] - b[1]) <= page_height * 0.12 and (b[2] - b[0]) > page_width * 0.40
+            }
             body_blocks = [
                 b for b in enriched_text_blocks
-                if b[1] >= page_height * 0.11
-                or (b[3] - b[1]) > page_height * 0.25
-                or (b[2] - b[0]) <= page_width * 0.68
+                if b[5] not in top_band_ids
+                and (
+                    b[1] >= page_height * 0.11
+                    or (b[3] - b[1]) > page_height * 0.25
+                    or (b[2] - b[0]) <= page_width * 0.68
+                )
             ]
             if len(body_blocks) >= 3:
                 col1 = [b for b in body_blocks if b[2] <= page_width * 0.36]
                 col2 = [b for b in body_blocks if b[0] >= page_width * 0.31 and b[2] <= page_width * 0.69]
                 col3 = [b for b in body_blocks if b[0] >= page_width * 0.64]
-                if len(col1) >= 1 and len(col2) >= 1 and len(col3) >= 1:
+                if len(col1) >= 1 and len(col2) >= 1 and len(col3) >= 1 and (len(col1) + len(col2) + len(col3)) >= len(body_blocks) * 0.75:
                     s1 = max(b[3] for b in col1) - min(b[1] for b in col1)
                     s2 = max(b[3] for b in col2) - min(b[1] for b in col2)
                     s3 = max(b[3] for b in col3) - min(b[1] for b in col3)
-                    if s1 >= 30 and s2 >= 30 and s3 >= 30:
+                    if s1 >= 40 and s2 >= 40 and s3 >= 40:
                         column_count = 3
                         is_two_column = True
                         left_blocks = sorted(col1, key=lambda b: (b[1], b[0]))
@@ -543,6 +592,7 @@ class DocumentExtractor:
             "page_count": page_count,
             "is_scanned": is_scanned_doc,
             "layout": "three_column" if any(p.get("column_count") == 3 for p in pages_content) else ("multi_column" if any(p["is_two_column"] for p in pages_content) else "single_column"),
+            "header_name_hint": header_name_hint,
             "language": lang_info,
             "links": all_extracted_links,
             "source_blocks": source_blocks,
