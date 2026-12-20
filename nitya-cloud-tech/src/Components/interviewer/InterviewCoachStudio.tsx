@@ -173,11 +173,26 @@ type ReportData = {
   local_fallback?: boolean;
 };
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+  confidence?: number;
+}
+
+interface SpeechRecognitionResultLike extends ArrayLike<SpeechRecognitionAlternativeLike> {
+  isFinal?: boolean;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex?: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  maxAlternatives?: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
   onend: (() => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
@@ -439,6 +454,9 @@ export default function InterviewCoachStudio({
   const [historyStatus, setHistoryStatus] = useState<"all" | "completed" | "active">("all");
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const wantListeningRef = useRef(false);
+  const baseAnswerRef = useRef("");
+  const finalTranscriptRef = useRef("");
   const micTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -515,11 +533,17 @@ export default function InterviewCoachStudio({
   }, [dialogue.length, state]);
 
   const stopMic = useCallback(() => {
+    wantListeningRef.current = false;
     if (micTimeoutRef.current) {
       clearTimeout(micTimeoutRef.current);
       micTimeoutRef.current = null;
     }
-    recognitionRef.current?.stop();
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore if already stopped
+    }
+    recognitionRef.current = null;
     setListening(false);
   }, []);
 
@@ -856,12 +880,12 @@ export default function InterviewCoachStudio({
           prev.map((item) =>
             item.seq === (data.active_question?.seq ?? question?.seq)
               ? {
-                  ...item,
-                  question: data.active_question?.question ?? item.question,
-                  category: data.active_question?.category ?? item.category,
-                  dialogue: data.turn.dialogue,
-                  turn_count: data.turn.turn_count,
-                }
+                ...item,
+                question: data.active_question?.question ?? item.question,
+                category: data.active_question?.category ?? item.category,
+                dialogue: data.turn.dialogue,
+                turn_count: data.turn.turn_count,
+              }
               : item,
           ),
         );
@@ -876,12 +900,12 @@ export default function InterviewCoachStudio({
         const updated = prev.map((item) =>
           item.seq === question?.seq
             ? {
-                ...item,
-                answer: outgoing,
-                score: data.evaluation?.score ?? item.score,
-                dialogue: data.turn.dialogue,
-                turn_count: data.turn.turn_count,
-              }
+              ...item,
+              answer: outgoing,
+              score: data.evaluation?.score ?? item.score,
+              dialogue: data.turn.dialogue,
+              turn_count: data.turn.turn_count,
+            }
             : item,
         );
         if (data.next_question) {
@@ -996,9 +1020,20 @@ export default function InterviewCoachStudio({
       return;
     }
 
+    // Stop AI interviewer voice so speaker output does not bleed into the mic.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
     if (navigator.mediaDevices?.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
         stream.getTracks().forEach((t) => t.stop());
       } catch {
         setMicNote("Microphone permission denied. Allow mic access or type your response.");
@@ -1007,40 +1042,125 @@ export default function InterviewCoachStudio({
     }
 
     setMicNote(null);
-    const recognition = new Recognition();
-    recognition.lang = "en-IN";
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.onresult = (event) => {
-      let text = "";
-      for (let i = 0; i < event.results.length; i += 1) {
-        text += event.results[i][0].transcript + " ";
-      }
-      setAnswer(text.trim());
-    };
-    recognition.onend = () => {
-      setListening(false);
-      if (micTimeoutRef.current) clearTimeout(micTimeoutRef.current);
-    };
-    recognition.onerror = (ev) => {
-      setListening(false);
-      setMicNote(
-        ev.error === "not-allowed"
-          ? "Microphone permission was blocked."
-          : `Speech recognition stopped (${ev.error || "error"}). Keep typing below.`,
-      );
-    };
-    recognition.start();
-    recognitionRef.current = recognition;
-    setListening(true);
-    setState("listening");
+    baseAnswerRef.current = answer.trim();
+    finalTranscriptRef.current = "";
+    wantListeningRef.current = true;
 
-    micTimeoutRef.current = setTimeout(() => {
-      recognition.stop();
+    const startRecognition = () => {
+      const recognition = new Recognition();
+      recognition.lang = "en-IN";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+
+      recognition.onresult = (event) => {
+        const startIdx = typeof event.resultIndex === "number" ? event.resultIndex : 0;
+        let interimText = "";
+
+        for (let i = startIdx; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          if (!result || result.length === 0) continue;
+
+          if (result.isFinal) {
+            // Pick highest-confidence alternative when available
+            let bestAlt = result[0];
+            for (let a = 1; a < result.length; a += 1) {
+              const alt = result[a];
+              if (
+                alt &&
+                typeof alt.confidence === "number" &&
+                alt.confidence > (bestAlt?.confidence ?? -1)
+              ) {
+                bestAlt = alt;
+              }
+            }
+            const chunk = (bestAlt?.transcript || "").trim();
+            if (chunk) {
+              const prev = finalTranscriptRef.current;
+              if (!prev.toLowerCase().endsWith(chunk.toLowerCase())) {
+                finalTranscriptRef.current = prev ? `${prev} ${chunk}` : chunk;
+              }
+            }
+          } else {
+            const draft = (result[0]?.transcript || "").trim();
+            if (draft) {
+              interimText = interimText ? `${interimText} ${draft}` : draft;
+            }
+          }
+        }
+
+        const combined = [
+          baseAnswerRef.current,
+          finalTranscriptRef.current,
+          interimText,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        setAnswer(combined);
+      };
+
+      recognition.onend = () => {
+        // Browsers often auto-stop SpeechRecognition on brief pauses; seamlessly
+        // restart while the user still has the mic active so full sentences aren't lost.
+        if (wantListeningRef.current) {
+          try {
+            startRecognition();
+            return;
+          } catch {
+            // Fall through to clean stop if restart fails
+          }
+        }
+        wantListeningRef.current = false;
+        recognitionRef.current = null;
+        setListening(false);
+        if (micTimeoutRef.current) clearTimeout(micTimeoutRef.current);
+      };
+
+      recognition.onerror = (ev) => {
+        const err = ev.error || "";
+        // Ignore transient silence/abort notifications when auto-restarting
+        if ((err === "no-speech" || err === "aborted") && wantListeningRef.current) {
+          return;
+        }
+        wantListeningRef.current = false;
+        recognitionRef.current = null;
+        setListening(false);
+        setMicNote(
+          err === "not-allowed" || err === "service-not-allowed"
+            ? "Microphone permission was blocked."
+            : `Speech recognition stopped (${err || "error"}). Keep typing below.`,
+        );
+      };
+
+      recognition.start();
+      recognitionRef.current = recognition;
+    };
+
+    try {
+      startRecognition();
+      setListening(true);
+      setState("listening");
+
+      if (micTimeoutRef.current) clearTimeout(micTimeoutRef.current);
+      micTimeoutRef.current = setTimeout(() => {
+        wantListeningRef.current = false;
+        try {
+          recognitionRef.current?.stop();
+        } catch {
+          // ignore
+        }
+        recognitionRef.current = null;
+        setListening(false);
+        setMicNote("Microphone paused after 2 minutes. Click mic again to continue speaking.");
+      }, 120_000);
+    } catch {
+      wantListeningRef.current = false;
       setListening(false);
-      setMicNote("Microphone paused after 45 seconds. Click mic again to continue speaking.");
-    }, 45_000);
-  }, [listening, proctorState.isFrozen, stopMic]);
+      setMicNote("Could not start microphone. Please check browser permissions.");
+    }
+  }, [answer, listening, proctorState.isFrozen, stopMic]);
 
   // Derived real analytics metrics from sessions list
   const completedSessions = useMemo(
@@ -1254,11 +1374,10 @@ export default function InterviewCoachStudio({
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
-              className={`inline-flex items-center gap-1.5 rounded-[var(--ui-radius-sm)] px-3 py-1.5 text-xs font-medium transition ${
-                activeTab === t.key
-                  ? "bg-[var(--ui-brand)] text-white"
-                  : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)]"
-              }`}
+              className={`inline-flex items-center gap-1.5 rounded-[var(--ui-radius-sm)] px-3 py-1.5 text-xs font-medium transition ${activeTab === t.key
+                ? "bg-[var(--ui-brand)] text-white"
+                : "text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] hover:text-[var(--ui-text)]"
+                }`}
             >
               <Icon size={13} />
               {t.label}
@@ -1640,914 +1759,913 @@ export default function InterviewCoachStudio({
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-12">
-            {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor */}
-            <div className="space-y-4 lg:col-span-5">
-              <Card className="space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        state === "speaking"
+              {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor */}
+              <div className="space-y-4 lg:col-span-5">
+                <Card className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2 w-2 rounded-full ${state === "speaking"
                           ? "bg-emerald-400 animate-ping"
                           : state === "listening"
                             ? "bg-red-500 animate-pulse"
                             : state === "thinking"
                               ? "bg-amber-400 animate-pulse"
                               : "bg-slate-400"
-                      }`}
-                    />
-                    <span className="text-xs font-semibold capitalize text-[var(--ui-text)]">
-                      Interviewer · {paused ? "Paused" : state}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setAvatarMode((m) => (m === "2d" ? "3d" : "2d"))}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                    >
-                      {avatarMode === "2d" ? "3D Stage" : "2D Studio"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowAudioSettings((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                    >
-                      <SlidersHorizontal size={11} /> Voice Settings
-                    </button>
-                  </div>
-                </div>
-
-                {avatarMode === "2d" ? (
-                  <AIAvatar1O
-                    isSpeaking={state === "speaking"}
-                    isListening={listening || state === "listening"}
-                    isAnalyzing={busy || state === "thinking"}
-                    company={setup.company || "Nitya CloudTech"}
-                    currentQuestionText={question?.question || ""}
-                    spokenPrompt={spokenText}
-                    partTitle={question?.category || ""}
-                    partProgress={question ? `Q${question.seq}` : ""}
-                    personaKey={personaKey}
-                    onPersonaChange={(next) => {
-                      setPersonaKey(next);
-                      setVoiceName("");
-                      if (!muted && (spokenText || question?.question)) {
-                        setState("speaking");
-                        setSpeakTrigger((n) => n + 1);
-                      }
-                    }}
-                    onReplay={() => {
-                      if (question) setSpokenText(question.question);
-                      setState("speaking");
-                      setSpeakTrigger((n) => n + 1);
-                    }}
-                    speakTrigger={speakTrigger}
-                    muted={muted}
-                    rate={rate}
-                    pitch={pitch}
-                    voiceName={voiceName || null}
-                    onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
-                    onVoicesLoaded={setVoiceOptions}
-                  />
-                ) : (
-                  <Interviewer3D
-                    text={spokenText || question?.question || ""}
-                    speakTrigger={speakTrigger}
-                    state={state}
-                    muted={muted}
-                    rate={rate}
-                    pitch={pitch}
-                    voiceName={voiceName || null}
-                    gender={personaKey === "elena" ? "female" : "male"}
-                    onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
-                    onVoicesLoaded={setVoiceOptions}
-                  />
-                )}
-
-                {spokenText ? (
-                  <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--ui-text)]">
-                    <span className="mr-1.5 font-semibold text-[var(--ui-brand)]">Interviewer:</span>
-                    {spokenText}
-                  </div>
-                ) : null}
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setMuted((v) => !v)}
-                  >
-                    {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                    {muted ? "Unmute" : "Mute"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={!question || muted}
-                    onClick={() => {
-                      if (question) setSpokenText(question.question);
-                      setState("speaking");
-                      setSpeakTrigger((n) => n + 1);
-                    }}
-                  >
-                    <RotateCcw size={14} /> Replay
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setScratchpadOpen((v) => !v)}
-                  >
-                    <FileText size={14} /> {scratchpadOpen ? "Hide Scratchpad" : "Scratchpad"}
-                  </Button>
-                  {sessionId ? (
-                    <>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={busy || proctorState.isFrozen}
-                        onClick={() => void togglePause()}
-                      >
-                        {paused ? <Play size={14} /> : <Pause size={14} />}
-                        {paused ? "Resume" : "Pause"}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={busy}
-                        onClick={() => void finish()}
-                      >
-                        End &amp; Report
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
-
-                {scratchpadOpen ? (
-                  <div className="space-y-1.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ui-text-subtle)]">
-                        Candidate Scratchpad (Private Notes)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setScratchpadNotes("")}
-                        className="text-[11px] text-[var(--ui-text-muted)] hover:underline"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                    <Textarea
-                      rows={4}
-                      placeholder="Jot down pseudocode, complexity notes, or STAR points while answering..."
-                      value={scratchpadNotes}
-                      onChange={(e) => setScratchpadNotes(e.target.value)}
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                ) : null}
-
-                {showAudioSettings ? (
-                  <div className="grid gap-3 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 sm:grid-cols-3">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
-                        Voice
-                      </label>
-                      <select
-                        value={voiceName}
-                        onChange={(e) => setVoiceName(e.target.value)}
-                        className="h-8 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
-                      >
-                        <option value="">Auto (Default)</option>
-                        {voiceOptions.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
-                        Speed ({rate.toFixed(2)}x)
-                      </label>
-                      <input
-                        type="range"
-                        min="0.75"
-                        max="1.35"
-                        step="0.05"
-                        value={rate}
-                        onChange={(e) => setRate(Number(e.target.value))}
-                        className="w-full"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
-                        Pitch ({pitch.toFixed(2)})
-                      </label>
-                      <input
-                        type="range"
-                        min="0.8"
-                        max="1.2"
-                        step="0.05"
-                        value={pitch}
-                        onChange={(e) => setPitch(Number(e.target.value))}
-                        className="w-full"
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </Card>
-            </div>
-
-            {/* Circular Camera Shortcut + Expandable Square Proctoring Card */}
-            {cameraEnabled ? (
-              <>
-                <button
-                  type="button"
-                  onMouseDown={(e) => {
-                    shortcutDidDragRef.current = false;
-                    shortcutStartRef.current = { x: e.clientX, y: e.clientY };
-                    startCameraDragMouse(e);
-                  }}
-                  onTouchStart={startCameraDragTouch}
-                  onClick={() => {
-                    if (shortcutDidDragRef.current) return;
-                    setCameraPipMinimized((prev) => !prev);
-                  }}
-                  style={{ left: `${cameraPos.x}px`, top: `${cameraPos.y}px` }}
-                  className={`fixed z-50 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-[#FFFFFF]/15 bg-[#1B1C22] text-[#FFFFFF] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:scale-105 hover:border-emerald-400/60 ${
-                    !cameraPipMinimized ? "ring-2 ring-emerald-400/50" : ""
-                  }`}
-                  title={
-                    cameraPipMinimized
-                      ? "Click to show camera (or drag to move)"
-                      : "Click to hide camera (or drag to move)"
-                  }
-                >
-                  <Camera size={20} className="text-[#F8FAFC]" />
-                  <span
-                    className={`absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-[#1B1C22] ${
-                      proctorState.multiPersonDetected || proctorState.isFrozen
-                        ? "bg-red-500"
-                        : "bg-emerald-400"
-                    }`}
-                  />
-                </button>
-                <div
-                  style={
-                    cameraPipMinimized
-                      ? undefined
-                      : {
-                          left: `${
-                            typeof window !== "undefined" &&
-                            cameraPos.x + 60 + cameraWidth <= window.innerWidth - 12
-                              ? cameraPos.x + 60
-                              : Math.max(12, cameraPos.x - cameraWidth - 12)
-                          }px`,
-                          top: `${
-                            typeof window !== "undefined"
-                              ? Math.min(
-                                  Math.max(64, cameraPos.y - cameraWidth / 2 + 24),
-                                  Math.max(64, window.innerHeight - cameraWidth - 12)
-                                )
-                              : cameraPos.y
-                          }px`,
-                          width: `${cameraWidth}px`,
-                          height: `${cameraWidth}px`,
-                        }
-                  }
-                  className={
-                    cameraPipMinimized
-                      ? "pointer-events-none fixed -left-[9999px] h-1 w-1 opacity-0"
-                      : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${
-                          isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
-                        }`
-                  }
-                >
-                  {/* Edge & Corner Resize Handles (native resize arrows on hover) */}
-                  <div
-                    onMouseDown={(e) => startCameraResize("left", e)}
-                    className="absolute bottom-3 left-0 top-3 z-20 w-2 cursor-ew-resize"
-                    title="Drag left edge to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("right", e)}
-                    className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize"
-                    title="Drag right edge to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("bottom", e)}
-                    className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize"
-                    title="Drag bottom edge to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("top-left", e)}
-                    className="absolute left-0 top-0 z-30 h-3 w-3 cursor-nwse-resize"
-                    title="Drag corner to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("top-right", e)}
-                    className="absolute right-0 top-0 z-30 h-3 w-3 cursor-nesw-resize"
-                    title="Drag corner to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("bottom-left", e)}
-                    className="absolute bottom-0 left-0 z-30 h-4 w-4 cursor-nesw-resize"
-                    title="Drag corner to resize"
-                  />
-                  <div
-                    onMouseDown={(e) => startCameraResize("bottom-right", e)}
-                    className="absolute bottom-0 right-0 z-30 flex h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 text-[var(--ui-text-subtle)]"
-                    title="Drag corner to resize"
-                  >
-                    <span className="h-2 w-2 border-b-2 border-r-2 border-current opacity-70" />
-                  </div>
-
-                  <div
-                    onMouseDown={startCameraDragMouse}
-                    onTouchStart={startCameraDragTouch}
-                    className={`flex select-none items-center justify-between border-b border-[var(--ui-border)] bg-[#1B1B1E] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] ${
-                      isDraggingCamera ? "cursor-grabbing" : "cursor-grab"
-                    }`}
-                    title="Drag anywhere to move camera panel · Drag edges/corners to resize"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <GripHorizontal size={13} className="text-cyan-400" />
-                      Camera ({cameraWidth}px)
-                    </span>
-                    <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => setCameraPipMinimized(true)}
-                        className="rounded p-1 text-[#CBD5E1] hover:bg-[#FFFFFF]/15 hover:text-[#FFFFFF]"
-                        title="Minimize Camera Panel"
-                      >
-                        <Minimize2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="min-h-0 flex-1">
-                    <CameraProctorMonitor
-                      pipSquare
-                      cameraEnabled={cameraEnabled}
-                      onToggleCamera={setCameraEnabled}
-                      freezeGuardEnabled={freezeGuardEnabled}
-                      onToggleFreezeGuard={setFreezeGuardEnabled}
-                      onStateChange={handleProctorStateChange}
-                    />
-                  </div>
-                </div>
-              </>
-            ) : null}
-
-            {/* RIGHT 7 COLS: Conversational Chat Room / Final Report */}
-            <div className="space-y-4 lg:col-span-7">
-              {/* Conversational Chat Studio when a question is active */}
-              {question && !report ? (
-                <Card padded={false} className="overflow-hidden">
-                  {/* Sticky Question Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="brand">
-                        Q{question.seq} · {question.category || "technical"}
-                      </Badge>
-                      {conversationalMode && turnProgress ? (
-                        <div className="flex items-center gap-1" title="Conversational follow-up turns">
-                          {Array.from({ length: turnProgress.maxTurns }).map((_, i) => (
-                            <span
-                              key={i}
-                              className={`h-1.5 w-4 rounded-full ${
-                                i < turnProgress.turnCount
-                                  ? "bg-[var(--ui-brand)]"
-                                  : "bg-[var(--ui-border-strong)]"
-                              }`}
-                            />
-                          ))}
-                          <span className="ml-1 text-[11px] text-[var(--ui-text-muted)]">
-                            Turn {turnProgress.turnCount}/{turnProgress.maxTurns}
-                          </span>
-                        </div>
-                      ) : null}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {activeSeconds > 0 ? (
-                        <Badge tone={paused ? "warning" : "neutral"}>
-                          {Math.floor(activeSeconds / 60)}m {activeSeconds % 60}s
-                          {paused ? " · Paused" : ""}
-                        </Badge>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setConversationalMode((v) => !v)}
-                        className="rounded border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text)]"
-                      >
-                        {conversationalMode ? "Multi-Turn Chat" : "Direct Eval"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Scrollable Two-Way Conversation Stream */}
-                  <div
-                    ref={chatScrollRef}
-                    className="max-h-[400px] min-h-[240px] space-y-3 overflow-y-auto bg-[var(--ui-bg)] p-4"
-                  >
-                    {dialogue.map((entry, idx) => {
-                      const isInterviewer = entry.role === "interviewer";
-                      return (
-                        <div
-                          key={idx}
-                          className={`flex items-start gap-2.5 ${
-                            isInterviewer ? "justify-start" : "justify-end"
                           }`}
-                        >
-                          {isInterviewer ? (
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-brand)] text-white shadow-sm">
-                              <Bot size={14} />
-                            </div>
-                          ) : null}
-
-                          <div
-                            className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${
-                              isInterviewer
-                                ? "rounded-tl-sm border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)]"
-                                : "rounded-tr-sm bg-[var(--ui-brand)] text-white"
-                            }`}
-                          >
-                            <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] opacity-80">
-                              <span className="font-semibold uppercase tracking-wider">
-                                {isInterviewer ? "AI Interviewer" : "You"}
-                              </span>
-                              {isInterviewer && entry.intent ? (
-                                <span className="rounded bg-[var(--ui-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ui-text-muted)]">
-                                  {INTENT_LABELS[entry.intent] ?? entry.intent}
-                                </span>
-                              ) : null}
-                            </div>
-                            <p className="whitespace-pre-wrap">{entry.text}</p>
-                          </div>
-
-                          {!isInterviewer ? (
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] text-[var(--ui-text)]">
-                              <UserIcon size={14} />
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-
-                    {state === "thinking" ? (
-                      <div className="flex items-start gap-2.5">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-brand)] text-white">
-                          <Bot size={14} />
-                        </div>
-                        <div className="rounded-2xl rounded-tl-sm border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3.5 py-2 text-xs text-[var(--ui-text-muted)]">
-                          Thinking and preparing follow-up…
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {turnProgress?.praisedConcept ? (
-                      <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
-                        <Sparkles size={12} /> Strong point recognized: {turnProgress.praisedConcept}
-                      </div>
-                    ) : null}
+                      />
+                      <span className="text-xs font-semibold capitalize text-[var(--ui-text)]">
+                        Interviewer · {paused ? "Paused" : state}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAvatarMode((m) => (m === "2d" ? "3d" : "2d"))}
+                        className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                      >
+                        {avatarMode === "2d" ? "3D Stage" : "2D Studio"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAudioSettings((v) => !v)}
+                        className="inline-flex items-center gap-1 rounded border border-[var(--ui-border)] px-2 py-1 text-[11px] text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                      >
+                        <SlidersHorizontal size={11} /> Voice Settings
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Hint Drawer */}
-                  {hintModal ? (
-                    <div className="mx-4 mt-3 rounded-[var(--ui-radius-sm)] border border-[var(--ui-warning)] bg-[var(--ui-surface-muted)] p-3 text-xs">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="flex items-center gap-1.5 font-semibold text-[var(--ui-text)]">
-                            <Lightbulb size={13} className="text-[var(--ui-warning)]" />
-                            {hintModal.hint_title}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)]">
-                            Mental model: <strong>{hintModal.mental_model}</strong> · No score penalty
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setHintModal(null)}
-                          aria-label="Close hint"
-                          className="text-[var(--ui-text-subtle)] hover:text-[var(--ui-text)]"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                      <p className="mt-1.5 text-[var(--ui-text-muted)]">{hintModal.hint_text}</p>
-                      {hintModal.guiding_questions?.length ? (
-                        <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-[var(--ui-text-muted)]">
-                          {hintModal.guiding_questions.map((gq, idx) => (
-                            <li key={idx}>{gq}</li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  {/* Conversational Composer */}
-                  <form
-                    onSubmit={submit}
-                    className="space-y-2.5 border-t border-[var(--ui-border)] bg-[var(--ui-surface)] p-4"
-                  >
-                    {conversationalMode ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-medium text-[var(--ui-text-subtle)]">
-                          Quick replies:
-                        </span>
-                        <button
-                          type="button"
-                          disabled={paused || busy}
-                          onClick={() => void requestHint()}
-                          className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
-                        >
-                          Need a hint
-                        </button>
-                        <button
-                          type="button"
-                          disabled={paused || busy}
-                          onClick={() =>
-                            void sendMessage("Could you clarify which part I should dive deeper into?")
-                          }
-                          className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
-                        >
-                          Ask for clarification
-                        </button>
-                        <button
-                          type="button"
-                          disabled={paused || busy}
-                          onClick={() =>
-                            void sendMessage("Let's move to the next question please.")
-                          }
-                          className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
-                        >
-                          Next topic →
-                        </button>
-                      </div>
-                    ) : null}
-
-                    <Textarea
-                      rows={3}
-                      value={answer}
-                      disabled={paused || proctorState.isFrozen}
-                      placeholder={
-                        paused
-                          ? "Session is paused — click Resume to continue."
-                          : "Speak with the microphone or type your response (Ctrl/Cmd + Enter to send)…"
-                      }
-                      onKeyDown={(e) => {
-                        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                          e.preventDefault();
-                          void sendMessage();
+                  {avatarMode === "2d" ? (
+                    <AIAvatar1O
+                      isSpeaking={state === "speaking"}
+                      isListening={listening || state === "listening"}
+                      isAnalyzing={busy || state === "thinking"}
+                      company={setup.company || "Nitya CloudTech"}
+                      currentQuestionText={question?.question || ""}
+                      spokenPrompt={spokenText}
+                      partTitle={question?.category || ""}
+                      partProgress={question ? `Q${question.seq}` : ""}
+                      personaKey={personaKey}
+                      onPersonaChange={(next) => {
+                        setPersonaKey(next);
+                        setVoiceName("");
+                        if (!muted && (spokenText || question?.question)) {
+                          setState("speaking");
+                          setSpeakTrigger((n) => n + 1);
                         }
                       }}
-                      onChange={(e) => setAnswer(e.target.value)}
+                      onReplay={() => {
+                        if (question) setSpokenText(question.question);
+                        setState("speaking");
+                        setSpeakTrigger((n) => n + 1);
+                      }}
+                      speakTrigger={speakTrigger}
+                      muted={muted}
+                      rate={rate}
+                      pitch={pitch}
+                      voiceName={voiceName || null}
+                      onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
+                      onVoicesLoaded={setVoiceOptions}
                     />
-                    {micNote ? <p className="text-xs text-[var(--ui-warning)]">{micNote}</p> : null}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={listening ? "danger" : "secondary"}
-                          disabled={paused || proctorState.isFrozen}
-                          onClick={() => void toggleMic()}
-                        >
-                          {listening ? <MicOff size={14} /> : <Mic size={14} />}
-                          {listening ? "Stop Mic" : "Speak Answer"}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          loading={hintBusy}
-                          disabled={paused || busy}
-                          onClick={() => void requestHint()}
-                        >
-                          <Lightbulb size={14} /> Hint
-                        </Button>
-                      </div>
-
-                      <Button
-                        type="submit"
-                        size="sm"
-                        loading={busy}
-                        disabled={paused || proctorState.isFrozen || !answer.trim()}
-                      >
-                        <Send size={13} />{" "}
-                        {paused ? "Paused" : conversationalMode ? "Send Reply" : "Submit Answer"}
-                      </Button>
-                    </div>
-                  </form>
-                </Card>
-              ) : null}
-
-              {/* Last Answer Evaluation Card */}
-              {evaluation ? (
-                <Card>
-                  <CardHeader
-                    title={`Last Completed Question Score: ${evaluation.score}/100`}
-                    actions={
-                      evaluation.local_fallback ? (
-                        <Badge tone="warning">Demo / Local Mode</Badge>
-                      ) : null
-                    }
-                  />
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
-                      <p className="text-[11px] text-[var(--ui-text-subtle)]">Technical</p>
-                      <p className="text-sm font-semibold text-[var(--ui-text)]">
-                        {evaluation.technical}
-                      </p>
-                    </div>
-                    <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
-                      <p className="text-[11px] text-[var(--ui-text-subtle)]">Communication</p>
-                      <p className="text-sm font-semibold text-[var(--ui-text)]">
-                        {evaluation.communication}
-                      </p>
-                    </div>
-                    <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
-                      <p className="text-[11px] text-[var(--ui-text-subtle)]">Clarity</p>
-                      <p className="text-sm font-semibold text-[var(--ui-text)]">
-                        {evaluation.clarity}
-                      </p>
-                    </div>
-                  </div>
-                  {evaluation.strengths?.length ? (
-                    <p className="mt-3 text-xs text-[var(--ui-success)]">
-                      <CheckCircle2 size={12} className="mr-1 inline" />
-                      {evaluation.strengths.join(" · ")}
-                    </p>
-                  ) : null}
-                  {evaluation.improvements?.length ? (
-                    <p className="mt-1.5 text-xs text-[var(--ui-warning)]">
-                      <AlertCircle size={12} className="mr-1 inline" />
-                      {evaluation.improvements.join(" · ")}
-                    </p>
-                  ) : null}
-                  {evaluation.ideal_answer ? (
-                    <p className="mt-2 rounded-[var(--ui-radius-sm)] bg-[var(--ui-surface-muted)] p-2.5 text-xs text-[var(--ui-text-muted)]">
-                      <strong>Strong answer guide:</strong> {evaluation.ideal_answer}
-                    </p>
-                  ) : null}
-                </Card>
-              ) : null}
-
-              {/* Final Interview Feedback Report */}
-              {report ? (
-                <div id="interview-report-sheet">
-                  <Card>
-                    <CardHeader
-                      title="Final Interview Feedback Report"
-                      description={`Average ${report.average_score ?? "—"} / 100 across ${report.questions_answered ?? "—"} question(s)`}
-                      actions={
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => window.print()}
-                        >
-                          <Printer size={13} /> Print / Save PDF
-                        </Button>
-                      }
+                  ) : (
+                    <Interviewer3D
+                      text={spokenText || question?.question || ""}
+                      speakTrigger={speakTrigger}
+                      state={state}
+                      muted={muted}
+                      rate={rate}
+                      pitch={pitch}
+                      voiceName={voiceName || null}
+                      gender="male"
+                      onSpeakEnd={() => setState(sessionId ? "waiting" : "idle")}
+                      onVoicesLoaded={setVoiceOptions}
                     />
-                    {report.readiness ? (
-                      <div className="mb-3 flex flex-wrap items-center gap-2">
-                        <Badge tone="brand">{report.readiness}</Badge>
-                        {report.local_fallback ? (
-                          <Badge tone="warning">Demo / Local Mode</Badge>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--ui-text)]">
-                      {report.summary ?? ""}
-                    </p>
+                  )}
 
-                    {report.facets && Object.keys(report.facets).length > 0 ? (
-                      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                        {Object.entries(report.facets).map(([k, v]) => (
-                          <div
-                            key={k}
-                            className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5 text-xs"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="capitalize text-[var(--ui-text-muted)]">
-                                {k.replace(/_/g, " ")}
-                              </span>
-                              <span className="font-semibold text-[var(--ui-text)]">
-                                {Math.round(v)}%
-                              </span>
-                            </div>
-                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--ui-surface-muted)]">
-                              <div
-                                className="h-full rounded-full bg-[var(--ui-brand)]"
-                                style={{ width: `${Math.min(100, Math.max(0, v))}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
-                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Technical</p>
-                        <p className="text-base font-bold text-[var(--ui-text)]">
-                          {report.technical ?? "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
-                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Communication</p>
-                        <p className="text-base font-bold text-[var(--ui-text)]">
-                          {report.communication ?? "—"}
-                        </p>
-                      </div>
-                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
-                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Confidence</p>
-                        <p className="text-base font-bold text-[var(--ui-text)]">
-                          {report.confidence ?? "—"}
-                        </p>
-                      </div>
+                  {spokenText ? (
+                    <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs leading-relaxed text-[var(--ui-text)]">
+                      <span className="mr-1.5 font-semibold text-[var(--ui-brand)]">Interviewer:</span>
+                      {spokenText}
                     </div>
+                  ) : null}
 
-                    {report.top_strengths?.length ? (
-                      <div className="mt-4">
-                        <p className="text-xs font-semibold text-[var(--ui-success)]">Top strengths</p>
-                        <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ui-text-muted)]">
-                          {report.top_strengths.map((s, i) => (
-                            <li key={i}>{s}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    {report.focus_areas?.length ? (
-                      <div className="mt-3">
-                        <p className="text-xs font-semibold text-[var(--ui-warning)]">Focus areas</p>
-                        <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ui-text-muted)]">
-                          {report.focus_areas.map((s, i) => (
-                            <li key={i}>{s}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-
-                    {report.topics_to_revise?.length ? (
-                      <div className="mt-3">
-                        <p className="text-xs font-semibold text-[var(--ui-text)]">
-                          Topics to revise
-                        </p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {report.topics_to_revise.map((topic, i) => (
-                            <Badge key={i} tone="neutral">
-                              {topic}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null}
-
-                    {report.question_reviews?.length ? (
-                      <div className="mt-4 space-y-2 border-t border-[var(--ui-border)] pt-3">
-                        <p className="text-xs font-semibold text-[var(--ui-text)]">
-                          Per-question evidence review
-                        </p>
-                        {report.question_reviews.map((qr) => (
-                          <div
-                            key={qr.seq}
-                            className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-2.5 text-xs"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-medium text-[var(--ui-text)]">
-                                Q{qr.seq} ({qr.category})
-                              </span>
-                              <Badge tone="info">
-                                {qr.score}/100{qr.turns ? ` · ${qr.turns} turns` : ""}
-                              </Badge>
-                            </div>
-                            <p className="mt-1 text-[var(--ui-text-muted)]">{qr.question}</p>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
-                      className="mt-4"
+                      variant="secondary"
+                      onClick={() => setMuted((v) => !v)}
+                    >
+                      {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                      {muted ? "Unmute" : "Mute"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={!question || muted}
                       onClick={() => {
-                        setReport(null);
-                        setEvaluation(null);
-                        setSessionId(null);
-                        setHistory([]);
-                        setDialogue([]);
-                        setState("idle");
+                        if (question) setSpokenText(question.question);
+                        setState("speaking");
+                        setSpeakTrigger((n) => n + 1);
                       }}
                     >
-                      Start Another Interview
+                      <RotateCcw size={14} /> Replay
                     </Button>
-                  </Card>
-                </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setScratchpadOpen((v) => !v)}
+                    >
+                      <FileText size={14} /> {scratchpadOpen ? "Hide Scratchpad" : "Scratchpad"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setCameraEnabled((v) => !v)}
+                    >
+                      {cameraEnabled ? <CameraOff size={14} /> : <Camera size={14} />}
+                      {cameraEnabled ? "Camera Off" : "Enable Camera"}
+                    </Button>
+                    {sessionId ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy || proctorState.isFrozen}
+                          onClick={() => void togglePause()}
+                        >
+                          {paused ? <Play size={14} /> : <Pause size={14} />}
+                          {paused ? "Resume" : "Pause"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={busy}
+                          onClick={() => void finish()}
+                        >
+                          End &amp; Report
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {scratchpadOpen ? (
+                    <div className="space-y-1.5 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ui-text-subtle)]">
+                          Candidate Scratchpad (Private Notes)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setScratchpadNotes("")}
+                          className="text-[11px] text-[var(--ui-text-muted)] hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <Textarea
+                        rows={4}
+                        placeholder="Jot down pseudocode, complexity notes, or STAR points while answering..."
+                        value={scratchpadNotes}
+                        onChange={(e) => setScratchpadNotes(e.target.value)}
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                  ) : null}
+
+                  {showAudioSettings ? (
+                    <div className="grid gap-3 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 sm:grid-cols-3">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                          Voice
+                        </label>
+                        <select
+                          value={voiceName}
+                          onChange={(e) => setVoiceName(e.target.value)}
+                          className="h-8 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 text-xs text-[var(--ui-text)]"
+                        >
+                          <option value="">Auto (Default)</option>
+                          {voiceOptions.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                          Speed ({rate.toFixed(2)}x)
+                        </label>
+                        <input
+                          type="range"
+                          min="0.75"
+                          max="1.35"
+                          step="0.05"
+                          value={rate}
+                          onChange={(e) => setRate(Number(e.target.value))}
+                          className="w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-[var(--ui-text-muted)]">
+                          Pitch ({pitch.toFixed(2)})
+                        </label>
+                        <input
+                          type="range"
+                          min="0.8"
+                          max="1.2"
+                          step="0.05"
+                          value={pitch}
+                          onChange={(e) => setPitch(Number(e.target.value))}
+                          className="w-full"
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                </Card>
+              </div>
+
+              {/* Circular Camera Shortcut + Expandable Square Proctoring Card */}
+              {cameraEnabled ? (
+                <>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      shortcutDidDragRef.current = false;
+                      shortcutStartRef.current = { x: e.clientX, y: e.clientY };
+                      startCameraDragMouse(e);
+                    }}
+                    onTouchStart={startCameraDragTouch}
+                    onClick={() => {
+                      if (shortcutDidDragRef.current) return;
+                      setCameraPipMinimized((prev) => !prev);
+                    }}
+                    style={{ left: `${cameraPos.x}px`, top: `${cameraPos.y}px` }}
+                    className={`fixed z-50 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-[#FFFFFF]/15 bg-[#1B1C22] text-[#FFFFFF] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:scale-105 hover:border-emerald-400/60 ${!cameraPipMinimized ? "ring-2 ring-emerald-400/50" : ""
+                      }`}
+                    title={
+                      cameraPipMinimized
+                        ? "Click to show camera (or drag to move)"
+                        : "Click to hide camera (or drag to move)"
+                    }
+                  >
+                    <Camera size={20} className="text-[#F8FAFC]" />
+                    <span
+                      className={`absolute right-1 top-1 h-2.5 w-2.5 rounded-full border-2 border-[#1B1C22] ${proctorState.multiPersonDetected || proctorState.isFrozen
+                        ? "bg-red-500"
+                        : "bg-emerald-400"
+                        }`}
+                    />
+                  </button>
+                  <div
+                    style={
+                      cameraPipMinimized
+                        ? undefined
+                        : {
+                          left: `${typeof window !== "undefined" &&
+                            cameraPos.x + 60 + cameraWidth <= window.innerWidth - 12
+                            ? cameraPos.x + 60
+                            : Math.max(12, cameraPos.x - cameraWidth - 12)
+                            }px`,
+                          top: `${typeof window !== "undefined"
+                            ? Math.min(
+                              Math.max(64, cameraPos.y - cameraWidth / 2 + 24),
+                              Math.max(64, window.innerHeight - cameraWidth - 12)
+                            )
+                            : cameraPos.y
+                            }px`,
+                          width: `${cameraWidth}px`,
+                          height: `${cameraWidth}px`,
+                        }
+                    }
+                    className={
+                      cameraPipMinimized
+                        ? "pointer-events-none fixed -left-[9999px] h-1 w-1 opacity-0"
+                        : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
+                        }`
+                    }
+                  >
+                    {/* Edge & Corner Resize Handles (native resize arrows on hover) */}
+                    <div
+                      onMouseDown={(e) => startCameraResize("left", e)}
+                      className="absolute bottom-3 left-0 top-3 z-20 w-2 cursor-ew-resize"
+                      title="Drag left edge to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("right", e)}
+                      className="absolute bottom-3 right-0 top-3 z-20 w-2 cursor-ew-resize"
+                      title="Drag right edge to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("bottom", e)}
+                      className="absolute bottom-0 left-3 right-3 z-20 h-2 cursor-ns-resize"
+                      title="Drag bottom edge to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("top-left", e)}
+                      className="absolute left-0 top-0 z-30 h-3 w-3 cursor-nwse-resize"
+                      title="Drag corner to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("top-right", e)}
+                      className="absolute right-0 top-0 z-30 h-3 w-3 cursor-nesw-resize"
+                      title="Drag corner to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("bottom-left", e)}
+                      className="absolute bottom-0 left-0 z-30 h-4 w-4 cursor-nesw-resize"
+                      title="Drag corner to resize"
+                    />
+                    <div
+                      onMouseDown={(e) => startCameraResize("bottom-right", e)}
+                      className="absolute bottom-0 right-0 z-30 flex h-4 w-4 cursor-nwse-resize items-end justify-end p-0.5 text-[var(--ui-text-subtle)]"
+                      title="Drag corner to resize"
+                    >
+                      <span className="h-2 w-2 border-b-2 border-r-2 border-current opacity-70" />
+                    </div>
+
+                    <div
+                      onMouseDown={startCameraDragMouse}
+                      onTouchStart={startCameraDragTouch}
+                      className={`flex select-none items-center justify-between border-b border-[var(--ui-border)] bg-[#1B1B1E] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] ${isDraggingCamera ? "cursor-grabbing" : "cursor-grab"
+                        }`}
+                      title="Drag anywhere to move camera panel · Drag edges/corners to resize"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <GripHorizontal size={13} className="text-cyan-400" />
+                        Camera ({cameraWidth}px)
+                      </span>
+                      <div className="flex items-center gap-1" onMouseDown={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setCameraPipMinimized(true)}
+                          className="rounded p-1 text-[#CBD5E1] hover:bg-[#FFFFFF]/15 hover:text-[#FFFFFF]"
+                          title="Minimize Camera Panel"
+                        >
+                          <Minimize2 size={12} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="min-h-0 flex-1">
+                      <CameraProctorMonitor
+                        pipSquare
+                        cameraEnabled={cameraEnabled}
+                        onToggleCamera={setCameraEnabled}
+                        freezeGuardEnabled={freezeGuardEnabled}
+                        onToggleFreezeGuard={setFreezeGuardEnabled}
+                        onStateChange={handleProctorStateChange}
+                      />
+                    </div>
+                  </div>
+                </>
               ) : null}
 
-              {/* Expandable Session Transcript */}
-              {history.length > 0 || questionSources.length > 0 ? (
-                <Card>
-                  <CardHeader
-                    title={`Session Transcript (${history.length} question${history.length === 1 ? "" : "s"})`}
-                    actions={
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setShowTranscript((v) => !v)}
-                      >
-                        <FileText size={13} /> {showTranscript ? "Hide" : "View"}
-                      </Button>
-                    }
-                  />
-                  {showTranscript ? (
-                    <div className="space-y-3">
-                      {history.map((t) => (
-                        <div
-                          key={t.seq}
-                          className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2 font-semibold text-[var(--ui-text)]">
-                            <span>
-                              Q{t.seq}: {t.question}
+              {/* RIGHT 7 COLS: Conversational Chat Room / Final Report */}
+              <div className="space-y-4 lg:col-span-7">
+                {/* Conversational Chat Studio when a question is active */}
+                {question && !report ? (
+                  <Card padded={false} className="overflow-hidden">
+                    {/* Sticky Question Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="brand">
+                          Q{question.seq} · {question.category || "technical"}
+                        </Badge>
+                        {conversationalMode && turnProgress ? (
+                          <div className="flex items-center gap-1" title="Conversational follow-up turns">
+                            {Array.from({ length: turnProgress.maxTurns }).map((_, i) => (
+                              <span
+                                key={i}
+                                className={`h-1.5 w-4 rounded-full ${i < turnProgress.turnCount
+                                  ? "bg-[var(--ui-brand)]"
+                                  : "bg-[var(--ui-border-strong)]"
+                                  }`}
+                              />
+                            ))}
+                            <span className="ml-1 text-[11px] text-[var(--ui-text-muted)]">
+                              Turn {turnProgress.turnCount}/{turnProgress.maxTurns}
                             </span>
-                            {t.score !== null ? <Badge tone="info">{t.score}/100</Badge> : null}
                           </div>
-                          {t.answer ? (
-                            <p className="mt-1.5 text-[var(--ui-text-muted)]">
-                              <strong>Your Answer:</strong> {t.answer}
+                        ) : null}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {activeSeconds > 0 ? (
+                          <Badge tone={paused ? "warning" : "neutral"}>
+                            {Math.floor(activeSeconds / 60)}m {activeSeconds % 60}s
+                            {paused ? " · Paused" : ""}
+                          </Badge>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setConversationalMode((v) => !v)}
+                          className="rounded border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 py-1 text-[11px] font-medium text-[var(--ui-text)]"
+                        >
+                          {conversationalMode ? "Multi-Turn Chat" : "Direct Eval"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Scrollable Two-Way Conversation Stream */}
+                    <div
+                      ref={chatScrollRef}
+                      className="max-h-[400px] min-h-[240px] space-y-3 overflow-y-auto bg-[var(--ui-bg)] p-4"
+                    >
+                      {dialogue.map((entry, idx) => {
+                        const isInterviewer = entry.role === "interviewer";
+                        return (
+                          <div
+                            key={idx}
+                            className={`flex items-start gap-2.5 ${isInterviewer ? "justify-start" : "justify-end"
+                              }`}
+                          >
+                            {isInterviewer ? (
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-brand)] text-white shadow-sm">
+                                <Bot size={14} />
+                              </div>
+                            ) : null}
+
+                            <div
+                              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${isInterviewer
+                                ? "rounded-tl-sm border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)]"
+                                : "rounded-tr-sm bg-[var(--ui-brand)] text-white"
+                                }`}
+                            >
+                              <div className="mb-1 flex flex-wrap items-center gap-2 text-[10px] opacity-80">
+                                <span className="font-semibold uppercase tracking-wider">
+                                  {isInterviewer ? "AI Interviewer" : "You"}
+                                </span>
+                                {isInterviewer && entry.intent ? (
+                                  <span className="rounded bg-[var(--ui-surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ui-text-muted)]">
+                                    {INTENT_LABELS[entry.intent] ?? entry.intent}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="whitespace-pre-wrap">{entry.text}</p>
+                            </div>
+
+                            {!isInterviewer ? (
+                              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-surface-muted)] border border-[var(--ui-border)] text-[var(--ui-text)]">
+                                <UserIcon size={14} />
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+
+                      {state === "thinking" ? (
+                        <div className="flex items-start gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ui-brand)] text-white">
+                            <Bot size={14} />
+                          </div>
+                          <div className="rounded-2xl rounded-tl-sm border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3.5 py-2 text-xs text-[var(--ui-text-muted)]">
+                            Thinking and preparing follow-up…
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {turnProgress?.praisedConcept ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
+                          <Sparkles size={12} /> Strong point recognized: {turnProgress.praisedConcept}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {/* Hint Drawer */}
+                    {hintModal ? (
+                      <div className="mx-4 mt-3 rounded-[var(--ui-radius-sm)] border border-[var(--ui-warning)] bg-[var(--ui-surface-muted)] p-3 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="flex items-center gap-1.5 font-semibold text-[var(--ui-text)]">
+                              <Lightbulb size={13} className="text-[var(--ui-warning)]" />
+                              {hintModal.hint_title}
                             </p>
-                          ) : null}
-                          {t.evaluation?.feedback ? (
-                            <p className="mt-1.5 text-[var(--ui-text)]">
-                              <strong>AI Feedback:</strong> {t.evaluation.feedback}
+                            <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)]">
+                              Mental model: <strong>{hintModal.mental_model}</strong> · No score penalty
                             </p>
-                          ) : null}
-                          {t.evaluation?.strengths?.length ? (
-                            <p className="mt-1 text-emerald-500">
-                              <strong>Strengths:</strong> {t.evaluation.strengths.join(" · ")}
-                            </p>
-                          ) : null}
-                          {t.evaluation?.improvements?.length ? (
-                            <p className="mt-1 text-amber-500">
-                              <strong>Improvements:</strong> {t.evaluation.improvements.join(" · ")}
-                            </p>
-                          ) : null}
-                          {t.evaluation?.ideal_answer ? (
-                            <p className="mt-1 text-[var(--ui-text-muted)]">
-                              <strong>Ideal Approach:</strong> {t.evaluation.ideal_answer}
-                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setHintModal(null)}
+                            aria-label="Close hint"
+                            className="text-[var(--ui-text-subtle)] hover:text-[var(--ui-text)]"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                        <p className="mt-1.5 text-[var(--ui-text-muted)]">{hintModal.hint_text}</p>
+                        {hintModal.guiding_questions?.length ? (
+                          <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px] text-[var(--ui-text-muted)]">
+                            {hintModal.guiding_questions.map((gq, idx) => (
+                              <li key={idx}>{gq}</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {/* Conversational Composer */}
+                    <form
+                      onSubmit={submit}
+                      className="space-y-2.5 border-t border-[var(--ui-border)] bg-[var(--ui-surface)] p-4"
+                    >
+                      {conversationalMode ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-[var(--ui-text-subtle)]">
+                            Quick replies:
+                          </span>
+                          <button
+                            type="button"
+                            disabled={paused || busy}
+                            onClick={() => void requestHint()}
+                            className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
+                          >
+                            Need a hint
+                          </button>
+                          <button
+                            type="button"
+                            disabled={paused || busy}
+                            onClick={() =>
+                              void sendMessage("Could you clarify which part I should dive deeper into?")
+                            }
+                            className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
+                          >
+                            Ask for clarification
+                          </button>
+                          <button
+                            type="button"
+                            disabled={paused || busy}
+                            onClick={() =>
+                              void sendMessage("Let's move to the next question please.")
+                            }
+                            className="rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-2.5 py-0.5 text-[11px] text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
+                          >
+                            Next topic →
+                          </button>
+                        </div>
+                      ) : null}
+
+                      <Textarea
+                        rows={3}
+                        value={answer}
+                        disabled={paused || proctorState.isFrozen}
+                        placeholder={
+                          paused
+                            ? "Session is paused — click Resume to continue."
+                            : "Speak with the microphone or type your response (Ctrl/Cmd + Enter to send)…"
+                        }
+                        onKeyDown={(e) => {
+                          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                            e.preventDefault();
+                            void sendMessage();
+                          }
+                        }}
+                        onChange={(e) => setAnswer(e.target.value)}
+                      />
+                      {micNote ? <p className="text-xs text-[var(--ui-warning)]">{micNote}</p> : null}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={listening ? "danger" : "secondary"}
+                            disabled={paused || proctorState.isFrozen}
+                            onClick={() => void toggleMic()}
+                          >
+                            {listening ? <MicOff size={14} /> : <Mic size={14} />}
+                            {listening ? "Stop Mic" : "Speak Answer"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            loading={hintBusy}
+                            disabled={paused || busy}
+                            onClick={() => void requestHint()}
+                          >
+                            <Lightbulb size={14} /> Hint
+                          </Button>
+                        </div>
+
+                        <Button
+                          type="submit"
+                          size="sm"
+                          loading={busy}
+                          disabled={paused || proctorState.isFrozen || !answer.trim()}
+                        >
+                          <Send size={13} />{" "}
+                          {paused ? "Paused" : conversationalMode ? "Send Reply" : "Submit Answer"}
+                        </Button>
+                      </div>
+                    </form>
+                  </Card>
+                ) : null}
+
+                {/* Last Answer Evaluation Card */}
+                {evaluation ? (
+                  <Card>
+                    <CardHeader
+                      title={`Last Completed Question Score: ${evaluation.score}/100`}
+                      actions={
+                        evaluation.local_fallback ? (
+                          <Badge tone="warning">Demo / Local Mode</Badge>
+                        ) : null
+                      }
+                    />
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
+                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Technical</p>
+                        <p className="text-sm font-semibold text-[var(--ui-text)]">
+                          {evaluation.technical}
+                        </p>
+                      </div>
+                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
+                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Communication</p>
+                        <p className="text-sm font-semibold text-[var(--ui-text)]">
+                          {evaluation.communication}
+                        </p>
+                      </div>
+                      <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2">
+                        <p className="text-[11px] text-[var(--ui-text-subtle)]">Clarity</p>
+                        <p className="text-sm font-semibold text-[var(--ui-text)]">
+                          {evaluation.clarity}
+                        </p>
+                      </div>
+                    </div>
+                    {evaluation.strengths?.length ? (
+                      <p className="mt-3 text-xs text-[var(--ui-success)]">
+                        <CheckCircle2 size={12} className="mr-1 inline" />
+                        {evaluation.strengths.join(" · ")}
+                      </p>
+                    ) : null}
+                    {evaluation.improvements?.length ? (
+                      <p className="mt-1.5 text-xs text-[var(--ui-warning)]">
+                        <AlertCircle size={12} className="mr-1 inline" />
+                        {evaluation.improvements.join(" · ")}
+                      </p>
+                    ) : null}
+                    {evaluation.ideal_answer ? (
+                      <p className="mt-2 rounded-[var(--ui-radius-sm)] bg-[var(--ui-surface-muted)] p-2.5 text-xs text-[var(--ui-text-muted)]">
+                        <strong>Strong answer guide:</strong> {evaluation.ideal_answer}
+                      </p>
+                    ) : null}
+                  </Card>
+                ) : null}
+
+                {/* Final Interview Feedback Report */}
+                {report ? (
+                  <div id="interview-report-sheet">
+                    <Card>
+                      <CardHeader
+                        title="Final Interview Feedback Report"
+                        description={`Average ${report.average_score ?? "—"} / 100 across ${report.questions_answered ?? "—"} question(s)`}
+                        actions={
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => window.print()}
+                          >
+                            <Printer size={13} /> Print / Save PDF
+                          </Button>
+                        }
+                      />
+                      {report.readiness ? (
+                        <div className="mb-3 flex flex-wrap items-center gap-2">
+                          <Badge tone="brand">{report.readiness}</Badge>
+                          {report.local_fallback ? (
+                            <Badge tone="warning">Demo / Local Mode</Badge>
                           ) : null}
                         </div>
-                      ))}
-                      {questionSources.length > 0 ? (
-                        <div className="border-t border-[var(--ui-border)] pt-2 text-[11px] text-[var(--ui-text-muted)]">
-                          <p className="font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
-                            Curated References
+                      ) : null}
+                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--ui-text)]">
+                        {report.summary ?? ""}
+                      </p>
+
+                      {report.facets && Object.keys(report.facets).length > 0 ? (
+                        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                          {Object.entries(report.facets).map(([k, v]) => (
+                            <div
+                              key={k}
+                              className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="capitalize text-[var(--ui-text-muted)]">
+                                  {k.replace(/_/g, " ")}
+                                </span>
+                                <span className="font-semibold text-[var(--ui-text)]">
+                                  {Math.round(v)}%
+                                </span>
+                              </div>
+                              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--ui-surface-muted)]">
+                                <div
+                                  className="h-full rounded-full bg-[var(--ui-brand)]"
+                                  style={{ width: `${Math.min(100, Math.max(0, v))}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                        <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
+                          <p className="text-[11px] text-[var(--ui-text-subtle)]">Technical</p>
+                          <p className="text-base font-bold text-[var(--ui-text)]">
+                            {report.technical ?? "—"}
                           </p>
-                          <ul className="mt-1 space-y-1">
-                            {questionSources.map((src, i) => (
-                              <li key={i}>
-                                • {src.focus || src.question}
-                                {src.source_url && src.source_url.startsWith("https://") ? (
-                                  <>
-                                    {" "}
-                                    (
-                                    <a
-                                      href={src.source_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="text-[var(--ui-brand)] hover:underline"
-                                    >
-                                      reference
-                                    </a>
-                                    )
-                                  </>
-                                ) : null}
-                              </li>
+                        </div>
+                        <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
+                          <p className="text-[11px] text-[var(--ui-text-subtle)]">Communication</p>
+                          <p className="text-base font-bold text-[var(--ui-text)]">
+                            {report.communication ?? "—"}
+                          </p>
+                        </div>
+                        <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] p-2.5">
+                          <p className="text-[11px] text-[var(--ui-text-subtle)]">Confidence</p>
+                          <p className="text-base font-bold text-[var(--ui-text)]">
+                            {report.confidence ?? "—"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {report.top_strengths?.length ? (
+                        <div className="mt-4">
+                          <p className="text-xs font-semibold text-[var(--ui-success)]">Top strengths</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ui-text-muted)]">
+                            {report.top_strengths.map((s, i) => (
+                              <li key={i}>{s}</li>
                             ))}
                           </ul>
                         </div>
                       ) : null}
-                    </div>
-                  ) : null}
-                </Card>
-              ) : null}
+
+                      {report.focus_areas?.length ? (
+                        <div className="mt-3">
+                          <p className="text-xs font-semibold text-[var(--ui-warning)]">Focus areas</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[var(--ui-text-muted)]">
+                            {report.focus_areas.map((s, i) => (
+                              <li key={i}>{s}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      {report.topics_to_revise?.length ? (
+                        <div className="mt-3">
+                          <p className="text-xs font-semibold text-[var(--ui-text)]">
+                            Topics to revise
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {report.topics_to_revise.map((topic, i) => (
+                              <Badge key={i} tone="neutral">
+                                {topic}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {report.question_reviews?.length ? (
+                        <div className="mt-4 space-y-2 border-t border-[var(--ui-border)] pt-3">
+                          <p className="text-xs font-semibold text-[var(--ui-text)]">
+                            Per-question evidence review
+                          </p>
+                          {report.question_reviews.map((qr) => (
+                            <div
+                              key={qr.seq}
+                              className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-2.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-medium text-[var(--ui-text)]">
+                                  Q{qr.seq} ({qr.category})
+                                </span>
+                                <Badge tone="info">
+                                  {qr.score}/100{qr.turns ? ` · ${qr.turns} turns` : ""}
+                                </Badge>
+                              </div>
+                              <p className="mt-1 text-[var(--ui-text-muted)]">{qr.question}</p>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="mt-4"
+                        onClick={() => {
+                          setReport(null);
+                          setEvaluation(null);
+                          setSessionId(null);
+                          setHistory([]);
+                          setDialogue([]);
+                          setState("idle");
+                        }}
+                      >
+                        Start Another Interview
+                      </Button>
+                    </Card>
+                  </div>
+                ) : null}
+
+                {/* Expandable Session Transcript */}
+                {history.length > 0 || questionSources.length > 0 ? (
+                  <Card>
+                    <CardHeader
+                      title={`Session Transcript (${history.length} question${history.length === 1 ? "" : "s"})`}
+                      actions={
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setShowTranscript((v) => !v)}
+                        >
+                          <FileText size={13} /> {showTranscript ? "Hide" : "View"}
+                        </Button>
+                      }
+                    />
+                    {showTranscript ? (
+                      <div className="space-y-3">
+                        {history.map((t) => (
+                          <div
+                            key={t.seq}
+                            className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2 font-semibold text-[var(--ui-text)]">
+                              <span>
+                                Q{t.seq}: {t.question}
+                              </span>
+                              {t.score !== null ? <Badge tone="info">{t.score}/100</Badge> : null}
+                            </div>
+                            {t.answer ? (
+                              <p className="mt-1.5 text-[var(--ui-text-muted)]">
+                                <strong>Your Answer:</strong> {t.answer}
+                              </p>
+                            ) : null}
+                            {t.evaluation?.feedback ? (
+                              <p className="mt-1.5 text-[var(--ui-text)]">
+                                <strong>AI Feedback:</strong> {t.evaluation.feedback}
+                              </p>
+                            ) : null}
+                            {t.evaluation?.strengths?.length ? (
+                              <p className="mt-1 text-emerald-500">
+                                <strong>Strengths:</strong> {t.evaluation.strengths.join(" · ")}
+                              </p>
+                            ) : null}
+                            {t.evaluation?.improvements?.length ? (
+                              <p className="mt-1 text-amber-500">
+                                <strong>Improvements:</strong> {t.evaluation.improvements.join(" · ")}
+                              </p>
+                            ) : null}
+                            {t.evaluation?.ideal_answer ? (
+                              <p className="mt-1 text-[var(--ui-text-muted)]">
+                                <strong>Ideal Approach:</strong> {t.evaluation.ideal_answer}
+                              </p>
+                            ) : null}
+                          </div>
+                        ))}
+                        {questionSources.length > 0 ? (
+                          <div className="border-t border-[var(--ui-border)] pt-2 text-[11px] text-[var(--ui-text-muted)]">
+                            <p className="font-semibold uppercase tracking-wide text-[var(--ui-text-subtle)]">
+                              Curated References
+                            </p>
+                            <ul className="mt-1 space-y-1">
+                              {questionSources.map((src, i) => (
+                                <li key={i}>
+                                  • {src.focus || src.question}
+                                  {src.source_url && src.source_url.startsWith("https://") ? (
+                                    <>
+                                      {" "}
+                                      (
+                                      <a
+                                        href={src.source_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-[var(--ui-brand)] hover:underline"
+                                      >
+                                        reference
+                                      </a>
+                                      )
+                                    </>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </Card>
+                ) : null}
+              </div>
             </div>
-          </div>
           )}
         </div>
       ) : null}

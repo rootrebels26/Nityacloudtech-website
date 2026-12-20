@@ -19,19 +19,23 @@ type Options = {
   gender?: "male" | "female";
 };
 
-const FEMALE_VOICE_HINTS =
+export const FEMALE_VOICE_HINTS =
   /zira|hazel|susan|heera|neerja|aria|jenny|sonia|libby|natasha|samantha|karen|moira|tessa|veena|fiona|victoria|female|woman|google us english/i;
-const MALE_VOICE_HINTS =
+export const MALE_VOICE_HINTS =
   /david|mark|george|ravi|prabhat|ryan|guy|christopher|eric|daniel|alex|rishi|thomas|oliver|male|man/i;
+
+export function isFemaleVoiceName(name: string): boolean {
+  return FEMALE_VOICE_HINTS.test(name) && !MALE_VOICE_HINTS.test(name);
+}
 
 function pickPreferredVoice(
   available: SpeechSynthesisVoice[],
   voiceName?: string | null,
-  gender?: "male" | "female",
+  gender: "male" | "female" = "male",
 ): { voice: SpeechSynthesisVoice | undefined; matchedGender: boolean } {
   if (!available.length) return { voice: undefined, matchedGender: false };
 
-  if (voiceName) {
+  if (voiceName && !isFemaleVoiceName(voiceName)) {
     const exact = available.find((v) => v.name === voiceName);
     if (exact) return { voice: exact, matchedGender: true };
   }
@@ -39,27 +43,26 @@ function pickPreferredVoice(
   const enVoices = available.filter((v) => /^en/i.test(v.lang));
   const pool = enVoices.length ? enVoices : available;
 
-  if (gender) {
-    const pattern = gender === "female" ? FEMALE_VOICE_HINTS : MALE_VOICE_HINTS;
-    const antiPattern = gender === "female" ? MALE_VOICE_HINTS : FEMALE_VOICE_HINTS;
-    const genderMatches = pool.filter(
-      (v) => pattern.test(v.name) && !antiPattern.test(v.name),
-    );
-    if (genderMatches.length) {
-      const preferred =
-        genderMatches.find((v) => /en-IN/i.test(v.lang)) ||
-        genderMatches.find((v) => /en-GB/i.test(v.lang)) ||
-        genderMatches.find((v) => /en-US/i.test(v.lang)) ||
-        genderMatches[0];
-      return { voice: preferred, matchedGender: true };
-    }
+  // Always prefer male ("boy") voice only
+  const maleMatches = pool.filter(
+    (v) => MALE_VOICE_HINTS.test(v.name) && !FEMALE_VOICE_HINTS.test(v.name),
+  );
+  if (maleMatches.length) {
+    const preferred =
+      maleMatches.find((v) => /en-IN/i.test(v.lang)) ||
+      maleMatches.find((v) => /en-GB/i.test(v.lang)) ||
+      maleMatches.find((v) => /en-US/i.test(v.lang)) ||
+      maleMatches[0];
+    return { voice: preferred, matchedGender: true };
   }
 
+  const nonFemalePool = pool.filter((v) => !isFemaleVoiceName(v.name));
+  const safePool = nonFemalePool.length ? nonFemalePool : pool;
   const fallback =
-    pool.find((v) => /en-IN/i.test(v.lang)) ||
-    pool.find((v) => /en-GB/i.test(v.lang)) ||
-    pool.find((v) => /en/i.test(v.lang)) ||
-    pool[0];
+    safePool.find((v) => /en-IN/i.test(v.lang)) ||
+    safePool.find((v) => /en-GB/i.test(v.lang)) ||
+    safePool.find((v) => /en/i.test(v.lang)) ||
+    safePool[0];
   return { voice: fallback, matchedGender: false };
 }
 

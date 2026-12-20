@@ -117,7 +117,7 @@ export default function InstructorViewLecturesPage() {
             ) : null}
           </div>
           <p className="text-xs text-[var(--ui-text-muted)]">
-            Student-view lecture player for your uploaded Bunny Stream videos and descriptions.
+            Student-view lecture player for your uploaded videos and descriptions.
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export default function InstructorViewLecturesPage() {
               No lectures uploaded yet
             </h2>
             <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
-              There are currently no video lectures uploaded for {course.title}. Add a Bunny Stream lecture link and description to preview it here in Udemy-style student view.
+              There are currently no video lectures uploaded for {course.title}. Add a lecture link and description to preview it here in Udemy-style student view.
             </p>
             <div className="mt-5">
               <Link href="/instructor/upload-lecture" className={buttonClasses({ size: "sm" })}>

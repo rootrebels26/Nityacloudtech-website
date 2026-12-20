@@ -221,7 +221,7 @@ export default function AdminCoursesPage() {
         </h1>
         <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
           {isInstructor
-            ? "Manage Bunny Stream video lectures, descriptions, materials, and group chat for your assigned courses."
+            ? "Manage video lectures, descriptions, materials, and group chat for your assigned courses."
             : "Manage courses, assign instructors, upload study materials, and open course rooms."}
         </p>
       </header>

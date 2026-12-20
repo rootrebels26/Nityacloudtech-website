@@ -274,6 +274,13 @@ export function CanvaDesignPanel({
         : 'border-[var(--ui-border)] bg-[var(--ui-bg)] text-[var(--ui-text)] hover:border-[var(--ui-brand)]/60'
     }`;
 
+  const squeezeChipClass = (active) =>
+    `min-w-0 flex-1 truncate rounded-lg border px-2 py-1.5 text-center text-[11px] font-semibold transition-all duration-150 hover:flex-none hover:px-3 hover:z-10 ${
+      active
+        ? 'border-[var(--ui-brand)] bg-[var(--ui-brand)] text-white shadow-sm'
+        : 'border-[var(--ui-border)] bg-[var(--ui-bg)] text-[var(--ui-text)] hover:border-[var(--ui-brand)]/60'
+    }`;
+
   return (
     <div className="canva-design-panel flex flex-col gap-4 select-none">
       {/* Sticky Studio Header */}
@@ -658,11 +665,11 @@ export function CanvaDesignPanel({
 
           {/* Paper Size, Margins, Section Gap */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div>
+            <div className="min-w-0">
               <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--ui-muted)]">
                 <FileText className="h-3 w-3" /> Paper
               </div>
-              <div className="grid grid-cols-2 gap-1">
+              <div className="flex items-center gap-1">
                 {[
                   { id: 'a4', label: 'A4' },
                   { id: 'letter', label: 'Letter' },
@@ -670,8 +677,9 @@ export function CanvaDesignPanel({
                   <button
                     key={pf.id}
                     type="button"
+                    title={pf.label}
                     onClick={() => updatePref('paperFormat', pf.id)}
-                    className={chipBtnClass(currentPaperFormat === pf.id)}
+                    className={squeezeChipClass(currentPaperFormat === pf.id)}
                   >
                     {pf.label}
                   </button>
@@ -679,11 +687,11 @@ export function CanvaDesignPanel({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--ui-muted)]">
                 <Sliders className="h-3 w-3" /> Margins
               </div>
-              <div className="grid grid-cols-3 gap-1">
+              <div className="flex items-center gap-1">
                 {[
                   { id: 'compact', label: 'Tight' },
                   { id: 'normal', label: 'Std' },
@@ -692,8 +700,9 @@ export function CanvaDesignPanel({
                   <button
                     key={m.id}
                     type="button"
+                    title={m.label}
                     onClick={() => updatePref('marginSize', m.id)}
-                    className={chipBtnClass(currentMargin === m.id)}
+                    className={squeezeChipClass(currentMargin === m.id)}
                   >
                     {m.label}
                   </button>
@@ -701,11 +710,11 @@ export function CanvaDesignPanel({
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--ui-muted)]">
                 <Layers className="h-3 w-3" /> Sec Gap
               </div>
-              <div className="grid grid-cols-3 gap-1">
+              <div className="flex items-center gap-1">
                 {[
                   { id: 'compact', label: 'Tight' },
                   { id: 'normal', label: 'Balanced' },
@@ -714,8 +723,9 @@ export function CanvaDesignPanel({
                   <button
                     key={sg.id}
                     type="button"
+                    title={sg.label}
                     onClick={() => updatePref('sectionGap', sg.id)}
-                    className={chipBtnClass(currentSectionGap === sg.id)}
+                    className={squeezeChipClass(currentSectionGap === sg.id)}
                   >
                     {sg.label}
                   </button>

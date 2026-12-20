@@ -73,7 +73,7 @@ export default function InstructorUploadLecturePage() {
       toast({
         tone: "error",
         title: "Missing lecture details",
-        description: "Please provide both a lecture title and a Bunny Stream video link.",
+        description: "Please provide both a lecture title and a video link.",
       });
       return;
     }
@@ -170,7 +170,7 @@ export default function InstructorUploadLecturePage() {
             Upload Lecture
           </h1>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-            Select a course below to upload a Bunny Stream lecture link, description, and optional notes.
+            Select a course below to upload a lecture link, description, and optional notes.
           </p>
         </div>
         <Link href="/instructor/courses" className={buttonClasses({ variant: "secondary", size: "sm" })}>
@@ -251,7 +251,7 @@ export default function InstructorUploadLecturePage() {
               <Card>
                 <CardHeader
                   title={`Upload Lecture to ${activeCourse.title}`}
-                  description="Add a Bunny Stream video link, lecture description, and optional notes link or PDF."
+                  description="Add a video link, lecture description, and optional notes link or PDF."
                 />
                 <form onSubmit={uploadLecture} className="space-y-3">
                   <div>
@@ -268,11 +268,11 @@ export default function InstructorUploadLecturePage() {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
-                      Bunny Stream Video Link *
+                      Video Link *
                     </label>
                     <Input
                       required
-                      placeholder="https://iframe.mediadelivery.net/embed/..."
+                      placeholder="https://..."
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
                     />

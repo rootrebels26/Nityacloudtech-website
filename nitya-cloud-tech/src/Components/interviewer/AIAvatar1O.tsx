@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Sparkles, Volume2 } from "lucide-react";
+import { Sparkles, Volume2 } from "lucide-react";
 
-import { useInterviewerVoice } from "@/lib/interviewerVoice";
+import { isFemaleVoiceName, useInterviewerVoice } from "@/lib/interviewerVoice";
 
 export type PersonaKey = "alex" | "elena";
 
@@ -106,20 +106,24 @@ export default function AIAvatar1O({
   onSpeakEnd?: () => void;
   onVoicesLoaded?: (names: string[]) => void;
 }) {
-  const persona = PERSONAS[personaKey] || PERSONAS.alex;
-  const isAlex = persona.id === "alex";
+  const persona = PERSONAS.alex;
+  const isAlex = true;
 
   const { speak, stop, voices, speaking: voiceSpeaking } = useInterviewerVoice({
     muted,
     rate,
     pitch,
     voiceName,
-    gender: persona.gender,
+    gender: "male",
   });
 
   useEffect(() => {
     if (voices.length && onVoicesLoaded) {
-      onVoicesLoaded(voices.map((v) => v.name));
+      onVoicesLoaded(
+        voices
+          .filter((v) => !isFemaleVoiceName(v.name))
+          .map((v) => v.name),
+      );
     }
   }, [voices, onVoicesLoaded]);
 
@@ -272,26 +276,6 @@ export default function AIAvatar1O({
             <p className="text-[9px] font-medium text-[#94A3B8]">{persona.role}</p>
           </div>
         </div>
-      </div>
-
-      {/* Top-Right Persona Switcher Button (Alex / Elena) */}
-      <div className="absolute right-3.5 top-3.5 z-30">
-        <button
-          type="button"
-          onClick={handleToggle}
-          title={`Switch Interviewer Persona & Voice (Current: ${persona.name})`}
-          className="group flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#FFFFFF]/15 bg-[#0F172A]/85 px-3 py-1.5 text-[11px] font-semibold text-[#E2E8F0] shadow-lg backdrop-blur-md transition-all hover:bg-[#1E293B] hover:text-[#FFFFFF]"
-        >
-          <RefreshCw className="h-3 w-3 text-cyan-400 transition-transform duration-500 group-hover:rotate-180" />
-          <span>{isAlex ? "Alex" : "Elena"}</span>
-          <span
-            className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
-              isAlex ? "bg-cyan-500/20 text-cyan-300" : "bg-purple-500/20 text-purple-300"
-            }`}
-          >
-            {isAlex ? "M" : "F"}
-          </span>
-        </button>
       </div>
 
       {/* Main Avatar Graphic Container */}

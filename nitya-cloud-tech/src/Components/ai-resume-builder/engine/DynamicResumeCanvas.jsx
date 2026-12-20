@@ -1408,7 +1408,7 @@ export function DynamicResumeCanvas({
                     {role}{org ? <span style={{ color: accentColor }}> — {org}</span> : null}
                   </div>
                   {period ? (
-                    <div className="text-[11px] shrink-0" style={{ color: mutedText }}>{period}</div>
+                    <div className="text-[11px] shrink-0" style={{ color: mutedColor }}>{period}</div>
                   ) : null}
                 </div>
                 {Array.isArray(bullets) && bullets.length > 0 && (
@@ -1439,7 +1439,7 @@ export function DynamicResumeCanvas({
                   {vol.role || 'Volunteer'}{vol.organization ? ` — ${vol.organization}` : ''}
                 </div>
                 {vol.duration ? (
-                  <div className="text-[11px] shrink-0" style={{ color: mutedText }}>{vol.duration}</div>
+                  <div className="text-[11px] shrink-0" style={{ color: mutedColor }}>{vol.duration}</div>
                 ) : null}
               </div>
               {vol.description ? (
@@ -1481,7 +1481,7 @@ export function DynamicResumeCanvas({
                           <span className="font-semibold" style={{ fontSize: `${baseFontSize}px`, color: textColor }}>
                             {it.title}{it.subtitle ? ` — ${it.subtitle}` : ''}
                           </span>
-                          {it.date ? <span className="text-[11px] shrink-0" style={{ color: mutedText }}>{it.date}</span> : null}
+                          {it.date ? <span className="text-[11px] shrink-0" style={{ color: mutedColor }}>{it.date}</span> : null}
                         </div>
                       )}
                       {it.description ? (

@@ -140,6 +140,7 @@ export default function AIResumeBuilderPage() {
   const [tailorLoading, setTailorLoading] = useState(false);
   const [reviewReport, setReviewReport] = useState<ReviewReport | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
+  const reviewReportRef = useRef<HTMLDivElement | null>(null);
   const [suggestedRoles, setSuggestedRoles] = useState<
     Array<{
       role: string;
@@ -707,9 +708,28 @@ export default function AIResumeBuilderPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume_data: resumeData }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.ok && json?.data) {
-        setReviewReport(json.data as ReviewReport);
+        const report = json.data as ReviewReport;
+        setReviewReport(report);
+        pushToast({
+          title: `AI Review complete (${report.overall_score ?? 0} / 100)`,
+          tone: "success",
+        });
+        setTimeout(() => {
+          reviewReportRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
+        }, 60);
+      } else {
+        pushToast({
+          title:
+            json?.error?.message ||
+            json?.detail ||
+            "Resume review failed",
+          tone: "error",
+        });
       }
     } catch {
       pushToast({ title: "Resume review failed", tone: "error" });
@@ -1160,9 +1180,9 @@ export default function AIResumeBuilderPage() {
 
       {/* Main Split Workspace: Editor Left + Live A4 Preview Right */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left: Controls & Forms */}
-        <div className="space-y-4 lg:col-span-5">
-          <div className="flex gap-1.5 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1">
+        {/* Left: Controls & Forms (independent scroll on lg+) */}
+        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:col-span-5 lg:h-[calc(100vh-10.5rem)]">
+          <div className="flex shrink-0 gap-1.5 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface)] p-1">
             {(
               [
                 { id: "edit", label: "1. Edit Content", icon: FileText },
@@ -1190,7 +1210,8 @@ export default function AIResumeBuilderPage() {
             })}
           </div>
 
-          <Card className="p-4">
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+            <Card className="p-4">
             {phase === "edit" && (
               <ResumeSectionEditor
                 data={resumeData}
@@ -1466,7 +1487,10 @@ export default function AIResumeBuilderPage() {
                 )}
 
                 {reviewReport && (
-                  <div className="space-y-2 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3.5 text-xs">
+                  <div
+                    ref={reviewReportRef}
+                    className="space-y-2 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-bg)] p-3.5 text-xs"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-[var(--ui-text)]">
                         AI Resume Review ({reviewReport.word_count ?? 0} words)
@@ -1475,12 +1499,18 @@ export default function AIResumeBuilderPage() {
                         {reviewReport.overall_score ?? 0} / 100
                       </Badge>
                     </div>
-                    {(reviewReport.improvements || []).slice(0, 4).map((imp, i) => (
-                      <div key={i} className="text-[var(--ui-muted)]">
-                        <strong className="text-[var(--ui-text)]">{imp.section}:</strong>{" "}
-                        {imp.message} — {imp.recommendation}
-                      </div>
-                    ))}
+                    {(reviewReport.improvements || []).length === 0 ? (
+                      <p className="text-[var(--ui-muted)]">
+                        No major improvements needed — your resume structure looks strong.
+                      </p>
+                    ) : (
+                      (reviewReport.improvements || []).slice(0, 4).map((imp, i) => (
+                        <div key={i} className="text-[var(--ui-muted)]">
+                          <strong className="text-[var(--ui-text)]">{imp.section}:</strong>{" "}
+                          {imp.message} — {imp.recommendation}
+                        </div>
+                      ))
+                    )}
                   </div>
                 )}
 
@@ -1562,13 +1592,14 @@ export default function AIResumeBuilderPage() {
                 )}
               </div>
             )}
-          </Card>
+            </Card>
+          </div>
         </div>
 
-        {/* Right: Live A4 Preview */}
-        <div className="lg:sticky lg:top-6 lg:col-span-7">
-          <div className="rounded-2xl border border-[var(--ui-border)] bg-slate-200/70 p-4 dark:bg-slate-900/60">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ui-muted)]">
+        {/* Right: Live A4 Preview (independent scroll on lg+) */}
+        <div className="lg:sticky lg:top-4 lg:col-span-7 lg:h-[calc(100vh-10.5rem)]">
+          <div className="flex flex-col rounded-2xl border border-[var(--ui-border)] bg-slate-200/70 p-4 dark:bg-slate-900/60 lg:h-full">
+            <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-[var(--ui-muted)]">
               <div className="flex flex-wrap items-center gap-2">
                 <span>
                   Live Preview · Template:{" "}
@@ -1663,7 +1694,7 @@ export default function AIResumeBuilderPage() {
             </div>
             <div
               id="ai-resume-preview-root"
-              className="flex flex-col items-center gap-6 overflow-x-auto pb-2"
+              className="flex flex-col items-center gap-6 overflow-x-auto pb-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             >
               {pages.map((pageData, idx) => (
                 <div

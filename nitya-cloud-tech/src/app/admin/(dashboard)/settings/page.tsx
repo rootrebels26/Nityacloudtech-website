@@ -180,7 +180,7 @@ export default function AdminSettingsPage() {
         <Card>
           <CardHeader
             title="Environment &amp; Credentials"
-            description="All API keys (Gemma AI, SMTP Mail, Bunny Stream, Razorpay) are stored exclusively in backend/.env."
+            description="All API keys (Gemma AI, SMTP Mail, Razorpay) are stored exclusively in backend/.env."
           />
           <p className="text-xs leading-relaxed text-[var(--ui-text-muted)]">
             For security, API keys and secrets are never stored or edited from the Admin UI. Update{" "}

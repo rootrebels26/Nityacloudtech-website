@@ -1,8 +1,19 @@
 "use client";
 /* eslint-disable */
 
-import React, { useState, useRef } from 'react';
-import { Upload, X, Camera, ZoomIn, ZoomOut, RotateCw, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useState, useRef } from "react";
+import {
+  Upload,
+  X,
+  Camera,
+  ZoomIn,
+  ZoomOut,
+  RotateCw,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import { Button } from "@/Components/ui/button";
 
 /**
  * Professional Photo Upload & Crop Modal
@@ -14,31 +25,29 @@ export function PhotoUploadModal({
   onClose,
   onConfirm,
   currentPhoto = /** @type {string | null} */ (null),
-  templateName = 'Selected Template',
+  templateName = "Selected Template",
 }) {
   const [dragActive, setDragActive] = useState(false);
   const [photoPreview, setPhotoPreview] = useState(currentPhoto);
   const [zoom, setZoom] = useState(1);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState("");
   const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
 
   const validateAndProcessFile = (file) => {
-    setErrorMsg('');
+    setErrorMsg("");
     if (!file) return;
 
-    // Validate mime type
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
     if (!validTypes.includes(file.type.toLowerCase())) {
-      setErrorMsg('Please upload a valid image (JPG, PNG, or WebP).');
+      setErrorMsg("Please upload a valid image (JPG, PNG, or WebP).");
       return;
     }
 
-    // Validate size (max 5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      setErrorMsg('Image size exceeds 5MB. Please choose a smaller photo.');
+      setErrorMsg("Image size exceeds 5MB. Please choose a smaller photo.");
       return;
     }
 
@@ -48,7 +57,7 @@ export function PhotoUploadModal({
       setZoom(1);
     };
     reader.onerror = () => {
-      setErrorMsg('Failed to read image file. Please try again.');
+      setErrorMsg("Failed to read image file. Please try again.");
     };
     reader.readAsDataURL(file);
   };
@@ -56,9 +65,9 @@ export function PhotoUploadModal({
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.type === 'dragenter' || e.type === 'dragover') {
+    if (e.type === "dragenter" || e.type === "dragover") {
       setDragActive(true);
-    } else if (e.type === 'dragleave') {
+    } else if (e.type === "dragleave") {
       setDragActive(false);
     }
   };
@@ -81,13 +90,13 @@ export function PhotoUploadModal({
   const handleRemovePhoto = () => {
     setPhotoPreview(null);
     setZoom(1);
-    setErrorMsg('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    setErrorMsg("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleConfirm = () => {
     if (!photoPreview) {
-      setErrorMsg('Please upload a photo before continuing.');
+      setErrorMsg("Please upload a photo before continuing.");
       return;
     }
     onConfirm(photoPreview);
@@ -95,36 +104,38 @@ export function PhotoUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-white border-[1.5px] border-ink text-ink rounded-3xl shadow-brutal-lg overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="relative w-full max-w-lg bg-[var(--ui-surface)] border border-[var(--ui-border)] text-[var(--ui-text)] rounded-2xl shadow-[var(--ui-shadow-lg)] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-ink/10 bg-canvas-light flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[var(--ui-border)] bg-[var(--ui-surface)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#5e48d7]/10 border border-[#5e48d7]/30 flex items-center justify-center text-[#5e48d7]">
+            <div className="w-10 h-10 rounded-xl bg-[var(--ui-brand-soft)] border border-[var(--ui-brand)]/30 flex items-center justify-center text-[var(--ui-brand)] shrink-0">
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-ink tracking-tight">
+              <h2 className="text-base font-semibold text-[var(--ui-text)] tracking-tight">
                 Profile Photo Required
               </h2>
-              <p className="text-xs text-ink-muted">
+              <p className="text-xs text-[var(--ui-text-muted)]">
                 Upload a professional photo to continue with {templateName}.
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-ink-muted hover:text-ink hover:bg-black/5 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--ui-text-muted)] hover:text-[var(--ui-text)] hover:bg-[var(--ui-surface-muted)] transition cursor-pointer"
+            aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-5 bg-white">
+        <div className="p-6 space-y-5 bg-[var(--ui-surface)]">
           {errorMsg && (
-            <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-rose-50 border border-rose-300 text-rose-800">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-[var(--ui-danger-soft)] border border-[var(--ui-danger)]/30 text-[var(--ui-danger)]">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -137,10 +148,10 @@ export function PhotoUploadModal({
               onDragOver={handleDrag}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center gap-3 ${
+              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition flex flex-col items-center justify-center gap-3 ${
                 dragActive
-                  ? 'border-[#5e48d7] bg-[#5e48d7]/10'
-                  : 'border-ink/20 bg-canvas-light hover:border-ink hover:bg-white'
+                  ? "border-[var(--ui-brand)] bg-[var(--ui-brand-soft)]"
+                  : "border-[var(--ui-border-strong)] bg-[var(--ui-surface-muted)] hover:border-[var(--ui-brand)]"
               }`}
             >
               <input
@@ -150,29 +161,26 @@ export function PhotoUploadModal({
                 className="hidden"
                 onChange={handleFileInput}
               />
-              <div className="w-14 h-14 rounded-full bg-white border border-ink/20 shadow-xs flex items-center justify-center text-ink">
-                <Upload className="w-6 h-6 text-[#5e48d7]" />
+              <div className="w-12 h-12 rounded-full bg-[var(--ui-surface)] border border-[var(--ui-border)] shadow-[var(--ui-shadow-sm)] flex items-center justify-center text-[var(--ui-brand)]">
+                <Upload className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-sm font-bold text-ink">
-                  Click to upload or drag & drop photo
+                <p className="text-sm font-semibold text-[var(--ui-text)]">
+                  Click to upload or drag &amp; drop photo
                 </p>
-                <p className="text-xs text-ink-muted mt-1">
+                <p className="text-xs text-[var(--ui-text-muted)] mt-1">
                   JPG, JPEG, PNG, or WebP (max 5 MB)
                 </p>
               </div>
-              <button
-                type="button"
-                className="mt-2 px-4 py-2 text-xs font-bold rounded-xl bg-[#5e48d7] text-white hover:bg-[#4d3ab8] border border-black shadow-[2px_2px_0_#171713] transition cursor-pointer"
-              >
+              <Button type="button" variant="primary" size="sm" className="mt-1">
                 Select Photo from Computer
-              </button>
+              </Button>
             </div>
           ) : (
             /* Image Preview & Zoom Slider */
             <div className="space-y-4">
-              <div className="flex flex-col items-center justify-center p-4 bg-canvas-light rounded-2xl border border-ink/10">
-                <div className="w-36 h-36 rounded-full overflow-hidden border-4 border-[#5e48d7] shadow-inner relative flex items-center justify-center bg-white">
+              <div className="flex flex-col items-center justify-center p-4 bg-[var(--ui-surface-muted)] rounded-xl border border-[var(--ui-border)]">
+                <div className="w-36 h-36 rounded-full overflow-hidden border-4 border-[var(--ui-brand)] shadow-inner relative flex items-center justify-center bg-[var(--ui-surface)]">
                   <img
                     src={photoPreview}
                     alt="Preview"
@@ -180,14 +188,14 @@ export function PhotoUploadModal({
                     style={{ transform: `scale(${zoom})` }}
                   />
                 </div>
-                <span className="text-[11px] text-ink-muted mt-3">
+                <span className="text-[11px] text-[var(--ui-text-muted)] mt-3">
                   Circular Preview as it will appear on your resume header
                 </span>
               </div>
 
               {/* Zoom & Adjustment Controls */}
-              <div className="flex items-center gap-3 px-3 py-2 bg-canvas-light rounded-xl border border-ink/10">
-                <ZoomOut className="w-4 h-4 text-ink-muted" />
+              <div className="flex items-center gap-3 px-3 py-2 bg-[var(--ui-surface-muted)] rounded-xl border border-[var(--ui-border)]">
+                <ZoomOut className="w-4 h-4 text-[var(--ui-text-muted)]" />
                 <input
                   type="range"
                   min="1"
@@ -195,24 +203,25 @@ export function PhotoUploadModal({
                   step="0.05"
                   value={zoom}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="flex-1 h-1.5 bg-black/10 rounded-lg appearance-none cursor-pointer accent-[#5e48d7]"
+                  className="flex-1 h-1.5 bg-[var(--ui-border-strong)] rounded-lg appearance-none cursor-pointer accent-[var(--ui-brand)]"
                 />
-                <ZoomIn className="w-4 h-4 text-ink-muted" />
-                <span className="text-xs font-mono font-bold text-ink w-10 text-right">
+                <ZoomIn className="w-4 h-4 text-[var(--ui-text-muted)]" />
+                <span className="text-xs font-semibold text-[var(--ui-text)] w-10 text-right">
                   {Math.round(zoom * 100)}%
                 </span>
               </div>
 
               {/* Action Buttons: Replace / Remove */}
               <div className="flex items-center justify-between gap-3 pt-1">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white hover:bg-canvas-light text-ink border border-ink/30 transition cursor-pointer"
                 >
-                  <RotateCw className="w-3.5 h-3.5 text-ink-muted" />
+                  <RotateCw className="w-3.5 h-3.5" />
                   <span>Replace Photo</span>
-                </button>
+                </Button>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -220,41 +229,36 @@ export function PhotoUploadModal({
                   className="hidden"
                   onChange={handleFileInput}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={handleRemovePhoto}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer"
+                  className="text-[var(--ui-danger)] hover:bg-[var(--ui-danger-soft)] hover:text-[var(--ui-danger)]"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Remove</span>
-                </button>
+                </Button>
               </div>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-canvas-light border-t border-ink/10 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-bold rounded-xl text-ink-muted hover:text-ink hover:bg-black/5 transition cursor-pointer"
-          >
+        <div className="px-6 py-4 bg-[var(--ui-surface-muted)] border-t border-[var(--ui-border)] flex items-center justify-end gap-3">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="primary"
+            size="md"
             disabled={!photoPreview}
             onClick={handleConfirm}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-xl transition border border-black shadow-[2px_2px_0_#171713] ${
-              photoPreview
-                ? 'bg-[#5e48d7] hover:bg-[#4d3ab8] text-white cursor-pointer'
-                : 'bg-black/10 text-black/40 border-black/20 cursor-not-allowed shadow-none'
-            }`}
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Confirm and Continue</span>
-          </button>
+          </Button>
         </div>
       </div>
     </div>

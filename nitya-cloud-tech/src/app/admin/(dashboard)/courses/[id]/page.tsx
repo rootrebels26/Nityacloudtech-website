@@ -208,13 +208,6 @@ export default function CourseRoomAdminPage() {
     visibility_from: "",
   });
   const [previewVideo, setPreviewVideo] = useState<{ title: string; url: string; description?: string | null } | null>(null);
-  const [materialLinkForm, setMaterialLinkForm] = useState({
-    title: "",
-    external_url: "",
-    description: "",
-    kind: "recording",
-    is_pinned: true,
-  });
   const [announcement, setAnnouncement] = useState("");
   const [pin, setPin] = useState(true);
 
@@ -270,7 +263,7 @@ export default function CourseRoomAdminPage() {
     const cleaned = roadmapPhases
       .map((p) => ({
         phase: p.phase.trim(),
-        topics: p.topics.map((t) => t.trim()).filter(Boolean),
+        topics: (p.topics ?? []).map((t) => t.trim()).filter(Boolean),
       }))
       .filter((p) => p.phase.length > 0);
     setSavingRoadmap(true);
@@ -404,44 +397,6 @@ export default function CourseRoomAdminPage() {
     await load();
   };
 
-  const addDriveMaterial = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!materialLinkForm.title.trim() || !materialLinkForm.external_url.trim()) {
-      toast({ tone: "error", title: "Provide a title and an HTTPS Google Drive link" });
-      return;
-    }
-    const result = await adminRequest(`courses/${courseId}/materials/link`, "POST", {
-      title: materialLinkForm.title.trim(),
-      external_url: materialLinkForm.external_url.trim(),
-      description: materialLinkForm.description.trim() || undefined,
-      kind: materialLinkForm.kind,
-      is_pinned: materialLinkForm.is_pinned,
-    });
-    if (!result.ok) {
-      toast({ tone: "error", title: "Drive link rejected", description: result.message });
-      return;
-    }
-    setMaterialLinkForm({
-      title: "",
-      external_url: "",
-      description: "",
-      kind: "recording",
-      is_pinned: true,
-    });
-    toast({ tone: "success", title: "Google Drive material shared" });
-    await courses.reload();
-  };
-
-  const toggleMaterialPin = async (matId: number) => {
-    await adminRequest(`courses/${courseId}/materials/${matId}/pin`, "POST");
-    await courses.reload();
-  };
-
-  const deleteCourseMaterial = async (matId: number) => {
-    await adminRequest(`courses/${courseId}/materials/${matId}`, "DELETE");
-    await courses.reload();
-  };
-
   const uploadSyllabusPdf = async (file: File) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -552,7 +507,7 @@ export default function CourseRoomAdminPage() {
           </div>
           <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
             {isInstructor
-              ? "Add Bunny Stream video lectures with descriptions, manage class topics, preview the Udemy-style player, and post announcements."
+              ? "Add video lectures with descriptions, manage class topics, preview the Udemy-style player, and post announcements."
               : "Manage course pricing, full PDF syllabus, curriculum modules, Google Drive recordings, classes, and wall announcements."}
           </p>
         </div>
@@ -604,7 +559,7 @@ export default function CourseRoomAdminPage() {
             courseTitle={course?.title || "Course Videos"}
             lectures={lectures}
             chatHref={isInstructor ? "/instructor/chat" : "/admin/chat"}
-            emptyMessage="Add a Bunny Stream video link & description below to preview it here in Udemy-style view."
+            emptyMessage="Add a video link & description below to preview it here in Udemy-style view."
           />
         );
       })()}
@@ -863,7 +818,7 @@ export default function CourseRoomAdminPage() {
                   <Textarea
                     rows={4}
                     placeholder="Topics in this phase (one per line)"
-                    value={phase.topics.join("\n")}
+                    value={(phase.topics ?? []).join("\n")}
                     onChange={(e) => {
                       const next = [...roadmapPhases];
                       next[idx] = {
@@ -1091,137 +1046,6 @@ export default function CourseRoomAdminPage() {
         </div>
       </Card>
 
-      {/* Bunny Stream Video Lectures & Notes Links */}
-      <Card>
-          <CardHeader
-            title="Share Bunny Stream Videos &amp; Notes Links"
-            description="Add a Bunny Stream embed/play URL (https://iframe.mediadelivery.net/embed/...) or optional notes link with description."
-          />
-          <form onSubmit={addDriveMaterial} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Input
-                placeholder="Lecture / material title (e.g. Module 1: Lakehouse)"
-                value={materialLinkForm.title}
-                onChange={(e) =>
-                  setMaterialLinkForm({ ...materialLinkForm, title: e.target.value })
-                }
-              />
-              <select
-                className={SELECT_CLS}
-                value={materialLinkForm.kind}
-                onChange={(e) =>
-                  setMaterialLinkForm({ ...materialLinkForm, kind: e.target.value })
-                }
-              >
-                <option value="recording">Bunny Stream / Video Lecture</option>
-                <option value="pdf">Notes / PDF / Slides Link</option>
-                <option value="link">External Resource Link</option>
-                <option value="assignment">Assignment</option>
-              </select>
-            </div>
-            <Input
-              placeholder="https://iframe.mediadelivery.net/embed/... or notes URL"
-              value={materialLinkForm.external_url}
-              onChange={(e) =>
-                setMaterialLinkForm({ ...materialLinkForm, external_url: e.target.value })
-              }
-            />
-            <Textarea
-              rows={2}
-              placeholder="Lecture description / topics covered for students..."
-              value={materialLinkForm.description}
-              onChange={(e) =>
-                setMaterialLinkForm({ ...materialLinkForm, description: e.target.value })
-              }
-            />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
-                <input
-                  type="checkbox"
-                  checked={materialLinkForm.is_pinned}
-                  onChange={(e) =>
-                    setMaterialLinkForm({ ...materialLinkForm, is_pinned: e.target.checked })
-                  }
-                />
-                Pin at top of student lectures
-              </label>
-              <Button type="submit" size="sm">
-                Save Video / Material Link
-              </Button>
-            </div>
-          </form>
-
-          {previewVideo ? (
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[var(--ui-text)]">Lecture Preview</span>
-                <button
-                  type="button"
-                  onClick={() => setPreviewVideo(null)}
-                  className="text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
-                >
-                  Close preview
-                </button>
-              </div>
-              <CourseVideoPlayer
-                url={previewVideo.url}
-                title={previewVideo.title}
-                description={previewVideo.description}
-              />
-            </div>
-          ) : null}
-
-          {(course?.materials ?? []).length > 0 ? (
-            <ul className="mt-4 divide-y divide-[var(--ui-border)] text-xs">
-              {(course?.materials ?? []).map((mat) => (
-                <li key={mat.id} className="flex items-center justify-between gap-2 py-2">
-                  <div>
-                    <p className="font-medium text-[var(--ui-text)]">
-                      {mat.is_pinned ? "Pinned · " : ""}
-                      {mat.title}{" "}
-                      <span className="text-[var(--ui-text-subtle)]">({mat.kind})</span>
-                    </p>
-                    {mat.description ? (
-                      <p className="text-[var(--ui-text-muted)]">{mat.description}</p>
-                    ) : null}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {mat.external_url ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPreviewVideo({
-                            title: mat.title,
-                            url: mat.external_url!,
-                            description: mat.description,
-                          })
-                        }
-                        className="text-[var(--ui-brand)] hover:underline"
-                      >
-                        Preview
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => void toggleMaterialPin(mat.id)}
-                      className="text-[var(--ui-brand)] hover:underline"
-                    >
-                      {mat.is_pinned ? "Unpin" : "Pin"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void deleteCourseMaterial(mat.id)}
-                      className="text-[var(--ui-danger)] hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-      </Card>
-
       {/* Scheduled Classes & Encrypted Class Resources */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -1278,8 +1102,8 @@ export default function CourseRoomAdminPage() {
 
         <Card>
           <CardHeader
-            title="Class Lectures &amp; Resources (Bunny Stream, PDF, Notes)"
-            description="Attach a Bunny Stream video link and lecture description per topic. Links are encrypted at rest."
+            title="Class Lectures &amp; Resources (Video, PDF, Notes)"
+            description="Attach a video link and lecture description per topic. Links are encrypted at rest."
           />
           <form onSubmit={addResource} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1307,7 +1131,7 @@ export default function CourseRoomAdminPage() {
                 value={resourceForm.type}
                 onChange={(e) => setResourceForm({ ...resourceForm, type: e.target.value })}
               >
-                <option value="recording">Bunny Stream / Video Lecture</option>
+                <option value="recording">Video Lecture</option>
                 <option value="pdf">PDF</option>
                 <option value="document">Document</option>
                 <option value="notes">Notes (text only)</option>
@@ -1324,7 +1148,7 @@ export default function CourseRoomAdminPage() {
               />
             </div>
             <Input
-              placeholder="https://iframe.mediadelivery.net/embed/..."
+              placeholder="https://..."
               value={resourceForm.url}
               onChange={(e) => setResourceForm({ ...resourceForm, url: e.target.value })}
             />
@@ -1338,6 +1162,26 @@ export default function CourseRoomAdminPage() {
               Add Lecture / Resource
             </Button>
           </form>
+
+          {previewVideo ? (
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-[var(--ui-text)]">Lecture Preview</span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewVideo(null)}
+                  className="text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
+                >
+                  Close preview
+                </button>
+              </div>
+              <CourseVideoPlayer
+                url={previewVideo.url}
+                title={previewVideo.title}
+                description={previewVideo.description}
+              />
+            </div>
+          ) : null}
 
           <ul className="mt-4 divide-y divide-[var(--ui-border)] text-xs">
             {classes.flatMap((item) =>
