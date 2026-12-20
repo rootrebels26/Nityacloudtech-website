@@ -1295,9 +1295,8 @@ async def analyse_resume_for_interview(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Parse an uploaded PDF/DOCX resume for Interview Coach setup and persist a ResumeDocument."""
-    from app.services.resume.extract import detect_kind as detect_resume_kind
-    from app.services.resume.unified_extractor import extract_unified_resume_async
+    """Parse an uploaded resume (PDF, DOCX, DOC, TXT, RTF, PNG, JPG, JPEG, WEBP) for Interview Coach setup."""
+    from app.services.resume.unified_extractor import _detect_universal_kind, extract_unified_resume_async
 
     _ensure_interview_enabled(db, user)
     filename = (file.filename or "resume.pdf").strip()
@@ -1308,9 +1307,9 @@ async def analyse_resume_for_interview(
     if len(contents) > 10 * 1024 * 1024:
         raise ValidationError("File exceeds maximum allowed size of 10 MB.")
 
-    kind = detect_resume_kind(filename, contents)
-    if kind not in ("pdf", "docx"):
-        raise ValidationError("Only PDF and DOCX resumes are supported.")
+    kind = _detect_universal_kind(filename, contents)
+    if kind == "unsupported":
+        raise ValidationError("Unsupported or mismatched resume file format.")
 
     unified = await extract_unified_resume_async(filename, contents)
     if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():

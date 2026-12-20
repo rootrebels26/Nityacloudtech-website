@@ -1,0 +1,26 @@
+Marcus Chen
+Backend Software Engineer
+marcus.chen@example.com | +1 415 555 0148 | San Francisco, CA | https://linkedin.com/in/marcuschen-dev | https://github.com/marcuschen
+
+SUMMARY
+Backend engineer focused on distributed Go and Python APIs, PostgreSQL tuning, and zero-downtime deployments.
+
+TECHNICAL SKILLS
+Go, Python, FastAPI, PostgreSQL, Redis, Kubernetes, AWS, gRPC
+
+EXPERIENCE
+Backend Engineer | Harbor Cloud | May 2021 - Present
+- Designed idempotent billing webhooks in Go handling 45K requests per minute.
+- Lowered p95 API latency from 420ms to 85ms using Redis read-through caching.
+
+PROJECTS
+Distributed Rate Limiter | Go, Redis, Docker
+- Sliding-window rate limiter library with sub-millisecond checks and cluster failover.
+Schema Migration CLI | Python, PostgreSQL
+- Zero-lock migration runner validating rollback safety in CI.
+
+EDUCATION
+B.S. Computer Science | UC San Diego | 2021 | GPA: 3.8
+
+CERTIFICATIONS
+- AWS Certified Solutions Architect

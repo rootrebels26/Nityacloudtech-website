@@ -1,0 +1,23 @@
+Sofia Martinez
+Product Marketing Manager
+sofia.martinez@example.co | +34 612 345 678 | Madrid, Spain | https://linkedin.com/in/sofiamartinez-pmm
+
+SUMMARY
+B2B SaaS marketer driving product launches, messaging frameworks, and sales enablement.
+
+TECHNICAL SKILLS
+Product Marketing, Positioning, Go-To-Market, HubSpot, Google Analytics, SQL
+
+EXPERIENCE
+Product Marketing Manager | Solstice SaaS | Feb 2021 - Present
+- Launched enterprise analytics tier generating 2.4M EUR pipeline in two quarters.
+
+PROJECTS
+Competitive Battlecards Hub | HubSpot, Google Analytics
+- Centralized win/loss insights improving mid-market win rate by 11%.
+
+EDUCATION
+B.A. Business Administration | IE University | 2018
+
+CERTIFICATIONS
+- Pragmatic Institute Certified

@@ -408,7 +408,8 @@ def _detect_universal_kind(filename: str, content: bytes) -> str:
     if ext == ".doc":
         return "doc" if content.startswith((b"\xd0\xcf\x11\xe0", b"{\\rtf")) or b"\x00" not in content[:512] else "unsupported"
     if ext == ".txt":
-        return "txt" if b"\x00" not in content[:1024] else "unsupported"
+        is_utf16_bom = content.startswith((b"\xff\xfe", b"\xfe\xff"))
+        return "txt" if (is_utf16_bom or b"\x00" not in content[:1024]) else "unsupported"
     if ext == ".png":
         return "png" if content.startswith(b"\x89PNG\r\n\x1a\n") else "unsupported"
     if ext in (".jpg", ".jpeg"):

@@ -1003,41 +1003,70 @@ async def parse_resume_document_pipeline(
         if not isinstance(det_res, dict):
             det_res = {}
 
-        def _needs_targeted_ai(st: str, txt: str, r: Dict[str, Any]) -> bool:
+        _CAMEL_TECH_ALLOW = {
+            "javascript", "typescript", "postgresql", "fastapi", "pytorch", "tensorflow",
+            "mongodb", "graphql", "github", "linkedin", "hubspot", "onelake", "pyspark",
+            "bitbucket", "gitlab", "powerbi", "dynamodb", "bigquery", "salesforce",
+            "sharepoint", "kubernetes", "wordpress", "tailwindcss", "nextjs", "nodejs",
+            "openapi", "langgraph", "langchain", "sqlite", "mysql", "devops", "mlops",
+        }
+
+        def _has_ocr_merged_words(txt: str) -> bool:
+            for tok in re.findall(r"\b[A-Za-z]{14,}\b", txt):
+                if tok.lower() in _CAMEL_TECH_ALLOW:
+                    continue
+                if re.search(r"[a-z]{3}[A-Z][a-z]{3}[A-Z][a-z]{2}", tok):
+                    return True
+            return False
+
+        def _needs_targeted_ai(st: str, txt: str, r: Dict[str, Any]) -> Tuple[bool, str]:
             if not txt or not txt.strip():
-                return False
-            if r.get("unmapped"):
-                return True
-            if any((w or {}).get("code") == "AMBIGUOUS_ORDER" for w in (r.get("warnings") or [])):
-                return True
-            # Trigger targeted AI cleanup when OCR merged words together (e.g. "MachineLearningEngineer")
-            if st in ("experience", "projects", "education", "summary") and re.search(r'[a-z]{3}[A-Z][a-z]{3}', txt):
-                return True
+                return False, "empty"
+            # Skip AI for already-populated high-confidence deterministic sections
             if st == "header":
-                return not r.get("full_name") or (not r.get("email") and not r.get("phone"))
+                hdr = r.get("basics") if isinstance(r.get("basics"), dict) else (
+                    r.get("personal") if isinstance(r.get("personal"), dict) else r
+                )
+                has_name = bool(hdr.get("full_name") or hdr.get("name"))
+                has_contact = bool(hdr.get("email") or hdr.get("phone"))
+                need = not has_name or not has_contact
+                return need, "missing_header_core" if need else "deterministic_high_conf"
             if st == "summary":
-                return not r.get("summary")
+                need = not r.get("summary")
+                return need, "missing_summary" if need else "deterministic_high_conf"
             if st == "skills":
-                return not (r.get("categories") or [])
+                need = not (r.get("categories") or r.get("skills") or r.get("groups"))
+                return need, "missing_skills" if need else "deterministic_high_conf"
             if st in ("experience", "internships"):
                 key_data = r.get("experience") or r.get("internships")
-                return not (key_data or []) and len(txt.strip()) >= 20
+                if not key_data and len(txt.strip()) >= 20:
+                    return True, "missing_experience_entries"
+                if _has_ocr_merged_words(txt):
+                    return True, "ocr_merged_words"
+                return False, "deterministic_high_conf"
             if st in ("education", "projects", "certifications", "languages", "awards", "publications", "volunteer"):
                 key = "awards" if st == "awards" else st
-                return not (r.get(key) or []) and len(txt.strip()) >= 20
+                if not (r.get(key) or []) and len(txt.strip()) >= 20:
+                    return True, f"missing_{st}_entries"
+                if any((w or {}).get("code") == "AMBIGUOUS_ORDER" for w in (r.get("warnings") or [])):
+                    return True, "ambiguous_order"
+                return False, "deterministic_high_conf"
             if st in ("achievements", "leadership", "references", "courses", "training"):
                 key = "achievements" if st == "achievements" else (
                     "certifications" if st in ("courses", "training") else st
                 )
-                return not (r.get(key) or r.get("custom_section") or []) and len(txt.strip()) >= 20
+                need = not (r.get(key) or r.get("custom_section") or []) and len(txt.strip()) >= 20
+                return need, "missing_entries" if need else "deterministic_high_conf"
             if st == "custom":
                 csec = r.get("custom_section")
                 has_entries = isinstance(csec, dict) and (csec.get("entries") or csec.get("items"))
-                return not (has_entries or r.get("items")) and len(txt.strip()) >= 20
-            return False
+                need = not (has_entries or r.get("items")) and len(txt.strip()) >= 20
+                return need, "missing_custom_entries" if need else "deterministic_high_conf"
+            return False, "deterministic_high_conf"
 
         res = det_res
-        if _needs_targeted_ai(sec_type, sec_text, det_res):
+        invoke_ai, ai_reason = _needs_targeted_ai(sec_type, sec_text, det_res)
+        if invoke_ai:
             try:
                 ai_res = await ai_service.parse_section(sec_type, sec_text, heading_raw=heading_raw)
                 if isinstance(ai_res, dict) and ai_res:
@@ -1045,12 +1074,16 @@ async def parse_resume_document_pipeline(
             except Exception as exc:
                 logger.warning("Targeted AI recovery failed for section '%s': %s; using deterministic result.", sec_type, exc)
 
-        # Stage 4: Grounding check + single repair retry if needed
+        # Stage 4: Grounding check + single repair retry only for real content errors (never synthetic skill category labels)
         cleaned, repair_errors, ground_warnings = ExtractionValidator.verify_section_grounding(sec_type, sec_text, res)
-        if repair_errors:
-            logger.info("Section '%s' had %d grounding error(s); running 1 repair retry.", sec_type, len(repair_errors))
+        actionable_errors = [
+            e for e in repair_errors
+            if not (sec_type == "skills" and ".category" in str(e))
+        ]
+        if actionable_errors and invoke_ai:
+            logger.info("Section '%s' had %d grounding error(s); running 1 repair retry.", sec_type, len(actionable_errors))
             try:
-                repaired = await ai_service.parse_section(sec_type, sec_text, repair_errors=repair_errors, heading_raw=heading_raw)
+                repaired = await ai_service.parse_section(sec_type, sec_text, repair_errors=actionable_errors, heading_raw=heading_raw)
             except Exception:
                 repaired = None
             if isinstance(repaired, dict):
@@ -1061,7 +1094,10 @@ async def parse_resume_document_pipeline(
         if ground_warnings:
             cleaned["warnings"] = list(cleaned.get("warnings") or []) + ground_warnings
 
-        logger.info("Parsed section=%s input_chars=%d warnings=%d", sec_type, len(sec_text), len(cleaned.get("warnings") or []))
+        logger.info(
+            "Parsed section=%s input_chars=%d ai_invoked=%s ai_reason=%s warnings=%d",
+            sec_type, len(sec_text), invoke_ai, ai_reason, len(cleaned.get("warnings") or []),
+        )
         return blk, cleaned
 
     blocks_and_results = await asyncio.gather(*(_process_block(b) for b in blocks))

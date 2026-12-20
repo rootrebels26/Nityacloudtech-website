@@ -12,6 +12,7 @@ SECTION_SYNONYMS: Dict[str, List[str]] = {
         "objective", "career objective", "career summary", "executive summary",
         "professional profile", "personal profile", "career profile", "personal statement",
         "professional statement", "career overview", "professional introduction",
+        "research profile",
         "profil", "über mich", "uber mich", "resumen"
     ],
     "experience": [
@@ -19,7 +20,8 @@ SECTION_SYNONYMS: Dict[str, List[str]] = {
         "employment history", "work history", "career history", "relevant experience",
         "where i've worked", "professional background", "industry experience",
         "engineering experience", "consulting experience", "freelance experience",
-        "positions held", "career timeline", "career trajectory",
+        "positions held", "career timeline", "career trajectory", "career journey",
+        "appointments & experience",
         "berufserfahrung", "erfahrung", "experience professionnelle", "expérience professionnelle",
         "experiencia laboral", "experiencia profesional"
     ],
@@ -43,7 +45,7 @@ SECTION_SYNONYMS: Dict[str, List[str]] = {
         "skills", "technical skills", "core competencies", "technical core competencies",
         "key skills", "expertise", "technologies", "tools", "tech stack", "skill set",
         "technical expertise", "skills & technologies", "tools & frameworks", "competencies",
-        "toolkit", "software skills", "technical proficiency", "areas of expertise",
+        "toolkit", "core toolkit", "software skills", "technical proficiency", "areas of expertise",
         "domain expertise", "domain skills", "tools & platforms", "technical stack",
         "programming languages", "languages & frameworks", "technologies & tools",
         "kenntnisse", "fähigkeiten", "fahigkeiten", "kompetenzen",
@@ -64,7 +66,7 @@ SECTION_SYNONYMS: Dict[str, List[str]] = {
         "licenses & certifications", "licenses and certifications", "courses", "course",
         "coursework", "training", "trainings", "training programs", "credentials",
         "professional development", "workshops", "workshops & seminars",
-        "accreditations", "certifications & courses", "certifications and courses"
+        "accreditations", "certifications & courses", "certifications and courses", "honors & certifications"
     ],
     "languages": [
         "languages", "language", "language proficiency", "spoken languages",

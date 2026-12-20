@@ -323,6 +323,18 @@ def extract_pdf_pages_with_ocr(
             "warnings": [f"unreadable_pdf: {type(exc).__name__}"],
         }
 
+    if getattr(doc, "needs_pass", False):
+        page_count = getattr(doc, "page_count", 0)
+        doc.close()
+        return {
+            "text": "",
+            "pages": page_count,
+            "ocr_used": False,
+            "status": "failed",
+            "page_provenance": [],
+            "warnings": ["This PDF is password-protected. Please unlock it before uploading."],
+        }
+
     warnings: List[str] = []
     provenance: List[Dict[str, Any]] = []
     page_texts: List[str] = []

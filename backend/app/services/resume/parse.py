@@ -34,16 +34,21 @@ STOP_WORDS = {
 }
 
 
+_SECTION_MARKER_RE = re.compile(r"^\[\s*SECTION\s*:\s*(.+?)\s*\]$", re.IGNORECASE)
+
+
 def _split_sections(text: str) -> Dict[str, List[str]]:
     blocks: Dict[str, List[str]] = {"header": []}
     current = "header"
     for raw_line in text.splitlines():
         line = raw_line.rstrip()
         stripped = line.strip()
+        m_sec = _SECTION_MARKER_RE.match(stripped)
+        candidate = m_sec.group(1).strip() if m_sec else line
         if current in ("projects", "experience") and _TECH_LABEL_RE.match(stripped):
             blocks.setdefault(current, []).append(line)
             continue
-        heading = _canonical_heading(line) if stripped else None
+        heading = _canonical_heading(candidate) if candidate.strip() else None
         if heading:
             current = heading
             blocks.setdefault(current, [])
@@ -316,14 +321,33 @@ def _first_phone(text: str) -> str:
     return ""
 
 
+_EDU_DEG_HINT_RE = re.compile(
+    r"\b(?:b\.?tech|m\.?tech|b\.?e\.?|m\.?e\.?|b\.?s\.?c?|m\.?s\.?c?|b\.?a\.?|m\.?a\.?|bba|mba|ph\.?d|"
+    r"bachelor|master|diploma|associate|m\.?eng|b\.?eng)\b",
+    re.I,
+)
+
+
 def _extract_education(lines: List[str]) -> List[dict]:
     out: List[dict] = []
-    gpa_re = re.compile(r"(?:cgpa|gpa)\s*[:\-]?\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?)", re.I)
+    gpa_re = re.compile(r"(?:cgpa|gpa|percentage|grade)\s*[:\-]?\s*(\d+(?:\.\d+)?(?:\s*/\s*\d+(?:\.\d+)?)?%?)", re.I)
     year_re = re.compile(r"(?:19|20)\d{2}(?:\s*[–—\-]\s*(?:(?:19|20)\d{2}|present|current))?", re.I)
-    for line in _clean(lines)[:10]:
+    for line in _clean(lines)[:12]:
         gpa_m = gpa_re.search(line)
         year_m = year_re.search(line)
-        institution, degree = _title_and_company(line)
+        cleaned = year_re.sub("", gpa_re.sub("", line))
+        cleaned = re.sub(r"[|•–—\-]+$", "", cleaned).strip(" ,|–—-")
+        parts = [p.strip() for p in re.split(r"\s*[|–—]\s*", cleaned) if p.strip()]
+        if len(parts) >= 2:
+            p0, p1 = parts[0], parts[1]
+            if _EDU_DEG_HINT_RE.search(p0) and not _EDU_DEG_HINT_RE.search(p1):
+                degree, institution = p0[:160], p1[:160]
+            else:
+                institution, degree = p0[:160], p1[:160]
+        else:
+            institution, degree = _title_and_company(cleaned)
+            if _EDU_DEG_HINT_RE.search(institution) and degree and not _EDU_DEG_HINT_RE.search(degree):
+                institution, degree = degree, institution
         out.append(
             {
                 "raw": line,

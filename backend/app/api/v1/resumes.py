@@ -134,9 +134,11 @@ def import_resume(
 ) -> dict:
     """Upload a PDF/DOCX resume and return the extracted, structured result.
 
-    This consumes no AI quota: everything is local. Uploaded files are private
-    (one directory per user) and the original is kept for the owner.
+    Uses the shared universal extractor while preserving the strict PDF/DOCX
+    import contract (use POST /resumes/studio/parse for all 9 formats).
     """
+    from app.services.resume.unified_extractor import _detect_universal_kind, extract_unified_resume
+
     limit = settings.MAX_UPLOAD_MB * 1024 * 1024
     filename = (file.filename or "resume").strip()
     suffix = Path(filename).suffix.lower()
@@ -155,14 +157,12 @@ def import_resume(
             details={"max_mb": settings.MAX_UPLOAD_MB},
         )
 
-    kind = detect_resume_kind(filename, content)
+    kind = _detect_universal_kind(filename, content)
     if kind not in ("pdf", "docx"):
         raise ValidationError(
             "The file content does not match a PDF or DOCX resume.",
             details={"filename": filename, "detected": kind},
         )
-
-    from app.services.resume.unified_extractor import extract_unified_resume
 
     unified = extract_unified_resume(filename, content)
     if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():

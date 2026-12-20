@@ -423,7 +423,10 @@ def parse_education_section(text: str) -> Dict[str, Any]:
         re.IGNORECASE,
     )
     inst_re = re.compile(
-        r'(?:university|college|institute|school|academy|polytechnic|\biit\b|\bnit\b|\bbits\b)',
+        r'(?:university|college|institute|school|academy|polytechnic|\biit\b|\bnit\b|\bbits\b|'
+        r'\bvit\b|\biiit\b|\biim\b|\bmit\b|\beth\b|\bucl\b|\bnyu\b|\bucla\b|\bcmu\b|\buc\s+[a-z]|'
+        r't[eé]l[eé]com|[eé]cole|universit[eéäa]|hochschule|insead|stanford|harvard|oxford|cambridge|'
+        r'caltech|sorbonne|imperial|epfl|tu\s+[a-z])',
         re.IGNORECASE,
     )
 
@@ -498,6 +501,7 @@ def parse_education_section(text: str) -> Dict[str, Any]:
 
         parts = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', text_only) if p.strip()]
         assigned = False
+        unassigned_parts: List[str] = []
         for p in parts:
             if inst_re.search(p) and not current["institution"]:
                 current["institution"] = p
@@ -510,6 +514,23 @@ def parse_education_section(text: str) -> Dict[str, Any]:
                 else:
                     current["degree"] = p
                 assigned = True
+            else:
+                unassigned_parts.append(p)
+
+        # Universal pipe/dash fallback: if degree is set and institution is still empty,
+        # use the remaining non-date/non-score segment (e.g. "B.S. CS | UC San Diego | 2021").
+        if not current["institution"] and unassigned_parts:
+            for up in unassigned_parts:
+                if len(up) >= 3 and not up.startswith(("-", "*", "•")) and not re.match(r"^(?:gpa|cgpa|grade|score|percentage)\b", up, re.I):
+                    current["institution"] = up
+                    assigned = True
+                    break
+        elif not current["degree"] and current["institution"] and unassigned_parts:
+            for up in unassigned_parts:
+                if len(up) >= 3 and not up.startswith(("-", "*", "•")):
+                    current["degree"] = up
+                    assigned = True
+                    break
 
         if not assigned and not is_bullet and text_only:
             if not current["institution"] and has_inst:

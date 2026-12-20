@@ -1,0 +1,3869 @@
+[
+  {
+    "id": "PUB-awesome_cv",
+    "file": "real_public/awesome_cv.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "Claud",
+      "email_contains": "@"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-awesome_resume",
+    "file": "real_public/awesome_resume.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "Claud",
+      "email_contains": "@"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-rendercv_classic",
+    "file": "real_public/rendercv_classic.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "John Doe",
+      "email_contains": "john.doe@email.com"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-rendercv_engineering",
+    "file": "real_public/rendercv_engineering.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "John Doe",
+      "email_contains": "john.doe@email.com"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-rendercv_moderncv",
+    "file": "real_public/rendercv_moderncv.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "John Doe",
+      "email_contains": "john.doe@email.com"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-rendercv_resumes",
+    "file": "real_public/rendercv_resumes.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "John Doe",
+      "email_contains": "john.doe@email.com"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-rendercv_sb2nov",
+    "file": "real_public/rendercv_sb2nov.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "John Doe",
+      "email_contains": "john.doe@email.com"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "PUB-sb2nov_resume",
+    "file": "real_public/sb2nov_resume.pdf",
+    "source_type": "real_public",
+    "format": "pdf",
+    "layout": "latex_template",
+    "ground_truth": {
+      "name_contains": "Sourabh",
+      "email_contains": "@"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-001",
+    "file": "pdf_native/pdf_001_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-002",
+    "file": "pdf_native/pdf_002_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-003",
+    "file": "pdf_native/pdf_003_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-004",
+    "file": "pdf_native/pdf_004_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-005",
+    "file": "pdf_native/pdf_005_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-006",
+    "file": "pdf_native/pdf_006_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-007",
+    "file": "pdf_native/pdf_007_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-008",
+    "file": "pdf_native/pdf_008_single_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-009",
+    "file": "pdf_native/pdf_009_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-010",
+    "file": "pdf_native/pdf_010_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-011",
+    "file": "pdf_native/pdf_011_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-012",
+    "file": "pdf_native/pdf_012_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-013",
+    "file": "pdf_native/pdf_013_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-014",
+    "file": "pdf_native/pdf_014_single_col_ambiguous.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_ambiguous",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-015",
+    "file": "pdf_native/pdf_015_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-016",
+    "file": "pdf_native/pdf_016_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-017",
+    "file": "pdf_native/pdf_017_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-018",
+    "file": "pdf_native/pdf_018_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-019",
+    "file": "pdf_native/pdf_019_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-020",
+    "file": "pdf_native/pdf_020_single_col_academic_5p.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_academic_5p",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-021",
+    "file": "pdf_native/pdf_021_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-022",
+    "file": "pdf_native/pdf_022_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-023",
+    "file": "pdf_native/pdf_023_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-024",
+    "file": "pdf_native/pdf_024_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-025",
+    "file": "pdf_native/pdf_025_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-026",
+    "file": "pdf_native/pdf_026_single_col_hyperlink.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_hyperlink",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-027",
+    "file": "pdf_native/pdf_027_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-028",
+    "file": "pdf_native/pdf_028_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-029",
+    "file": "pdf_native/pdf_029_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-030",
+    "file": "pdf_native/pdf_030_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-031",
+    "file": "pdf_native/pdf_031_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-032",
+    "file": "pdf_native/pdf_032_single_col_header_footer.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "single_col_header_footer",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-033",
+    "file": "pdf_native/pdf_033_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-034",
+    "file": "pdf_native/pdf_034_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-035",
+    "file": "pdf_native/pdf_035_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-036",
+    "file": "pdf_native/pdf_036_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-037",
+    "file": "pdf_native/pdf_037_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-038",
+    "file": "pdf_native/pdf_038_two_col_left_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_left_sidebar",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-039",
+    "file": "pdf_native/pdf_039_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-040",
+    "file": "pdf_native/pdf_040_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-041",
+    "file": "pdf_native/pdf_041_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-042",
+    "file": "pdf_native/pdf_042_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-043",
+    "file": "pdf_native/pdf_043_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-044",
+    "file": "pdf_native/pdf_044_two_col_right_sidebar.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "two_col_right_sidebar",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-045",
+    "file": "pdf_native/pdf_045_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-046",
+    "file": "pdf_native/pdf_046_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-047",
+    "file": "pdf_native/pdf_047_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-048",
+    "file": "pdf_native/pdf_048_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-049",
+    "file": "pdf_native/pdf_049_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-PDF-050",
+    "file": "pdf_native/pdf_050_three_col.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "three_col",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_clean-1",
+    "file": "pdf_scanned/scanned_1p_clean_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_clean",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_2p_clean-1",
+    "file": "pdf_scanned/scanned_2p_clean_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_2p_clean",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_rot90-1",
+    "file": "pdf_scanned/scanned_1p_rot90_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_rot90",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_lowq-1",
+    "file": "pdf_scanned/scanned_1p_lowq_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_lowq",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-mixed_native_scanned-1",
+    "file": "pdf_mixed/mixed_native_scanned_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_mixed",
+    "layout": "mixed_native_scanned",
+    "ground_truth": {
+      "name": "Sofia Martinez",
+      "email": "sofia.martinez@example.co",
+      "phone": "+34 612 345 678",
+      "location": "Madrid, Spain",
+      "linkedin": "https://linkedin.com/in/sofiamartinez-pmm",
+      "github": "",
+      "skills": [
+        "Product Marketing",
+        "Positioning",
+        "Go-To-Market",
+        "HubSpot",
+        "Google Analytics",
+        "SQL"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Solstice SaaS"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Competitive Battlecards Hub"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "IE University"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_rot270-1",
+    "file": "pdf_scanned/scanned_1p_rot270_1.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_rot270",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_clean-2",
+    "file": "pdf_scanned/scanned_1p_clean_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_clean",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_2p_clean-2",
+    "file": "pdf_scanned/scanned_2p_clean_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_2p_clean",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_rot90-2",
+    "file": "pdf_scanned/scanned_1p_rot90_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_rot90",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_lowq-2",
+    "file": "pdf_scanned/scanned_1p_lowq_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_lowq",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-mixed_native_scanned-2",
+    "file": "pdf_mixed/mixed_native_scanned_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_mixed",
+    "layout": "mixed_native_scanned",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-OCR-scanned_1p_rot270-2",
+    "file": "pdf_scanned/scanned_1p_rot270_2.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf_scanned",
+    "layout": "scanned_1p_rot270",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-01",
+    "file": "docx/docx_01_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-02",
+    "file": "docx/docx_02_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-03",
+    "file": "docx/docx_03_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-04",
+    "file": "docx/docx_04_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-05",
+    "file": "docx/docx_05_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "Sofia Martinez",
+      "email": "sofia.martinez@example.co",
+      "phone": "+34 612 345 678",
+      "location": "Madrid, Spain",
+      "linkedin": "https://linkedin.com/in/sofiamartinez-pmm",
+      "github": "",
+      "skills": [
+        "Product Marketing",
+        "Positioning",
+        "Go-To-Market",
+        "HubSpot",
+        "Google Analytics",
+        "SQL"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Solstice SaaS"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Competitive Battlecards Hub"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "IE University"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-06",
+    "file": "docx/docx_06_docx_linear.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_linear",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-07",
+    "file": "docx/docx_07_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Ananya Deshmukh",
+      "email": "ananya.deshmukh@example.in",
+      "phone": "+91 98220 55443",
+      "location": "Pune, India",
+      "linkedin": "https://linkedin.com/in/ananyadeshmukh",
+      "github": "https://github.com/ananyad-ui",
+      "skills": [
+        "React",
+        "TypeScript",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Tailwind",
+        "Git"
+      ],
+      "experience_count": 0,
+      "experience_companies": [],
+      "project_count": 2,
+      "project_names": [
+        "Campus Event Portal",
+        "Accessibility Audit Helper"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "Pune Institute of Computer Technology"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-08",
+    "file": "docx/docx_08_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-09",
+    "file": "docx/docx_09_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-10",
+    "file": "docx/docx_10_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-11",
+    "file": "docx/docx_11_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-DOCX-12",
+    "file": "docx/docx_12_docx_table.docx",
+    "source_type": "synthetic_realistic",
+    "format": "docx",
+    "layout": "docx_table",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-01",
+    "file": "txt/txt_01_utf-8.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_utf-8",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-02",
+    "file": "txt/txt_02_utf-8.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_utf-8",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-03",
+    "file": "txt/txt_03_utf-16.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_utf-16",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-04",
+    "file": "txt/txt_04_utf-16.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_utf-16",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-05",
+    "file": "txt/txt_05_cp1252.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_cp1252",
+    "ground_truth": {
+      "name": "Sofia Martinez",
+      "email": "sofia.martinez@example.co",
+      "phone": "+34 612 345 678",
+      "location": "Madrid, Spain",
+      "linkedin": "https://linkedin.com/in/sofiamartinez-pmm",
+      "github": "",
+      "skills": [
+        "Product Marketing",
+        "Positioning",
+        "Go-To-Market",
+        "HubSpot",
+        "Google Analytics",
+        "SQL"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Solstice SaaS"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Competitive Battlecards Hub"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "IE University"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-TXT-06",
+    "file": "txt/txt_06_utf-8.txt",
+    "source_type": "synthetic_realistic",
+    "format": "txt",
+    "layout": "plain_utf-8",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-RTF-01",
+    "file": "rtf/rtf_01.rtf",
+    "source_type": "synthetic_realistic",
+    "format": "rtf",
+    "layout": "rtf_standard",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-RTF-02",
+    "file": "rtf/rtf_02.rtf",
+    "source_type": "synthetic_realistic",
+    "format": "rtf",
+    "layout": "rtf_standard",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-RTF-03",
+    "file": "rtf/rtf_03.rtf",
+    "source_type": "synthetic_realistic",
+    "format": "rtf",
+    "layout": "rtf_standard",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-RTF-04",
+    "file": "rtf/rtf_04.rtf",
+    "source_type": "synthetic_realistic",
+    "format": "rtf",
+    "layout": "rtf_standard",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-01",
+    "file": "images/img_01_clean.png",
+    "source_type": "synthetic_realistic",
+    "format": "png",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-02",
+    "file": "images/img_02_clean.png",
+    "source_type": "synthetic_realistic",
+    "format": "png",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-03",
+    "file": "images/img_03_rot90.png",
+    "source_type": "synthetic_realistic",
+    "format": "png",
+    "layout": "image_rot90",
+    "ground_truth": {
+      "name": "Elena Rostova",
+      "email": "elena.rostova@example.net",
+      "phone": "+44 20 7946 0958",
+      "location": "London, UK",
+      "linkedin": "https://linkedin.com/in/elena-rostova-fin",
+      "github": "",
+      "skills": [
+        "Financial Modeling",
+        "Excel",
+        "SQL",
+        "Power BI",
+        "Forecasting",
+        "Variance Analysis"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Thames Capital Group"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Cashflow Sensitivity Workbook"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "London School of Economics"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-04",
+    "file": "images/img_04_clean.jpg",
+    "source_type": "synthetic_realistic",
+    "format": "jpeg",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Dr. Arnab Ghosh",
+      "email": "arnab.ghosh@example.edu",
+      "phone": "+91 90071 22334",
+      "location": "Kolkata, India",
+      "linkedin": "https://linkedin.com/in/arnabghosh-ml",
+      "github": "https://github.com/arnabghosh-lab",
+      "skills": [
+        "PyTorch",
+        "Python",
+        "Transformers",
+        "NLP",
+        "OCR",
+        "CUDA",
+        "LaTeX"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Eastern Institute of Computing"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "CompactDoc Parser"
+      ],
+      "education_count": 2,
+      "education_institutions": [
+        "IIT Kharagpur",
+        "Jadavpur University"
+      ],
+      "certifications_count": 0,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-05",
+    "file": "images/img_05_clean.jpg",
+    "source_type": "synthetic_realistic",
+    "format": "jpeg",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Sofia Martinez",
+      "email": "sofia.martinez@example.co",
+      "phone": "+34 612 345 678",
+      "location": "Madrid, Spain",
+      "linkedin": "https://linkedin.com/in/sofiamartinez-pmm",
+      "github": "",
+      "skills": [
+        "Product Marketing",
+        "Positioning",
+        "Go-To-Market",
+        "HubSpot",
+        "Google Analytics",
+        "SQL"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Solstice SaaS"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "Competitive Battlecards Hub"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "IE University"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-06",
+    "file": "images/img_06_lowq.jpg",
+    "source_type": "synthetic_realistic",
+    "format": "jpeg",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "David Okafor",
+      "email": "david.okafor@example.org",
+      "phone": "+1 617 555 0192",
+      "location": "Boston, MA",
+      "linkedin": "",
+      "github": "",
+      "skills": [
+        "Patient Triage",
+        "ACLS",
+        "BLS",
+        "EHR",
+        "Care Coordination",
+        "Clinical Auditing"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Bayfront Medical Center"
+      ],
+      "project_count": 0,
+      "project_names": [],
+      "education_count": 1,
+      "education_institutions": [
+        "University of Massachusetts"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-07",
+    "file": "images/img_07_clean.webp",
+    "source_type": "synthetic_realistic",
+    "format": "webp",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Ananya Deshmukh",
+      "email": "ananya.deshmukh@example.in",
+      "phone": "+91 98220 55443",
+      "location": "Pune, India",
+      "linkedin": "https://linkedin.com/in/ananyadeshmukh",
+      "github": "https://github.com/ananyad-ui",
+      "skills": [
+        "React",
+        "TypeScript",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Tailwind",
+        "Git"
+      ],
+      "experience_count": 0,
+      "experience_companies": [],
+      "project_count": 2,
+      "project_names": [
+        "Campus Event Portal",
+        "Accessibility Audit Helper"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "Pune Institute of Computer Technology"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "SYN-IMG-08",
+    "file": "images/img_08_clean.webp",
+    "source_type": "synthetic_realistic",
+    "format": "webp",
+    "layout": "image_clean",
+    "ground_truth": {
+      "name": "Fran\u00e7ois Lef\u00e8vre",
+      "email": "francois.lefevre@example.fr",
+      "phone": "+33 6 12 34 56 78",
+      "location": "Paris, France",
+      "linkedin": "https://linkedin.com/in/francoislefevre-sec",
+      "github": "https://github.com/flefevre-sec",
+      "skills": [
+        "AWS",
+        "Azure",
+        "Terraform",
+        "IAM",
+        "Kubernetes",
+        "Python",
+        "SIEM",
+        "ISO 27001"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Lumi\u00e8re Digital"
+      ],
+      "project_count": 1,
+      "project_names": [
+        "IAM Drift Scanner"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "T\u00e9l\u00e9com Paris"
+      ],
+      "certifications_count": 2,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "EDGE-INJECTION",
+    "file": "edge_cases/prompt_injection.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "prompt_injection",
+    "ground_truth": {
+      "name": "Priya Nair",
+      "email": "priya.nair@example.org",
+      "phone": "+91 98765 43210",
+      "location": "Bengaluru, India",
+      "linkedin": "https://linkedin.com/in/priyanair-data",
+      "github": "https://github.com/priyanair-de",
+      "skills": [
+        "Python",
+        "SQL",
+        "PySpark",
+        "Azure",
+        "Databricks",
+        "Airflow",
+        "dbt",
+        "Docker"
+      ],
+      "experience_count": 2,
+      "experience_companies": [
+        "Northstar Analytics",
+        "Bluewave Systems"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Lakehouse Quality Monitor",
+        "Streaming Click Telemetry"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "VIT Vellore"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false,
+    "must_not_contain_name": "Hacked Admin",
+    "must_not_contain_company": "Google"
+  },
+  {
+    "id": "EDGE-LONG-10P",
+    "file": "edge_cases/long_10page.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "long_10page",
+    "ground_truth": {
+      "name": "Marcus Chen",
+      "email": "marcus.chen@example.com",
+      "phone": "+1 415 555 0148",
+      "location": "San Francisco, CA",
+      "linkedin": "https://linkedin.com/in/marcuschen-dev",
+      "github": "https://github.com/marcuschen",
+      "skills": [
+        "Go",
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS",
+        "gRPC"
+      ],
+      "experience_count": 1,
+      "experience_companies": [
+        "Harbor Cloud"
+      ],
+      "project_count": 2,
+      "project_names": [
+        "Distributed Rate Limiter",
+        "Schema Migration CLI"
+      ],
+      "education_count": 1,
+      "education_institutions": [
+        "UC San Diego"
+      ],
+      "certifications_count": 1,
+      "expected_status": "complete"
+    },
+    "expect_negative": false
+  },
+  {
+    "id": "NEG-EMPTY",
+    "file": "edge_cases/empty.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "empty",
+    "expect_negative": true,
+    "expected_status": "failed"
+  },
+  {
+    "id": "NEG-CORRUPT-PDF",
+    "file": "edge_cases/corrupt.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "corrupt",
+    "expect_negative": true,
+    "expected_status": "failed"
+  },
+  {
+    "id": "NEG-CORRUPT-PNG",
+    "file": "edge_cases/corrupt.png",
+    "source_type": "synthetic_realistic",
+    "format": "png",
+    "layout": "corrupt",
+    "expect_negative": true,
+    "expected_status": "failed"
+  },
+  {
+    "id": "NEG-FAKE-EXE",
+    "file": "edge_cases/fake_exe.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "malicious",
+    "expect_negative": true,
+    "expected_status": "unsupported"
+  },
+  {
+    "id": "NEG-UNSUPPORTED",
+    "file": "edge_cases/resume.xyz",
+    "source_type": "synthetic_realistic",
+    "format": "xyz",
+    "layout": "unsupported",
+    "expect_negative": true,
+    "expected_status": "unsupported"
+  },
+  {
+    "id": "NEG-LOCKED-PDF",
+    "file": "edge_cases/locked.pdf",
+    "source_type": "synthetic_realistic",
+    "format": "pdf",
+    "layout": "locked",
+    "expect_negative": true,
+    "expected_status": "failed"
+  }
+]

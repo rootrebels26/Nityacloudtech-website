@@ -315,10 +315,52 @@ class DocumentExtractor:
             blocks = page.get_text("blocks")
             text_blocks = [b for b in blocks if b[6] == 0 and b[4].strip()]
 
-            # Reconstruct blocks with enriched hyperlink text if available
+            # Index raw word bboxes per (block_no, line_no) so horizontally merged multi-column
+            # headings (e.g. 'EXPERIENCE   PROJECTS' in one PyMuPDF block) split cleanly by gap.
+            raw_words_by_block: Dict[int, List[tuple]] = {}
+            for rw in words:
+                raw_words_by_block.setdefault(rw[5], []).append(rw)
+
+            # Reconstruct blocks with enriched hyperlink text + horizontal column-gap splitting
             enriched_text_blocks = []
+            synthetic_block_id = 100000
             for b in text_blocks:
                 b_no = b[5]
+                b_words = raw_words_by_block.get(b_no) or []
+                # Group words by (line_no) and split lines on horizontal gaps > 36pt
+                clusters: List[List[tuple]] = []
+                if b_words and (b[2] - b[0]) > page_width * 0.25 and b[1] >= page_height * 0.11:
+                    sorted_bw = sorted(b_words, key=lambda w: (w[6], w[0]))
+                    segs: List[tuple] = []
+                    cur_seg: List[tuple] = []
+                    for rw in sorted_bw:
+                        if cur_seg and (rw[6] != cur_seg[-1][6] or (rw[0] - cur_seg[-1][2]) > 36.0):
+                            segs.append((
+                                min(x[0] for x in cur_seg),
+                                min(x[1] for x in cur_seg),
+                                max(x[2] for x in cur_seg),
+                                max(x[3] for x in cur_seg),
+                                " ".join(x[4] for x in cur_seg),
+                            ))
+                            cur_seg = [rw]
+                        else:
+                            cur_seg.append(rw)
+                    if cur_seg:
+                        segs.append((
+                            min(x[0] for x in cur_seg),
+                            min(x[1] for x in cur_seg),
+                            max(x[2] for x in cur_seg),
+                            max(x[3] for x in cur_seg),
+                            " ".join(x[4] for x in cur_seg),
+                        ))
+                    # Only split if segments actually occupy multiple distinct horizontal columns
+                    distinct_cols = {round(s[0] / 80.0) for s in segs}
+                    if len(segs) > 1 and len(distinct_cols) >= 2:
+                        for seg in segs:
+                            synthetic_block_id += 1
+                            enriched_text_blocks.append((seg[0], seg[1], seg[2], seg[3], seg[4].strip(), synthetic_block_id, 0))
+                        continue
+
                 b_line_keys = [k for k in linked_words_by_line.keys() if k[0] == b_no]
                 if b_line_keys:
                     b_line_keys.sort(key=lambda k: k[1])
@@ -957,17 +999,47 @@ class DocumentExtractor:
         }
 
     @staticmethod
+    def _strip_rtf_group(text: str, prefixes: Tuple[str, ...]) -> str:
+        """Remove balanced RTF destination groups (e.g. {\\fonttbl ...}, {\\*\\...})."""
+        out: List[str] = []
+        i = 0
+        n = len(text)
+        while i < n:
+            if text[i] == "{":
+                head = text[i : i + 24]
+                if any(head.startswith(p) for p in prefixes):
+                    depth = 1
+                    j = i + 1
+                    while j < n and depth > 0:
+                        ch = text[j]
+                        if ch == "\\" and j + 1 < n:
+                            j += 2
+                            continue
+                        if ch == "{":
+                            depth += 1
+                        elif ch == "}":
+                            depth -= 1
+                        j += 1
+                    i = j
+                    continue
+            out.append(text[i])
+            i += 1
+        return "".join(out)
+
+    @staticmethod
     def extract_from_rtf(file_path: str) -> Dict[str, Any]:
         """
-        Extracts structured text from Rich Text Format (.rtf), stripping control groups
-        and decoding escaped characters.
+        Extracts structured text from Rich Text Format (.rtf), stripping nested
+        metadata control groups (fonttbl/colortbl/stylesheet/info) and decoding hex chars.
         """
         with open(file_path, "rb") as f:
             raw_bytes = f.read()
         raw_text = raw_bytes.decode("latin-1", errors="ignore")
 
-        # Strip RTF groups and control words
-        raw_text = re.sub(r'{\\\*(?:\\fonttbl|\\colortbl|\\stylesheet|\\info)[\s\S]*?}', '', raw_text)
+        raw_text = DocumentExtractor._strip_rtf_group(
+            raw_text,
+            ("{\\fonttbl", "{\\colortbl", "{\\stylesheet", "{\\info", "{\\*\\"),
+        )
         raw_text = re.sub(r'\\(?:par|line)\b', '\n', raw_text)
         def replace_hex(m):
             try:
@@ -975,6 +1047,7 @@ class DocumentExtractor:
             except Exception:
                 return ''
         raw_text = re.sub(r"\\'([0-9a-fA-F]{2})", replace_hex, raw_text)
+        raw_text = re.sub(r'\\([\\{}])', r'\1', raw_text)
         raw_text = re.sub(r'\\[a-zA-Z]+(?:-?\d+)? ?', '', raw_text)
         raw_text = re.sub(r'[{}]', '', raw_text)
         clean_lines = [l.strip() for l in raw_text.splitlines() if l.strip()]
@@ -1011,38 +1084,52 @@ class DocumentExtractor:
         except Exception as e:
             logger.debug("fitz image inspection note: %s", e)
 
-        # If direct text extraction is empty, use OCR / Multimodal Vision
+        # If direct text extraction is empty, use shared local OCR service (Tesseract + OSD auto-rotation)
+        ocr_prov: Optional[List[Dict[str, Any]]] = None
+        ocr_status = "ok"
+        ocr_conf: Optional[float] = None
         if len(extracted_text.strip()) < 30:
             try:
+                from app.services.resume.ocr import extract_image_bytes_with_ocr
+
                 with open(file_path, "rb") as f:
                     img_bytes = f.read()
-                ext = os.path.splitext(file_path)[1].lower().lstrip(".")
-                mime = f"image/{ext}" if ext in ["png", "jpeg", "webp"] else "image/jpeg"
-                ocr_result = DocumentExtractor._ocr_image_bytes(img_bytes, mime=mime)
-                if ocr_result.strip():
-                    extracted_text = ocr_result.strip()
+                o_res = extract_image_bytes_with_ocr(img_bytes)
+                if o_res.get("warnings"):
+                    warnings.extend(o_res["warnings"])
+                ocr_prov = o_res.get("page_provenance")
+                ocr_status = str(o_res.get("status") or "failed")
+                if ocr_prov:
+                    ocr_conf = ocr_prov[0].get("confidence")
+                if (o_res.get("text") or "").strip():
+                    extracted_text = o_res["text"].strip()
             except Exception as ocr_err:
-                logger.warning("Image OCR failed: %s", ocr_err)
+                logger.warning("Image OCR failed: %s", type(ocr_err).__name__)
+                ocr_status = "ocr_failed"
 
-        if not extracted_text.strip():
+        if not extracted_text.strip() and not warnings:
             warnings.append("Image resume processed. For best extraction fidelity from photographed documents, ensure high resolution and clear lighting.")
 
         has_img_text = bool(extracted_text.strip())
+        final_status = "complete" if has_img_text else (
+            ocr_status if ocr_status in ("ocr_unavailable", "ocr_failed") else "failed"
+        )
         return {
             "text": extracted_text,
             "pages": [{"page_number": 1, "text": extracted_text, "char_count": len(extracted_text)}],
             "page_count": page_count,
             "is_scanned": True,
             "ocr_used": has_img_text,
-            "page_provenance": [{
+            "confidence": ocr_conf,
+            "page_provenance": ocr_prov or [{
                 "page": 1,
                 "method": "ocr",
-                "confidence": None,
+                "confidence": ocr_conf,
                 "char_count": len(extracted_text),
-                "status": "ok" if has_img_text else "empty",
+                "status": "ok" if has_img_text else ocr_status,
             }],
             "extraction_method": "ocr",
-            "status": "complete" if has_img_text else "failed",
+            "status": final_status,
             "partial": False,
             "layout": "image_ocr",
             "links": [],
