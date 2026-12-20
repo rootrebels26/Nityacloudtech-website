@@ -140,7 +140,13 @@ class DocumentExtractor:
         """
         warnings = []
         pages_content: List[Dict[str, Any]] = []
+        page_provenance: List[Dict[str, Any]] = []
         is_scanned_doc = True
+        any_ocr_used = False
+        any_native_used = False
+        any_ocr_unavailable = False
+        any_ocr_failed = False
+        ocr_budget_exceeded = False
         total_text_length = 0
         ocr_pages_used = 0
         ocr_page_budget = 8
@@ -531,27 +537,64 @@ class DocumentExtractor:
 
             page_text = DocumentExtractor._clean_acquired_text("\n".join(page_lines))
 
+            page_method = "native"
+            page_conf: Optional[float] = 1.0 if len(page_text.strip()) >= 30 else None
+            page_status = "ok" if len(page_text.strip()) >= 30 else "empty"
+
             # If page text is empty but page has images, attempt OCR / vision recovery
             if len(page_text.strip()) < 30 and has_images and ocr_pages_used < ocr_page_budget:
                 ocr_pages_used += 1
+                page_method = "ocr"
                 try:
+                    from app.services.resume.ocr import ocr_image
                     from app.services.resume_studio.config_shim import settings
-                    ocr_dpi = 180 if getattr(settings, "APP_ENV", "development") == "production" else 220
+                    from PIL import Image as _PILImage
+
+                    ocr_dpi = 180 if getattr(settings, "APP_ENV", "development") == "production" else 200
                     pix = page.get_pixmap(dpi=ocr_dpi)
-                    img_bytes = pix.tobytes("jpeg")
+                    pil_img = _PILImage.frombytes("RGB", (pix.width, pix.height), pix.samples)
                     del pix
-                    recovered_ocr = DocumentExtractor._ocr_image_bytes(img_bytes, mime="image/jpeg")
-                    if recovered_ocr.strip():
-                        page_text = DocumentExtractor._clean_acquired_text(recovered_ocr.strip())
+                    o_res = ocr_image(pil_img, page_num=page_idx + 1)
+                    if o_res.get("status") == "ok" and (o_res.get("text") or "").strip():
+                        page_text = DocumentExtractor._clean_acquired_text(o_res["text"].strip())
                         is_scanned_doc = False
+                        any_ocr_used = True
+                        page_conf = o_res.get("confidence")
+                        page_status = "ok"
+                    else:
+                        if o_res.get("status") == "ocr_unavailable":
+                            any_ocr_unavailable = True
+                            page_status = "ocr_unavailable"
+                        elif o_res.get("status") == "ocr_failed":
+                            any_ocr_failed = True
+                            page_status = "ocr_failed"
+                        else:
+                            page_status = "empty"
+                        if o_res.get("warning"):
+                            warnings.append(o_res["warning"])
                 except Exception as ocr_err:
                     logger.debug("Page %d OCR fallback failed: %s", page_idx, ocr_err)
+                    any_ocr_failed = True
+                    page_status = "ocr_failed"
             elif len(page_text.strip()) < 30 and has_images and ocr_pages_used >= ocr_page_budget:
+                ocr_budget_exceeded = True
+                page_method = "ocr"
+                page_status = "ocr_budget_exceeded"
                 if "OCR_PAGE_BUDGET" not in warnings:
                     warnings.append(
                         "OCR_PAGE_BUDGET: OCR fallback was limited to "
                         f"{ocr_page_budget} pages; remaining pages kept native text only."
                     )
+            elif len(page_text.strip()) >= 30:
+                any_native_used = True
+
+            page_provenance.append({
+                "page": page_idx + 1,
+                "method": page_method,
+                "confidence": page_conf,
+                "char_count": len(page_text.strip()),
+                "status": page_status,
+            })
 
             total_text_length += len(page_text)
 
@@ -585,12 +628,32 @@ class DocumentExtractor:
 
         full_extracted_text = "\n\n".join(combined_text_lines)
         lang_info = DocumentExtractor.detect_language(full_extracted_text)
+        extraction_method = (
+            "hybrid" if (any_ocr_used and any_native_used) else ("ocr" if any_ocr_used else "native")
+        )
+        conf_vals = [float(p["confidence"]) for p in page_provenance if p.get("confidence") is not None]
+        avg_conf = round(sum(conf_vals) / len(conf_vals), 3) if conf_vals else None
+        is_partial = bool(ocr_budget_exceeded or (full_extracted_text.strip() and (any_ocr_unavailable or any_ocr_failed)))
+        if full_extracted_text.strip():
+            doc_status = "partial" if is_partial else "complete"
+        elif any_ocr_unavailable:
+            doc_status = "ocr_unavailable"
+        elif any_ocr_failed:
+            doc_status = "ocr_failed"
+        else:
+            doc_status = "failed"
 
         return {
             "text": full_extracted_text,
             "pages": pages_content,
             "page_count": page_count,
             "is_scanned": is_scanned_doc,
+            "ocr_used": any_ocr_used,
+            "page_provenance": page_provenance,
+            "extraction_method": extraction_method,
+            "confidence": avg_conf,
+            "status": doc_status,
+            "partial": is_partial,
             "layout": "three_column" if any(p.get("column_count") == 3 for p in pages_content) else ("multi_column" if any(p["is_two_column"] for p in pages_content) else "single_column"),
             "header_name_hint": header_name_hint,
             "language": lang_info,
@@ -964,11 +1027,23 @@ class DocumentExtractor:
         if not extracted_text.strip():
             warnings.append("Image resume processed. For best extraction fidelity from photographed documents, ensure high resolution and clear lighting.")
 
+        has_img_text = bool(extracted_text.strip())
         return {
             "text": extracted_text,
             "pages": [{"page_number": 1, "text": extracted_text, "char_count": len(extracted_text)}],
             "page_count": page_count,
             "is_scanned": True,
+            "ocr_used": has_img_text,
+            "page_provenance": [{
+                "page": 1,
+                "method": "ocr",
+                "confidence": None,
+                "char_count": len(extracted_text),
+                "status": "ok" if has_img_text else "empty",
+            }],
+            "extraction_method": "ocr",
+            "status": "complete" if has_img_text else "failed",
+            "partial": False,
             "layout": "image_ocr",
             "links": [],
             "warnings": warnings

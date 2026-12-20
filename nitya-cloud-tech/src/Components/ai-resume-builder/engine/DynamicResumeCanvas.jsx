@@ -122,6 +122,7 @@ export function DynamicResumeCanvas({
     personalInfo = {},
     professionalSummary = '',
     experience = [],
+    internships = [],
     education = [],
     skills = [],
     projects = [],
@@ -129,6 +130,7 @@ export function DynamicResumeCanvas({
     publications = [],
     awards = [],
     achievements = [],
+    volunteerExperience = [],
     languages = [],
     customSections = [],
   } = resumeData;
@@ -1393,22 +1395,107 @@ export function DynamicResumeCanvas({
     );
   };
 
+  const renderInternships = () => {
+    if (!isVisible('internships') || !internships || internships.length === 0) return null;
+    return (
+      <section className="mb-3">
+        <SectionHeading title="Internships" icon={Briefcase} />
+        <div className="space-y-2">
+          {internships.map((item, idx) => {
+            const role = item.role || item.title || item.position || 'Intern';
+            const org = item.organization || item.company || '';
+            const period = item.duration || [item.startDate, item.endDate].filter(Boolean).join(' – ');
+            const bullets = item.responsibilities || item.bullets || [];
+            return (
+              <div key={item.id || idx} className="break-inside-avoid">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="font-semibold" style={{ fontSize: `${baseFontSize + 0.5}px`, color: textColor }}>
+                    {role}{org ? <span style={{ color: accentColor }}> — {org}</span> : null}
+                  </div>
+                  {period ? (
+                    <div className="text-[11px] shrink-0" style={{ color: mutedText }}>{period}</div>
+                  ) : null}
+                </div>
+                {Array.isArray(bullets) && bullets.length > 0 && (
+                  <ul className="list-disc pl-4 mt-1 space-y-0.5" style={{ fontSize: `${baseFontSize}px`, color: textColor }}>
+                    {bullets.map((b, bi) => (
+                      <li key={bi}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  const renderVolunteer = () => {
+    if (!isVisible('volunteer') || !volunteerExperience || volunteerExperience.length === 0) return null;
+    return (
+      <section className="mb-3">
+        <SectionHeading title="Volunteer Experience" icon={Briefcase} />
+        <div className="space-y-1.5">
+          {volunteerExperience.map((vol, idx) => (
+            <div key={vol.id || idx} className="break-inside-avoid">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="font-semibold" style={{ fontSize: `${baseFontSize + 0.25}px`, color: textColor }}>
+                  {vol.role || 'Volunteer'}{vol.organization ? ` — ${vol.organization}` : ''}
+                </div>
+                {vol.duration ? (
+                  <div className="text-[11px] shrink-0" style={{ color: mutedText }}>{vol.duration}</div>
+                ) : null}
+              </div>
+              {vol.description ? (
+                <div className="mt-0.5" style={{ fontSize: `${baseFontSize}px`, color: textColor }}>{vol.description}</div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  };
+
   const renderCustomSections = () => {
     if (!customSections || customSections.length === 0) return null;
 
     return (
       <>
         {customSections.map((sec, idx) => {
-          if (!sec.title || !sec.content) return null;
+          const secTitle = sec?.title || sec?.sectionTitle || '';
+          const secContent = sec?.content || '';
+          const secItems = Array.isArray(sec?.items) ? sec.items : [];
+          if (!secTitle || (!secContent && secItems.length === 0)) return null;
           return (
-            <section key={idx} className="mb-3">
-              <SectionHeading title={sec.title} icon={Briefcase} />
-              <div
-                className="leading-relaxed whitespace-pre-line"
-                style={{ fontSize: `${baseFontSize}px`, color: textColor }}
-              >
-                {sec.content}
-              </div>
+            <section key={sec?.id || idx} className="mb-3">
+              <SectionHeading title={secTitle} icon={Briefcase} />
+              {secContent ? (
+                <div
+                  className="leading-relaxed whitespace-pre-line"
+                  style={{ fontSize: `${baseFontSize}px`, color: textColor }}
+                >
+                  {secContent}
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {secItems.map((it, ii) => (
+                    <div key={ii} className="break-inside-avoid">
+                      {(it.title || it.date) && (
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold" style={{ fontSize: `${baseFontSize}px`, color: textColor }}>
+                            {it.title}{it.subtitle ? ` — ${it.subtitle}` : ''}
+                          </span>
+                          {it.date ? <span className="text-[11px] shrink-0" style={{ color: mutedText }}>{it.date}</span> : null}
+                        </div>
+                      )}
+                      {it.description ? (
+                        <div style={{ fontSize: `${baseFontSize}px`, color: textColor }}>{it.description}</div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}
@@ -1442,6 +1529,8 @@ export function DynamicResumeCanvas({
             const renderer = sectionMap[secKey];
             return renderer ? <React.Fragment key={secKey}>{renderer()}</React.Fragment> : null;
           })}
+          {renderInternships()}
+          {renderVolunteer()}
           {renderCustomSections()}
         </div>
       );
@@ -1481,6 +1570,8 @@ export function DynamicResumeCanvas({
             const renderer = sectionMap[secKey];
             return renderer ? <React.Fragment key={secKey}>{renderer()}</React.Fragment> : null;
           })}
+          {renderInternships()}
+          {renderVolunteer()}
           {renderCustomSections()}
         </div>
       );
@@ -1506,6 +1597,8 @@ export function DynamicResumeCanvas({
           const renderer = sectionMap[secKey];
           return renderer ? <React.Fragment key={secKey}>{renderer()}</React.Fragment> : null;
         })}
+        {renderInternships()}
+        {renderVolunteer()}
         {renderCustomSections()}
       </div>
     );

@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.services.ai import AIProviderError, extract_json, get_provider
 from app.services.ai.cache_service import ai_cache
 from app.services.resume.extract import detect_kind, extract as simple_extract
+from app.services.resume.ocr import extract_image_bytes_with_ocr, extract_pdf_pages_with_ocr
 from app.services.resume.parse import parse_resume as simple_parse_resume
 from app.services.resume.schema import (
     ENGINE_VERSION,
@@ -417,6 +418,9 @@ def _detect_universal_kind(filename: str, content: bytes) -> str:
     return "unsupported"
 
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB hard safety cap
+
+
 async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[str, Any]:
     """Run the shared layout-aware universal extraction pipeline asynchronously."""
     clean_name = (filename or "resume.pdf").strip()
@@ -425,7 +429,20 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "extraction_status": "failed",
             "kind": "empty",
             "raw_text": "",
+            "ocr_used": False,
+            "page_provenance": [],
             "warnings": ["Uploaded file is empty."],
+            "profile": {},
+            "studio_data": {},
+        }
+    if len(content) > MAX_UPLOAD_BYTES:
+        return {
+            "extraction_status": "failed",
+            "kind": "oversized",
+            "raw_text": "",
+            "ocr_used": False,
+            "page_provenance": [],
+            "warnings": [f"Uploaded file exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB safety limit."],
             "profile": {},
             "studio_data": {},
         }
@@ -436,6 +453,8 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "extraction_status": "unsupported",
             "kind": kind,
             "raw_text": "",
+            "ocr_used": False,
+            "page_provenance": [],
             "warnings": [f"Unsupported or mismatched file type for '{clean_name}'."],
             "profile": {},
             "studio_data": {},
@@ -459,23 +478,67 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         ext_meta = DocumentExtractor.extract_document(str(tmp_path), filename=clean_name)
         raw_text = str(ext_meta.get("text") or "")
         warnings = list(ext_meta.get("warnings") or [])
-        ocr_used = False
+        ocr_used = bool(ext_meta.get("ocr_used"))
+        page_provenance: List[Dict[str, Any]] = list(ext_meta.get("page_provenance") or [])
+        extraction_method = str(ext_meta.get("extraction_method") or ("ocr" if ocr_used else "native"))
+        doc_confidence: Optional[float] = ext_meta.get("confidence")
+        ext_status = str(ext_meta.get("status") or "")
+        ext_partial = bool(ext_meta.get("partial"))
+        ocr_status_override: Optional[str] = (
+            ext_status if ext_status in ("ocr_unavailable", "ocr_failed", "partial") else None
+        )
 
-        # Fallback to simple_extract (which includes Tesseract OCR fallback for scanned PDFs) if empty
-        if not raw_text.strip() and kind in ("pdf", "docx"):
+        # Page-level OCR fallback ONLY when DocumentExtractor did not already produce text/provenance
+        if kind in ("png", "jpg", "webp") and not raw_text.strip() and not page_provenance:
+            o_img = extract_image_bytes_with_ocr(content)
+            warnings.extend(o_img["warnings"])
+            page_provenance = o_img["page_provenance"]
+            extraction_method = "ocr"
+            if o_img["text"].strip():
+                raw_text = o_img["text"]
+                ocr_used = o_img["ocr_used"]
+                doc_confidence = page_provenance[0].get("confidence") if page_provenance else None
+            else:
+                ocr_status_override = o_img["status"]
+        elif kind == "pdf" and (not raw_text.strip() or (ext_meta.get("is_scanned") and not page_provenance)):
+            o_pdf = extract_pdf_pages_with_ocr(content)
+            warnings.extend(o_pdf["warnings"])
+            page_provenance = o_pdf["page_provenance"]
+            has_nat = any(p.get("method") == "native" and p.get("status") == "ok" for p in page_provenance)
+            has_ocr = any(p.get("method") == "ocr" and p.get("status") == "ok" for p in page_provenance)
+            extraction_method = "hybrid" if (has_nat and has_ocr) else ("ocr" if has_ocr else "native")
+            c_vals = [float(p["confidence"]) for p in page_provenance if p.get("confidence") is not None]
+            doc_confidence = round(sum(c_vals) / len(c_vals), 3) if c_vals else None
+            if o_pdf["text"].strip():
+                raw_text = o_pdf["text"]
+                ocr_used = o_pdf["ocr_used"]
+                if o_pdf["status"] == "partial":
+                    ocr_status_override = "partial"
+                    ext_partial = True
+            else:
+                ocr_status_override = o_pdf["status"]
+        elif not raw_text.strip() and kind == "docx":
             s_ext = simple_extract(clean_name, content)
             warnings.extend(s_ext.warnings)
             if s_ext.text.strip():
                 raw_text = s_ext.text
-                ocr_used = s_ext.ocr_used
 
         if not raw_text.strip():
+            empty_status = ocr_status_override or "failed"
             return {
-                "extraction_status": "failed",
+                "extraction_status": empty_status,
+                "status": empty_status,
+                "partial": False,
                 "kind": kind,
                 "raw_text": "",
                 "pages": int(ext_meta.get("page_count") or 1),
                 "ocr_used": ocr_used,
+                "extraction_method": extraction_method,
+                "confidence": doc_confidence,
+                "page_provenance": page_provenance,
+                "chunks_total": 0,
+                "chunks_processed": 0,
+                "unprocessed_chars": 0,
                 "warnings": warnings or ["No readable text could be extracted."],
                 "profile": {},
                 "studio_data": {},
@@ -609,16 +672,29 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             )
             status = "partial"
 
+        final_status = ocr_status_override or status
+        is_partial = bool(ext_partial or final_status == "partial" or chunk_cov["unprocessed_chars"] > 0)
+        if is_partial and final_status == "complete":
+            final_status = "partial"
+
         out_payload = {
             "schema_version": SCHEMA_VERSION,
             "engine_version": ENGINE_VERSION,
-            "extraction_status": status,
+            "extraction_status": final_status,
+            "status": final_status,
+            "partial": is_partial,
             "kind": kind,
             "raw_text": raw_text,
             "pages": int(ext_meta.get("page_count") or 1),
             "ocr_used": ocr_used,
+            "extraction_method": extraction_method,
+            "confidence": doc_confidence if doc_confidence is not None else validation.get("confidence", 0.85),
+            "page_provenance": page_provenance,
             "llm_enriched": llm_enriched,
             "chunk_coverage": chunk_cov,
+            "chunks_total": chunk_cov["chunks_total"],
+            "chunks_processed": chunk_cov["chunks_processed"],
+            "unprocessed_chars": chunk_cov["unprocessed_chars"],
             "warnings": all_warnings[:15],
             "profile": validated_profile,
             "studio_data": studio_dump,

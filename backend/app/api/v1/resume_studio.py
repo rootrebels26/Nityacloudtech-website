@@ -52,12 +52,16 @@ class SuggestRolesRequest(BaseModel):
 
 class StudioATSRequest(BaseModel):
     resume_data: Dict[str, Any]
-    job_description: Optional[str] = None
+    target_role: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
+    job_description: Optional[str] = Field(default=None, max_length=15000)
 
 
 class ImproveBulletRequest(BaseModel):
     bullet: str = Field(min_length=3, max_length=2000)
     target_role: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
+    job_description: str = Field(default="", max_length=4000)
     context: str = Field(default="", max_length=500)
 
 
@@ -66,11 +70,14 @@ class ImproveProjectRequest(BaseModel):
     description: str = Field(default="", max_length=3000)
     tech_stack: List[str] = Field(default_factory=list)
     target_role: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
+    job_description: str = Field(default="", max_length=4000)
 
 
 class GenerateSummaryRequest(BaseModel):
     personal_info: Dict[str, Any] = Field(default_factory=dict)
     target_role: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
     experience: List[Dict[str, Any]] = Field(default_factory=list)
     projects: List[Dict[str, Any]] = Field(default_factory=list)
     skills: List[Dict[str, Any]] = Field(default_factory=list)
@@ -192,6 +199,8 @@ async def ats_analyze_studio(
 ) -> dict:
     req = ATSAnalyzeRequest(
         resume_data=payload.resume_data,
+        target_role=payload.target_role or "",
+        target_company=payload.target_company or "",
         job_description=payload.job_description or "",
     )
     res = await analyze_ats_compatibility(req)
@@ -237,6 +246,8 @@ async def improve_bullet_studio(
         StudioImproveBulletReq(
             bullet=payload.bullet,
             target_role=payload.target_role or None,
+            target_company=payload.target_company or None,
+            job_description=payload.job_description or None,
         )
     )
     variants = [opt.text for opt in res.options] or [payload.bullet]
@@ -257,6 +268,8 @@ async def improve_project_studio(
             description=payload.description,
             technologies=payload.tech_stack,
             target_role=payload.target_role or None,
+            target_company=payload.target_company or None,
+            job_description=payload.job_description or None,
         )
     )
     usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "improve_project", should_meter)
@@ -276,6 +289,8 @@ class ReviewRequest(BaseModel):
 
 class TailorRequest(BaseModel):
     resume_data: Dict[str, Any]
+    target_role: str = Field(default="", max_length=160)
+    target_company: str = Field(default="", max_length=160)
     job_description: str = Field(min_length=10, max_length=15000)
 
 
@@ -302,6 +317,9 @@ async def tailor_resume_studio(
         StudioTailorReq(
             resume_data=payload.resume_data,
             job_description=payload.job_description,
+            job_title=payload.target_role or None,
+            target_role=payload.target_role or None,
+            target_company=payload.target_company or None,
         )
     )
     usage = _studio_consume(db, user, METRIC_RESUME, "tailor", should_meter)
@@ -326,6 +344,7 @@ async def generate_summary_studio(
         education=payload.education,
         certifications=payload.certifications,
         job_description=payload.job_description,
+        target_company=payload.target_company,
         length=payload.length,
     )
     usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "generate_summary", should_meter)

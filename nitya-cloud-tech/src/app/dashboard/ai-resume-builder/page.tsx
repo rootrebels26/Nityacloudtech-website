@@ -132,6 +132,7 @@ export default function AIResumeBuilderPage() {
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
 
+  const [targetCompany, setTargetCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [atsReport, setAtsReport] = useState<ATSReport | null>(null);
   const [atsLoading, setAtsLoading] = useState(false);
@@ -155,17 +156,78 @@ export default function AIResumeBuilderPage() {
   const [layoutAdvice, setLayoutAdvice] = useState<string>("");
   const [zoom, setZoom] = useState(0.76);
 
-  // 40-step Undo/Redo stack
-  const historyRef = useRef<StudioResumeData[]>([]);
-  const historyIdxRef = useRef<number>(-1);
+  // Optimized 50-step Undo/Redo stack: immutable snapshots, JSON dedup,
+  // 450ms typing coalescing, reactive step counters, and keyboard shortcuts.
+  const MAX_HISTORY = 50;
+  const COALESCE_MS = 450;
 
-  const pushHistory = useCallback((snapshot: StudioResumeData) => {
-    const stack = historyRef.current.slice(0, historyIdxRef.current + 1);
-    stack.push(snapshot);
-    if (stack.length > 40) stack.shift();
-    historyRef.current = stack;
-    historyIdxRef.current = stack.length - 1;
+  const cloneSnapshot = useCallback((data: StudioResumeData): StudioResumeData => {
+    try {
+      return typeof structuredClone === "function"
+        ? structuredClone(data)
+        : (JSON.parse(JSON.stringify(data)) as StudioResumeData);
+    } catch {
+      return data;
+    }
   }, []);
+
+  const historyRef = useRef<StudioResumeData[]>([cloneSnapshot(resumeData)]);
+  const historyIdxRef = useRef<number>(0);
+  const lastJsonRef = useRef<string>(JSON.stringify(resumeData));
+  const lastPushAtRef = useRef<number>(0);
+  const [historyMeta, setHistoryMeta] = useState<{ idx: number; len: number }>({
+    idx: 0,
+    len: 1,
+  });
+
+  const resetHistory = useCallback(
+    (snapshot: StudioResumeData) => {
+      const cloned = cloneSnapshot(snapshot);
+      historyRef.current = [cloned];
+      historyIdxRef.current = 0;
+      lastJsonRef.current = JSON.stringify(cloned);
+      lastPushAtRef.current = 0;
+      setHistoryMeta({ idx: 0, len: 1 });
+    },
+    [cloneSnapshot],
+  );
+
+  const pushHistory = useCallback(
+    (snapshot: StudioResumeData) => {
+      let nextJson = "";
+      try {
+        nextJson = JSON.stringify(snapshot);
+      } catch {
+        nextJson = "";
+      }
+      if (nextJson && nextJson === lastJsonRef.current) return;
+
+      const cloned = cloneSnapshot(snapshot);
+      const now = Date.now();
+      const canCoalesce =
+        historyIdxRef.current > 0 &&
+        historyIdxRef.current === historyRef.current.length - 1 &&
+        now - lastPushAtRef.current < COALESCE_MS;
+
+      if (canCoalesce) {
+        historyRef.current[historyIdxRef.current] = cloned;
+      } else {
+        const stack = historyRef.current.slice(0, historyIdxRef.current + 1);
+        stack.push(cloned);
+        if (stack.length > MAX_HISTORY) stack.shift();
+        historyRef.current = stack;
+        historyIdxRef.current = stack.length - 1;
+      }
+
+      if (nextJson) lastJsonRef.current = nextJson;
+      lastPushAtRef.current = now;
+      setHistoryMeta({
+        idx: historyIdxRef.current,
+        len: historyRef.current.length,
+      });
+    },
+    [cloneSnapshot],
+  );
 
   const updateData = useCallback(
     (next: StudioResumeData, recordHistory = true) => {
@@ -176,22 +238,59 @@ export default function AIResumeBuilderPage() {
     [pushHistory],
   );
 
-  const canUndo = historyIdxRef.current > 0;
-  const canRedo = historyIdxRef.current < historyRef.current.length - 1;
+  const canUndo = historyMeta.idx > 0;
+  const canRedo = historyMeta.idx < historyMeta.len - 1;
 
-  const handleUndo = () => {
-    if (!canUndo) return;
+  const handleUndo = useCallback(() => {
+    if (historyIdxRef.current <= 0) return;
     historyIdxRef.current -= 1;
-    setResumeData(historyRef.current[historyIdxRef.current]);
+    const snap = cloneSnapshot(historyRef.current[historyIdxRef.current]);
+    lastJsonRef.current = JSON.stringify(snap);
+    lastPushAtRef.current = 0;
+    setResumeData(snap);
     setDirty(true);
-  };
+    setHistoryMeta({
+      idx: historyIdxRef.current,
+      len: historyRef.current.length,
+    });
+  }, [cloneSnapshot]);
 
-  const handleRedo = () => {
-    if (!canRedo) return;
+  const handleRedo = useCallback(() => {
+    if (historyIdxRef.current >= historyRef.current.length - 1) return;
     historyIdxRef.current += 1;
-    setResumeData(historyRef.current[historyIdxRef.current]);
+    const snap = cloneSnapshot(historyRef.current[historyIdxRef.current]);
+    lastJsonRef.current = JSON.stringify(snap);
+    lastPushAtRef.current = 0;
+    setResumeData(snap);
     setDirty(true);
-  };
+    setHistoryMeta({
+      idx: historyIdxRef.current,
+      len: historyRef.current.length,
+    });
+  }, [cloneSnapshot]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        if (historyIdxRef.current > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        if (historyIdxRef.current < historyRef.current.length - 1) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
 
   const loadResumeRecord = useCallback(
     (rec: SavedResumeRecord) => {
@@ -204,11 +303,10 @@ export default function AIResumeBuilderPage() {
       setTitle(rec.title || "Untitled Resume");
       setResumeData(merged);
       setDirty(false);
-      historyRef.current = [merged];
-      historyIdxRef.current = 0;
+      resetHistory(merged);
       setAtsReport(null);
     },
-    [],
+    [resetHistory],
   );
 
   const fetchResumes = useCallback(async () => {
@@ -288,8 +386,7 @@ export default function AIResumeBuilderPage() {
     setTitle("Untitled Resume");
     setResumeData(empty);
     setDirty(false);
-    historyRef.current = [empty];
-    historyIdxRef.current = 0;
+    resetHistory(empty);
     setAtsReport(null);
     setShowSavedDrawer(false);
     setViewMode("start");
@@ -413,6 +510,7 @@ export default function AIResumeBuilderPage() {
         body: JSON.stringify({
           personal_info: resumeData.personalInfo,
           target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
           experience: resumeData.experience,
           projects: resumeData.projects,
           skills: resumeData.skills,
@@ -463,6 +561,8 @@ export default function AIResumeBuilderPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resume_data: resumeData,
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
           job_description: jobDescription || undefined,
         }),
       })
@@ -489,6 +589,8 @@ export default function AIResumeBuilderPage() {
         body: JSON.stringify({
           bullet: text,
           target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
+          job_description: jobDescription.slice(0, 3500),
         }),
       });
       const json = await res.json();
@@ -521,6 +623,8 @@ export default function AIResumeBuilderPage() {
           description: proj.description,
           tech_stack: proj.techStack || [],
           target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
+          job_description: jobDescription.slice(0, 3500),
         }),
       });
       const json = await res.json();
@@ -545,6 +649,8 @@ export default function AIResumeBuilderPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resume_data: resumeData,
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
           job_description: jobDescription,
         }),
       });
@@ -576,6 +682,8 @@ export default function AIResumeBuilderPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           resume_data: resumeData,
+          target_role: resumeData.personalInfo?.professionalTitle || "",
+          target_company: targetCompany.trim(),
           job_description: jobDescription,
         }),
       });
@@ -915,7 +1023,8 @@ export default function AIResumeBuilderPage() {
                 variant="ghost"
                 onClick={handleUndo}
                 disabled={!canUndo}
-                title="Undo"
+                title={`Undo (Ctrl+Z)${historyMeta.idx > 0 ? ` · ${historyMeta.idx} step${historyMeta.idx === 1 ? "" : "s"}` : ""}`}
+                aria-label="Undo last change"
               >
                 <Undo2 className="h-3.5 w-3.5" />
               </Button>
@@ -924,7 +1033,8 @@ export default function AIResumeBuilderPage() {
                 variant="ghost"
                 onClick={handleRedo}
                 disabled={!canRedo}
-                title="Redo"
+                title={`Redo (Ctrl+Y)${historyMeta.len - 1 - historyMeta.idx > 0 ? ` · ${historyMeta.len - 1 - historyMeta.idx} step${historyMeta.len - 1 - historyMeta.idx === 1 ? "" : "s"}` : ""}`}
+                aria-label="Redo last undone change"
               >
                 <Redo2 className="h-3.5 w-3.5" />
               </Button>
@@ -1241,6 +1351,26 @@ export default function AIResumeBuilderPage() {
                     ))}
                     {layoutAdvice && (
                       <span className="ml-auto text-emerald-400">{layoutAdvice}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={targetCompany}
+                      onChange={(e) => setTargetCompany(e.target.value)}
+                      placeholder="Optional: target company (e.g. Google, Razorpay, Infosys)"
+                    />
+                    {(targetCompany || jobDescription) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setTargetCompany("");
+                          setJobDescription("");
+                          setTailorReport(null);
+                        }}
+                      >
+                        Clear
+                      </Button>
                     )}
                   </div>
                   <Textarea

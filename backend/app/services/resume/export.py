@@ -276,6 +276,88 @@ def build_resume_docx(
             ap.paragraph_format.space_after = Pt(2)
             _style_run(ap.add_run(ach), tok["bullet_pt"], ink_rgb)
 
+    internships = data.get("internships") if isinstance(data.get("internships"), list) else []
+    if internships:
+        add_section("Internships")
+        for item in internships:
+            if not isinstance(item, dict):
+                continue
+            head = " — ".join(
+                str(item.get(k) or "").strip()
+                for k in ("role", "organization")
+                if item.get(k)
+            )
+            dur = str(item.get("duration") or "").strip()
+            if head or dur:
+                hp = doc.add_paragraph()
+                hp.paragraph_format.space_after = Pt(2)
+                hp.paragraph_format.keep_with_next = True
+                _style_run(hp.add_run(head or "Intern"), tok["body_pt"], ink_rgb, bold=True)
+                if dur:
+                    _style_run(hp.add_run(f" ({dur})"), tok["contact_pt"], muted_rgb)
+            for bullet in _str_list(item.get("responsibilities") or item.get("bullets")):
+                bp = doc.add_paragraph(style="List Bullet")
+                bp.paragraph_format.space_after = Pt(2)
+                _style_run(bp.add_run(bullet), tok["bullet_pt"], ink_rgb)
+
+    publications = data.get("publications") if isinstance(data.get("publications"), list) else []
+    if publications:
+        add_section("Publications")
+        for pub in publications:
+            line = str(pub.get("title") or "").strip() if isinstance(pub, dict) else str(pub).strip()
+            if line:
+                pp = doc.add_paragraph(style="List Bullet")
+                pp.paragraph_format.space_after = Pt(2)
+                _style_run(pp.add_run(line), tok["bullet_pt"], ink_rgb)
+
+    volunteer = data.get("volunteerExperience") if isinstance(data.get("volunteerExperience"), list) else []
+    if volunteer:
+        add_section("Volunteer Experience")
+        for vol in volunteer:
+            if not isinstance(vol, dict):
+                continue
+            line = " — ".join(str(vol.get(k) or "").strip() for k in ("role", "organization", "duration") if vol.get(k))
+            if line:
+                vp = doc.add_paragraph(style="List Bullet")
+                vp.paragraph_format.space_after = Pt(2)
+                _style_run(vp.add_run(line), tok["bullet_pt"], ink_rgb)
+
+    languages = data.get("languages") if isinstance(data.get("languages"), list) else []
+    if languages:
+        lang_strs = [
+            (f"{l.get('name')} ({l.get('proficiency')})" if isinstance(l, dict) and l.get("proficiency") else (str(l.get("name")) if isinstance(l, dict) else str(l))).strip()
+            for l in languages
+            if (l.get("name") if isinstance(l, dict) else l)
+        ]
+        if lang_strs:
+            add_section("Languages")
+            lp = doc.add_paragraph()
+            lp.paragraph_format.space_after = Pt(2)
+            _style_run(lp.add_run(" • ".join(lang_strs)), tok["body_pt"], ink_rgb)
+
+    custom_sections = data.get("customSections") if isinstance(data.get("customSections"), list) else []
+    for sec in custom_sections:
+        if not isinstance(sec, dict):
+            continue
+        sec_title = str(sec.get("sectionTitle") or sec.get("title") or "").strip()
+        sec_content = str(sec.get("content") or "").strip()
+        sec_items = sec.get("items") if isinstance(sec.get("items"), list) else []
+        if not sec_title or (not sec_content and not sec_items):
+            continue
+        add_section(sec_title)
+        if sec_content:
+            cp = doc.add_paragraph()
+            cp.paragraph_format.space_after = Pt(2)
+            _style_run(cp.add_run(sec_content), tok["body_pt"], ink_rgb)
+        for it in sec_items:
+            if not isinstance(it, dict):
+                continue
+            line = " — ".join(str(it.get(k) or "").strip() for k in ("title", "subtitle", "description") if it.get(k))
+            if line:
+                ip = doc.add_paragraph(style="List Bullet")
+                ip.paragraph_format.space_after = Pt(2)
+                _style_run(ip.add_run(line), tok["bullet_pt"], ink_rgb)
+
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
@@ -400,6 +482,69 @@ def build_resume_pdf(
     if achievements:
         a_html = "".join(f"<li>{html.escape(a)}</li>" for a in achievements)
         blocks.append(f"<div class='entry'><h2>Achievements</h2><ul>{a_html}</ul></div>")
+
+    internships = data.get("internships") if isinstance(data.get("internships"), list) else []
+    if internships:
+        i_html = []
+        for item in internships:
+            if not isinstance(item, dict):
+                continue
+            head = " — ".join(html.escape(str(item.get(k)).strip()) for k in ("role", "organization") if item.get(k))
+            dur = str(item.get("duration") or "").strip()
+            if dur:
+                head += f" <span class='muted'>({html.escape(dur)})</span>"
+            bs = "".join(f"<li>{html.escape(b)}</li>" for b in _str_list(item.get("responsibilities") or item.get("bullets")))
+            i_html.append(f"<div class='entry'><p class='entry-title'>{head or 'Intern'}</p>{f'<ul>{bs}</ul>' if bs else ''}</div>")
+        if i_html:
+            blocks.append(f"<h2>Internships</h2>{''.join(i_html)}")
+
+    publications = data.get("publications") if isinstance(data.get("publications"), list) else []
+    if publications:
+        p_html = "".join(
+            f"<li>{html.escape(str(p.get('title') or '').strip() if isinstance(p, dict) else str(p).strip())}</li>"
+            for p in publications
+            if (p.get("title") if isinstance(p, dict) else p)
+        )
+        if p_html:
+            blocks.append(f"<div class='entry'><h2>Publications</h2><ul>{p_html}</ul></div>")
+
+    volunteer = data.get("volunteerExperience") if isinstance(data.get("volunteerExperience"), list) else []
+    if volunteer:
+        v_html = "".join(
+            f"<li>{html.escape(' — '.join(str(v.get(k) or '').strip() for k in ('role', 'organization', 'duration') if v.get(k)))}</li>"
+            for v in volunteer if isinstance(v, dict)
+        )
+        if v_html:
+            blocks.append(f"<div class='entry'><h2>Volunteer Experience</h2><ul>{v_html}</ul></div>")
+
+    languages = data.get("languages") if isinstance(data.get("languages"), list) else []
+    if languages:
+        lang_strs = [
+            html.escape((f"{l.get('name')} ({l.get('proficiency')})" if isinstance(l, dict) and l.get("proficiency") else (str(l.get("name")) if isinstance(l, dict) else str(l))).strip())
+            for l in languages
+            if (l.get("name") if isinstance(l, dict) else l)
+        ]
+        if lang_strs:
+            blocks.append(f"<div class='entry'><h2>Languages</h2><p>{' &bull; '.join(lang_strs)}</p></div>")
+
+    custom_sections = data.get("customSections") if isinstance(data.get("customSections"), list) else []
+    for sec in custom_sections:
+        if not isinstance(sec, dict):
+            continue
+        sec_title = str(sec.get("sectionTitle") or sec.get("title") or "").strip()
+        sec_content = str(sec.get("content") or "").strip()
+        sec_items = sec.get("items") if isinstance(sec.get("items"), list) else []
+        if not sec_title or (not sec_content and not sec_items):
+            continue
+        if sec_content:
+            blocks.append(f"<div class='entry'><h2>{html.escape(sec_title)}</h2><p>{html.escape(sec_content)}</p></div>")
+        else:
+            li_html = "".join(
+                f"<li>{html.escape(' — '.join(str(it.get(k) or '').strip() for k in ('title', 'subtitle', 'description') if it.get(k)))}</li>"
+                for it in sec_items if isinstance(it, dict)
+            )
+            if li_html:
+                blocks.append(f"<div class='entry'><h2>{html.escape(sec_title)}</h2><ul>{li_html}</ul></div>")
 
     html_doc = f"""
     <html>

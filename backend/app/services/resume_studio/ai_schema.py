@@ -4,6 +4,8 @@ from typing import List, Optional, Dict, Any
 class GenerateSummaryRequest(BaseModel):
     role: str = ""
     target_role: Optional[str] = None
+    target_company: Optional[str] = None
+    job_description: Optional[str] = None
     experience_level: str = "experienced" # fresher, student, experienced, executive
     key_skills: List[str] = Field(default_factory=list)
     existing_summary: Optional[str] = None
@@ -19,6 +21,8 @@ class ImproveBulletRequest(BaseModel):
     role: Optional[str] = None
     company: Optional[str] = None
     target_role: Optional[str] = None
+    target_company: Optional[str] = None
+    job_description: Optional[str] = None
 
 class BulletOption(BaseModel):
     text: str
@@ -34,6 +38,8 @@ class ImproveProjectRequest(BaseModel):
     description: str
     technologies: List[str] = Field(default_factory=list)
     target_role: Optional[str] = None
+    target_company: Optional[str] = None
+    job_description: Optional[str] = None
 
 class ImproveProjectResponse(BaseModel):
     improved_description: str

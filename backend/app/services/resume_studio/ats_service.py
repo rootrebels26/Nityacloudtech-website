@@ -484,6 +484,21 @@ async def analyze_ats_compatibility(request: ATSAnalyzeRequest) -> ATSAnalyzeRes
         details=[f"{len(skills)} categories populated"]
     )
 
+    t_role = " ".join(str(request.target_role or "").split())[:160]
+    t_comp = " ".join(str(request.target_company or "").split())[:160]
+    if t_comp or t_role:
+        target_label = " at ".join(x for x in (t_role, t_comp) if x)
+        detailed_checks.append({
+            "id": len(detailed_checks) + 1,
+            "name": "Target Context Alignment",
+            "category": "Job Context",
+            "status": "pass",
+            "severity": "info",
+            "explanation": f"Evaluated against target context: {target_label}. Company context guides terminology without inflating scores.",
+            "recommended_fix": "Paste the official job description for keyword-level matching.",
+            "evidence": target_label,
+        })
+
     return ATSAnalyzeResponse(
         compatibility_score=compatibility_score,
         readability_score=readability_score,

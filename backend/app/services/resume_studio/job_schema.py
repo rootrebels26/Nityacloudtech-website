@@ -34,6 +34,8 @@ class MatchResumeResponse(BaseModel):
 
 class ATSAnalyzeRequest(BaseModel):
     resume_data: Dict[str, Any]
+    target_role: Optional[str] = None
+    target_company: Optional[str] = None
     job_description: Optional[str] = None
 
 class ATSSectionFeedback(BaseModel):
@@ -59,6 +61,8 @@ class TailorResumeRequest(BaseModel):
     resume_data: Dict[str, Any]
     job_description: str
     job_title: Optional[str] = None
+    target_role: Optional[str] = None
+    target_company: Optional[str] = None
 
 class TailorSuggestion(BaseModel):
     section: str # summary, experience, skills, projects
