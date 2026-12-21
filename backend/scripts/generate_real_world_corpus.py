@@ -388,7 +388,9 @@ def _make_single_col_pdf(path: Path, p: Dict[str, Any], *, heading_style: str = 
     page = doc.new_page(width=595, height=842)
     y = 48
     if header_footer:
-        page.insert_text((42, 26), f"{p['email']}  |  {p['phone']}", fontsize=8.5, color=(0.3, 0.3, 0.3))
+        hf_bits = "  |  ".join(b for b in [p["email"], p["phone"], p["location"], p["linkedin"], p["github"]] if b)
+        hf_bits = hf_bits.replace("https://", "")
+        page.insert_text((42, 26), hf_bits, fontsize=7, color=(0.3, 0.3, 0.3))
         y = 56
     page.insert_text((42, y), p["name"], fontsize=20, fontname="helv")
     y += 18
@@ -402,7 +404,8 @@ def _make_single_col_pdf(path: Path, p: Dict[str, Any], *, heading_style: str = 
         page.insert_text((105, y), "|  GitHub" if p["github"] else "", fontsize=9.5, color=(0.1, 0.3, 0.7))
         if p["github"]:
             page.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(112, y - 10, 160, y + 4), "uri": p["github"]})
-        page.insert_text((170, y), f"|  {p['email']}  |  {p['phone']}", fontsize=9.5)
+        lh_bits = " | ".join(b for b in [p["location"], p["email"], p["phone"]] if b)
+        page.insert_text((170, y), f"|  {lh_bits}", fontsize=9.5)
     elif not header_footer:
         bits = " | ".join(b for b in [p["email"], p["phone"], p["location"], p["linkedin"], p["github"]] if b)
         page.insert_textbox(fitz.Rect(42, y - 10, 553, y + 22), bits, fontsize=8.5)
@@ -420,7 +423,7 @@ def _make_single_col_pdf(path: Path, p: Dict[str, Any], *, heading_style: str = 
         is_head = ln.isupper() and len(ln) <= 32 and not ln.startswith("-")
         if is_head:
             page.insert_text((42, y + 10), ln, fontsize=11, fontname="helv", color=(0.1, 0.15, 0.35))
-            y += 18
+            y += 22
         else:
             page.insert_textbox(
                 fitz.Rect(42, y, 553, y + 32),
@@ -429,7 +432,7 @@ def _make_single_col_pdf(path: Path, p: Dict[str, Any], *, heading_style: str = 
                 fontname="helv",
                 color=(0.1, 0.1, 0.1),
             )
-            y += 14 if len(ln) < 88 else 26
+            y += 20 if len(ln) < 88 else 32
 
     for extra_p in range(1, pages):
         ep = doc.new_page(width=595, height=842)
@@ -450,8 +453,9 @@ def _make_two_col_pdf(path: Path, p: Dict[str, Any], *, sidebar_right: bool = Fa
     page.draw_rect(fitz.Rect(0, 0, 595, 92), fill=(0.12, 0.18, 0.30))
     page.insert_text((36, 40), p["name"], fontsize=20, color=(1, 1, 1))
     page.insert_text((36, 62), p["headline"], fontsize=11, color=(0.85, 0.9, 1.0))
-    contact = " | ".join(b for b in [p["email"], p["phone"], p["location"]] if b)
-    page.insert_text((36, 78), contact, fontsize=9, color=(0.85, 0.9, 1.0))
+    contact = " | ".join(b for b in [p["email"], p["phone"], p["location"], p["linkedin"], p["github"]] if b)
+    contact = contact.replace("https://", "")
+    page.insert_text((36, 78), contact, fontsize=8, color=(0.85, 0.9, 1.0))
 
     if sidebar_right:
         main_x, main_w, side_x, side_w = 36, 340, 402, 160
@@ -484,27 +488,27 @@ def _make_two_col_pdf(path: Path, p: Dict[str, Any], *, sidebar_right: bool = Fa
     page.insert_text((main_x, my), "SUMMARY", fontsize=10.5, color=(0.12, 0.18, 0.30))
     my += 15
     page.insert_textbox(fitz.Rect(main_x, my, main_x + main_w, my + 48), p["summary"], fontsize=9.5)
-    my += 48
+    my += 52
     if p["experience"]:
         page.insert_text((main_x, my), "EXPERIENCE", fontsize=10.5, color=(0.12, 0.18, 0.30))
         my += 16
         for e in p["experience"]:
             page.insert_text((main_x, my), f"{e['title']} - {e['company']}", fontsize=9.5)
-            my += 13
+            my += 14
             page.insert_text((main_x, my), f"{e['start_date']} - {e['end_date']}", fontsize=8.5, color=(0.4, 0.4, 0.4))
-            my += 13
+            my += 14
             for b in e["bullets"]:
                 page.insert_textbox(fitz.Rect(main_x, my, main_x + main_w, my + 30), f"- {b}", fontsize=8.8)
-                my += 28
+                my += 34
     if p["projects"]:
-        my += 8
+        my += 10
         page.insert_text((main_x, my), "PROJECTS", fontsize=10.5, color=(0.12, 0.18, 0.30))
         my += 16
         for pr in p["projects"]:
             page.insert_text((main_x, my), f"{pr['name']} ({', '.join(pr['technologies'])})", fontsize=9.2)
-            my += 13
+            my += 14
             page.insert_textbox(fitz.Rect(main_x, my, main_x + main_w, my + 30), f"- {pr['description']}", fontsize=8.8)
-            my += 28
+            my += 34
     doc.save(str(path))
     doc.close()
 
@@ -513,15 +517,24 @@ def _make_three_col_pdf(path: Path, p: Dict[str, Any]) -> None:
     doc = fitz.open()
     page = doc.new_page(width=595, height=842)
     page.insert_text((36, 44), p["name"], fontsize=18)
-    page.insert_text((36, 62), f"{p['headline']} | {p['email']} | {p['phone']}", fontsize=9.5)
+    page.insert_text((36, 62), p["headline"], fontsize=9.5)
+    contact = " | ".join(b for b in [p["email"], p["phone"], p["location"], p["linkedin"], p["github"]] if b)
+    page.insert_text((36, 76), contact.replace("https://", ""), fontsize=8)
     cols = [36, 215, 395]
-    # Col 1: Skills
+    # Col 1: Skills + Certifications
     y = 95
     page.insert_text((cols[0], y), "SKILLS", fontsize=10)
     y += 15
     for sk in p["skills"]:
         page.insert_text((cols[0], y), f"- {sk}", fontsize=8.8)
         y += 13
+    if p["certifications"]:
+        y += 10
+        page.insert_text((cols[0], y), "CERTIFICATIONS", fontsize=10)
+        y += 14
+        for c in p["certifications"]:
+            page.insert_textbox(fitz.Rect(cols[0], y, cols[0] + 165, y + 30), f"- {c}", fontsize=8.5)
+            y += 30
     # Col 2: Experience
     y = 95
     page.insert_text((cols[1], y), "EXPERIENCE", fontsize=10)
@@ -560,7 +573,12 @@ def _make_pil_resume_image(p: Dict[str, Any], *, width: int = 1240, height: int 
     draw.text((70, y), p["headline"], fill=(40, 40, 40), font=font_b)
     y += font_size + 18
     draw.text((70, y), f"{p['email']} | {p['phone']} | {p['location']}", fill="black", font=font)
-    y += font_size + 28
+    y += font_size + 8
+    social_bits = " | ".join(b for b in [p["linkedin"], p["github"], p["website"]] if b).replace("https://", "")
+    if social_bits:
+        draw.text((70, y), social_bits, fill=(40, 40, 40), font=font)
+        y += font_size + 8
+    y += 14
     for ln in _render_profile_text(p).splitlines()[3:]:
         is_h = ln.isupper() and len(ln) <= 32 and not ln.startswith("-")
         draw.text((70, y), ln[:90], fill="black", font=font_b if is_h else font)
@@ -577,9 +595,11 @@ def _make_scanned_pdf(path: Path, p: Dict[str, Any], *, pages: int = 1, rotate: 
     if mixed_native_first:
         np = doc.new_page(width=595, height=842)
         np.insert_text((42, 60), p["name"], fontsize=18)
-        np.insert_text((42, 82), f"{p['headline']} | {p['email']} | {p['phone']}", fontsize=10)
-        np.insert_text((42, 110), "SUMMARY", fontsize=11)
-        np.insert_textbox(fitz.Rect(42, 128, 553, 180), p["summary"], fontsize=10)
+        np.insert_text((42, 82), p["headline"], fontsize=10)
+        m_contact = " | ".join(b for b in [p["email"], p["phone"], p["location"], p["linkedin"], p["github"]] if b)
+        np.insert_text((42, 98), m_contact.replace("https://", ""), fontsize=8.5)
+        np.insert_text((42, 126), "SUMMARY", fontsize=11)
+        np.insert_textbox(fitz.Rect(42, 144, 553, 196), p["summary"], fontsize=10)
         img = _make_pil_resume_image(p, rotate=0)
         buf = io.BytesIO()
         img.save(buf, format="JPEG", quality=jpeg_quality)
@@ -607,7 +627,8 @@ def _make_docx(path: Path, p: Dict[str, Any], *, table_layout: bool = False) -> 
     sec.header.paragraphs[0].text = f"{p['email']} | {p['phone']}"
     d.add_heading(p["name"], level=0)
     d.add_paragraph(p["headline"])
-    d.add_paragraph(f"{p['location']} | {p['linkedin']}")
+    contact_bits = [b for b in [p["location"], p["linkedin"], p["github"], p["website"]] if b]
+    d.add_paragraph(" | ".join(contact_bits))
     if table_layout:
         tbl = d.add_table(rows=1, cols=2)
         c0, c1 = tbl.rows[0].cells

@@ -13,6 +13,7 @@ source evidence without requiring Neo4j or an external graph database:
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -50,14 +51,65 @@ class GraphEdge(BaseModel):
     source: str
     target: str
     relation: EdgeType
+    relation_kind: Literal["extracted", "inferred"] = "extracted"
     source_evidence: str = ""
 
 
 class ResumeKnowledgeGraph(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    graph_version: str = "1.0.0"
+    graph_version: str = "1.1.0"
     nodes: List[GraphNode] = Field(default_factory=list)
     edges: List[GraphEdge] = Field(default_factory=list)
+    contradictions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+def _detect_contradictions(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Deterministic date/relationship contradiction checks on extracted experience."""
+    out: List[Dict[str, Any]] = []
+    year_re = re.compile(r"(19|20)\d{2}")
+
+    def _year(s: str) -> Optional[int]:
+        m = year_re.search(s or "")
+        return int(m.group(0)) if m else None
+
+    by_employer: Dict[str, List[Dict[str, Any]]] = {}
+    for idx, exp in enumerate(data.get("experience") or [], start=1):
+        if not isinstance(exp, dict):
+            continue
+        comp = str(exp.get("company") or "").strip()
+        start = str(exp.get("start_date") or exp.get("startDate") or "").strip()
+        end = str(exp.get("end_date") or exp.get("endDate") or "").strip()
+        sy, ey = _year(start), _year(end)
+        if sy and ey and ey < sy:
+            out.append({
+                "code": "END_BEFORE_START",
+                "severity": "high",
+                "experience_index": idx,
+                "company": comp,
+                "message": f"Position #{idx} ({comp or 'unknown'}): end year {ey} precedes start year {sy}.",
+            })
+        if comp:
+            by_employer.setdefault(comp.lower(), []).append({"idx": idx, "start": sy, "end": ey})
+    for comp, positions in by_employer.items():
+        if len(positions) < 2:
+            continue
+        for i in range(len(positions)):
+            for j in range(i + 1, len(positions)):
+                a, b = positions[i], positions[j]
+                if not a["start"] or not b["start"]:
+                    continue
+                # Overlap when both have bounded ranges that intersect
+                a_end = a["end"] or 9999
+                b_end = b["end"] or 9999
+                if a["start"] <= b_end and b["start"] <= a_end and a["start"] != b["start"]:
+                    out.append({
+                        "code": "OVERLAPPING_EMPLOYMENT",
+                        "severity": "medium",
+                        "company": comp,
+                        "experience_indices": [a["idx"], b["idx"]],
+                        "message": f"Overlapping periods for positions #{a['idx']} and #{b['idx']} at {comp}.",
+                    })
+    return out
 
 
 def build_resume_knowledge_graph(profile: Dict[str, Any]) -> ResumeKnowledgeGraph:
@@ -76,10 +128,14 @@ def build_resume_knowledge_graph(profile: Dict[str, Any]) -> ResumeKnowledgeGrap
             )
         return nid
 
-    def _add_edge(src: str, tgt: str, rel: EdgeType, evidence: str = "") -> None:
+    def _add_edge(src: str, tgt: str, rel: EdgeType, evidence: str = "",
+                  relation_kind: Literal["extracted", "inferred"] = "extracted") -> None:
         eid = _stable_id("edge", f"{src}->{rel}->{tgt}")
         if eid not in edges:
-            edges[eid] = GraphEdge(id=eid, source=src, target=tgt, relation=rel, source_evidence=evidence[:200])
+            edges[eid] = GraphEdge(
+                id=eid, source=src, target=tgt, relation=rel,
+                relation_kind=relation_kind, source_evidence=evidence[:200],
+            )
 
     pname = str(data.get("name") or "Candidate").strip()
     person_id = _add_node("Person", pname, pname, {"headline": data.get("headline") or ""}, page=1, evidence=pname)
@@ -122,7 +178,8 @@ def build_resume_knowledge_graph(profile: Dict[str, Any]) -> ResumeKnowledgeGrap
             per_label = f"{start} - {end}".strip(" -")
             per_id = _add_node("EmploymentPeriod", f"{pos_id}:{per_label}", per_label,
                                {"start_date": start, "end_date": end}, page=page, evidence=per_label)
-            _add_edge(pos_id, per_id, "DURING_PERIOD")
+            # Period node is derived from separate date fields -> inferred relationship
+            _add_edge(pos_id, per_id, "DURING_PERIOD", relation_kind="inferred")
 
         for b_idx, bullet in enumerate(exp.get("bullets") or exp.get("responsibilities") or [], start=1):
             bs = str(bullet).strip()
@@ -165,4 +222,8 @@ def build_resume_knowledge_graph(profile: Dict[str, Any]) -> ResumeKnowledgeGrap
             cid = _add_node("Certification", cs, cs, page=1, evidence=cs)
             _add_edge(person_id, cid, "HOLDS_CERTIFICATION")
 
-    return ResumeKnowledgeGraph(nodes=list(nodes.values()), edges=list(edges.values()))
+    return ResumeKnowledgeGraph(
+        nodes=list(nodes.values()),
+        edges=list(edges.values()),
+        contradictions=_detect_contradictions(data),
+    )

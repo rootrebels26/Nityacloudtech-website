@@ -13,7 +13,7 @@ import io
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger("nitya.resume")
 
@@ -147,6 +147,60 @@ def detect_kind(filename: str, data: bytes) -> str:
     if name.endswith((".pdf", ".docx")):
         return "mismatch"
     return "unknown"
+
+
+_OCR_KEYWORD_RES = {
+    "linkedin": re.compile(r"link\s*[eé]\s*d\s*[ií]\s*n", re.IGNORECASE),
+    "github": re.compile(r"g\s*i\s*t\s*h\s*u\s*b", re.IGNORECASE),
+}
+_OCR_URL_TOKEN = re.compile(r"^[A-Za-z0-9./\-_:%?=&#~]+$")
+_OCR_OTHER_DOMAINS = {
+    "linkedin": ("github.com",),
+    "github": ("linkedin.com",),
+}
+
+
+def recover_ocr_social_links(text: str) -> Dict[str, str]:
+    """Recover LinkedIn/GitHub URLs from OCR text where URLs may be space-broken.
+
+    Tesseract frequently inserts spaces inside URLs on scanned resumes (e.g.
+    ``linkedin.com/in/priya nair-data`` or ``Linked In com/in/x``). This matches
+    the platform keyword (tolerating OCR noise), joins the following URL-like
+    tokens, and extracts the platform URL. The recovered URL is always
+    reconstructible from source text (never invented); scheme is normalized to
+    https when absent.
+    """
+    result: Dict[str, str] = {"linkedin": "", "github": ""}
+    if not text or not text.strip():
+        return result
+    for platform, kw_re in _OCR_KEYWORD_RES.items():
+        m = kw_re.search(text)
+        if not m:
+            continue
+        tail = text[m.end():m.end() + 160].lstrip()
+        kept: List[str] = []
+        for tok in tail.split():
+            if not _OCR_URL_TOKEN.match(tok):
+                break
+            if any(d in tok.lower() for d in _OCR_OTHER_DOMAINS[platform]):
+                break
+            joined = "".join(kept)
+            has_punct = bool(re.search(r"[./\-_%:?=&#~]", tok))
+            if not has_punct and not (joined and joined[-1] in "/."):
+                break
+            kept.append(tok)
+            if len(kept) >= 8:
+                break
+        candidate = platform + "".join(kept)
+        candidate = candidate.replace(f"{platform}com/", f"{platform}.com/")
+        url_m = re.search(rf"{platform}\.com/[A-Za-z0-9_\-/%.]+", candidate, re.IGNORECASE)
+        if not url_m or len(url_m.group(0)) < 12:
+            continue
+        url = url_m.group(0)
+        if not url.startswith(("http://", "https://")):
+            url = "https://" + url
+        result[platform] = url[:200]
+    return result
 
 
 def _extract_pdf(data: bytes) -> Tuple[str, int, List[str]]:

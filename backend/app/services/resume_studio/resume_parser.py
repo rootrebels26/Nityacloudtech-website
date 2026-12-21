@@ -1319,11 +1319,6 @@ async def parse_resume_document_pipeline(
             "requiresReview": not bool(edu.institution),
         })
 
-    from app.services.resume_studio.extraction_reconciliation import reconcile_extraction
-    from app.services.resume_studio.section_prompts import scan_and_strip_untrusted_lines
-    scrubbed_for_recon, _ = scan_and_strip_untrusted_lines(raw_text)
-    reconciliation = reconcile_extraction(resume_data.model_dump(), scrubbed_for_recon, layout_metadata)
-
     review_count = sum(1 for ev in evidence if ev.get("requiresReview"))
     resume_data.fieldEvidence = evidence
     resume_data.extractionReport = {

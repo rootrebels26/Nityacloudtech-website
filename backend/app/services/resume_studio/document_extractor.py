@@ -374,6 +374,28 @@ class DocumentExtractor:
 
                 enriched_text_blocks.append((b[0], b[1], b[2], b[3], enriched_text, b[5], b[6]))
 
+            # Normalize trapped headings: PyMuPDF sometimes merges a section heading
+            # into the preceding content block when their bounding boxes overlap.
+            # Split such blocks into per-line blocks so every heading stays an
+            # independent unit for reading order and section segmentation.
+            normalized_blocks = []
+            for b in enriched_text_blocks:
+                txt = str(b[4] or "").strip()
+                lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+                if len(lines) <= 1:
+                    normalized_blocks.append(b)
+                    continue
+                has_inner_heading = any(
+                    _looks_like_section_heading(ln) for ln in lines[1:]
+                )
+                if not has_inner_heading:
+                    normalized_blocks.append(b)
+                    continue
+                for ln in lines:
+                    synthetic_block_id += 1
+                    normalized_blocks.append((b[0], b[1], b[2], b[3], ln, synthetic_block_id, b[6]))
+            enriched_text_blocks = normalized_blocks
+
             raw_page_text = "".join(b[4] for b in enriched_text_blocks)
             if len(raw_page_text.strip()) > 40:
                 is_scanned_doc = False
@@ -462,19 +484,32 @@ class DocumentExtractor:
                                     best_cut = cut_x
 
                 if best_cut is not None:
-                    # Partition page into top spanning header, 2-column body band, and any bottom 1-column zone
+                    # Partition page into top spanning header, 2-column body band, and any bottom 1-column zone.
+                    # Only full-width banners (> 65% page width) stay spanning; medium-width blocks that
+                    # cross the cut remain column candidates and are assigned by overlap below.
                     col_pool = [
                         b for b in enriched_text_blocks
-                        if not (b[0] < best_cut - 4 and b[2] > best_cut + 4)
+                        if not (b[0] < best_cut - 4 and b[2] > best_cut + 4 and (b[2] - b[0]) > page_width * 0.65)
                     ]
                     lower_spanning = [
                         b for b in col_pool
-                        if b[0] < best_cut - 4 and b[2] > best_cut + 4 and b[1] >= page_height * 0.25
+                        if b[0] < best_cut - 4 and b[2] > best_cut + 4 and (b[2] - b[0]) > page_width * 0.65
+                        and b[1] >= page_height * 0.25
                     ]
                     bottom_zone_y = min((b[1] for b in lower_spanning), default=page_height + 1) - 35.0
                     col_pool_band = [b for b in col_pool if b[1] < bottom_zone_y]
                     left_col = [b for b in col_pool_band if b[2] <= best_cut + 4]
                     right_col = [b for b in col_pool_band if b[0] >= best_cut - 4]
+                    # Wide body blocks that fit neither column are assigned to the side
+                    # where they overlap most, keeping the columns in spatial order
+                    # instead of dropping them into the bottom spanning zone.
+                    assigned_ids = {b[5] for b in left_col} | {b[5] for b in right_col}
+                    for b in col_pool_band:
+                        if b[5] in assigned_ids:
+                            continue
+                        left_overlap = max(0.0, min(b[2], best_cut) - b[0])
+                        right_overlap = max(0.0, b[2] - max(b[0], best_cut))
+                        (left_col if left_overlap >= right_overlap else right_col).append(b)
                     is_two_column = True
                     column_count = 2
                     left_blocks = sorted(left_col, key=lambda b: (b[1], b[0]))
@@ -532,6 +567,9 @@ class DocumentExtractor:
                         sidebar_side = "right"
                     elif left_w > 0 and left_w < page_width * 0.34 and max(right_w, (max(b[2] for b in mid_blocks) - min(b[0] for b in mid_blocks)) if mid_blocks else 0) > left_w * 1.4:
                         sidebar_side = "left"
+                    import os as _os
+                    if _os.getenv("NCT_EXTRACT_DEBUG"):
+                        print(f"[DEBUG] right_sidebar_first={right_sidebar_first} sidebar_side={sidebar_side} left_w={left_w:.0f} right_w={right_w:.0f}")
 
                     if is_label_sidebar:
                         # Normalize wrapped 2-line sidebar labels (e.g. "PROFESSIONAL\nEXPERIENCE" -> "PROFESSIONAL EXPERIENCE")

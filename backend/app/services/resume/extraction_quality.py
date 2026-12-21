@@ -6,7 +6,7 @@ without trusting model self-reported confidence and without deleting source data
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 
 QualityStatus = Literal["VERIFIED", "NEEDS_REVIEW", "UNRESOLVED"]
 
@@ -15,7 +15,11 @@ def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
 
 
-def evaluate_extraction_quality(profile: Dict[str, Any], raw_text: str) -> Dict[str, Any]:
+def evaluate_extraction_quality(
+    profile: Dict[str, Any],
+    raw_text: str,
+    graph_contradictions: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
     """Audit canonical profile completeness, duplicates, associations, and grounding."""
     data = profile if isinstance(profile, dict) else {}
     contact = data.get("contact") or {}
@@ -74,6 +78,16 @@ def evaluate_extraction_quality(profile: Dict[str, Any], raw_text: str) -> Dict[
             "message": f"{len(conflicts)} native-vs-vision disagreement(s) preserved for review.",
         })
 
+    # Knowledge-graph date/relationship contradictions
+    contradictions = list(graph_contradictions or [])
+    if contradictions:
+        high_sev = sum(1 for c in contradictions if c.get("severity") == "high")
+        issues.append({
+            "code": "GRAPH_CONTRADICTIONS",
+            "severity": "high" if high_sev else "medium",
+            "message": f"{len(contradictions)} extracted relationship contradiction(s) (e.g. date order/overlap) flagged for review.",
+        })
+
     # Overall status decision
     has_critical = any(i["severity"] == "critical" for i in issues)
     has_high = any(i["severity"] == "high" for i in issues)
@@ -91,5 +105,6 @@ def evaluate_extraction_quality(profile: Dict[str, Any], raw_text: str) -> Dict[
         "ungrounded_employers": ungrounded_employers,
         "incomplete_experience": incomplete_exp,
         "vision_conflicts": len(conflicts),
+        "graph_contradictions": len(contradictions),
         "issues": issues,
     }

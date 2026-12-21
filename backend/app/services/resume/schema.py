@@ -23,8 +23,11 @@ class FieldProvenance(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     value: Any = None
+    original_value: Any = None
     source_text: str = ""
     source_page: Optional[int] = None
+    bbox: Optional[List[float]] = None
+    extraction_method: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     status: FieldStatus = "missing"
 
@@ -129,6 +132,12 @@ class CanonicalResumeProfile(BaseModel):
     education: List[CanonicalEducation] = Field(default_factory=list)
     certifications: List[str] = Field(default_factory=list)
     achievements: List[str] = Field(default_factory=list)
+    languages: List[Dict[str, Any]] = Field(default_factory=list)
+    publications: List[Dict[str, Any]] = Field(default_factory=list)
+    volunteer_experience: List[Dict[str, Any]] = Field(default_factory=list)
+    leadership: List[Dict[str, Any]] = Field(default_factory=list)
+    references: List[Dict[str, Any]] = Field(default_factory=list)
+    custom_sections: List[Dict[str, Any]] = Field(default_factory=list)
     extraction_status: str = "complete"
     layout_type: str = "single_column"
     page_count: int = 1
@@ -141,34 +150,77 @@ class CanonicalResumeProfile(BaseModel):
     llm_enriched: bool = False
 
 
-def build_field_provenance(profile: Dict[str, Any], raw_text: str) -> Dict[str, Dict[str, Any]]:
-    """Build deterministic evidence-backed provenance entries without inventing values."""
+def build_field_provenance(
+    profile: Dict[str, Any],
+    raw_text: str,
+    *,
+    extraction_method: str = "",
+    doc_confidence: Optional[float] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Build deterministic evidence-backed provenance entries without inventing values.
+
+    Confidence is calibrated by the document's own extraction signal: fields from
+    OCR/vision sources with low page confidence are marked lower than native-text
+    fields, and ungrounded values never claim high confidence.
+    """
     low = (raw_text or "").lower()
+    method = (extraction_method or "").strip().lower()
+    # Base confidence penalty from document-level extraction quality (0..1).
+    doc_pen = 0.0
+    if doc_confidence is not None:
+        try:
+            doc_pen = max(0.0, min(1.0, 1.0 - float(doc_confidence)))
+        except (TypeError, ValueError):
+            doc_pen = 0.0
+    if method == "ocr":
+        doc_pen = max(doc_pen, 0.08)
+    elif method == "hybrid":
+        doc_pen = max(doc_pen, 0.04)
+
+    def _conf(base: float) -> float:
+        return round(max(0.0, min(1.0, base - doc_pen * 0.5)), 3)
 
     def _entry(val: Any, *, high: float = 0.94, mid: float = 0.72) -> Dict[str, Any]:
         if val is None or val == "" or val == []:
             return {
                 "value": val,
+                "original_value": val,
                 "source_text": "",
                 "source_page": None,
+                "bbox": None,
+                "extraction_method": method,
                 "confidence": 0.0,
                 "status": "missing",
             }
         text_val = str(val).strip()
         if isinstance(val, (list, dict)):
+            count = len(val)
+            sample = ""
+            if isinstance(val, list) and val:
+                first = val[0]
+                if isinstance(first, dict):
+                    sample = str(first.get("name") or first.get("title") or first.get("company") or first.get("institution") or "").strip()[:80]
+                else:
+                    sample = str(first).strip()[:80]
             return {
                 "value": val,
-                "source_text": f"{len(val)} item(s)",
+                "original_value": val,
+                "source_text": f"{count} item(s)" + (f": {sample}" if sample else ""),
                 "source_page": 1,
-                "confidence": high,
+                "bbox": None,
+                "extraction_method": method,
+                "confidence": _conf(high),
                 "status": "extracted",
             }
         grounded = bool(text_val) and text_val.lower() in low
         return {
             "value": val,
+            "original_value": val,
             "source_text": text_val[:200] if grounded else "",
             "source_page": 1 if grounded else None,
-            "confidence": high if grounded else mid,
+            "bbox": None,
+            "extraction_method": method,
+            "confidence": _conf(high if grounded else mid),
             "status": "extracted" if grounded else "normalized",
         }
 
@@ -188,4 +240,10 @@ def build_field_provenance(profile: Dict[str, Any], raw_text: str) -> Dict[str, 
         "projects": _entry(profile.get("projects"), high=0.92),
         "education": _entry(profile.get("education"), high=0.90),
         "certifications": _entry(profile.get("certifications"), high=0.88),
+        "languages": _entry(profile.get("languages"), high=0.88),
+        "publications": _entry(profile.get("publications"), high=0.88),
+        "volunteer_experience": _entry(profile.get("volunteer_experience"), high=0.85),
+        "leadership": _entry(profile.get("leadership"), high=0.85),
+        "references": _entry(profile.get("references"), high=0.85),
+        "custom_sections": _entry(profile.get("custom_sections"), high=0.85),
     }

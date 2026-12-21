@@ -619,6 +619,25 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             elif "linkedin.com" not in ulow and "github.com" not in ulow and not contact["website"]:
                 contact["website"] = uri
 
+        # Fuzzy recovery for OCR'd/mangled social URLs (scanned & image resumes)
+        if not contact["linkedin"] or not contact["github"]:
+            from app.services.resume.extract import recover_ocr_social_links
+
+            ocr_links = recover_ocr_social_links(raw_text)
+            if not contact["linkedin"] and ocr_links.get("linkedin"):
+                contact["linkedin"] = ocr_links["linkedin"]
+            if not contact["github"] and ocr_links.get("github"):
+                contact["github"] = ocr_links["github"]
+        if not contact["website"]:
+            from app.services.resume.extract import URL_RE as _URL_RE
+
+            _cand_urls = [
+                u for u in _URL_RE.findall(raw_text)
+                if "linkedin.com" not in u.lower() and "github.com" not in u.lower()
+            ]
+            if _cand_urls:
+                contact["website"] = _cand_urls[0]
+
         experience = []
         for exp in (studio_dump.get("experience") or []):
             experience.append({
@@ -681,6 +700,21 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "education": education,
             "certifications": certifications,
             "achievements": [a.get("title") or a.get("description") or "" for a in (studio_dump.get("achievements") or [])] or list(simple_parsed.get("achievements") or []),
+            "languages": studio_dump.get("languages") or [],
+            "publications": studio_dump.get("publications") or [],
+            "volunteer_experience": studio_dump.get("volunteerExperience") or [],
+            "leadership": [
+                cs for cs in (studio_dump.get("customSections") or [])
+                if str(cs.get("normalizedCategory") or "") == "leadership"
+            ],
+            "references": [
+                cs for cs in (studio_dump.get("customSections") or [])
+                if str(cs.get("normalizedCategory") or "") == "references"
+            ],
+            "custom_sections": [
+                cs for cs in (studio_dump.get("customSections") or [])
+                if str(cs.get("normalizedCategory") or "") not in ("leadership", "references")
+            ],
             "extraction_status": status,
             "layout_type": ext_meta.get("layout") or "single_column",
             "page_count": int(ext_meta.get("page_count") or 1),
@@ -705,7 +739,12 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
 
         profile["schema_version"] = SCHEMA_VERSION
         profile["engine_version"] = ENGINE_VERSION
-        profile["field_provenance"] = build_field_provenance(profile, raw_text)
+        profile["field_provenance"] = build_field_provenance(
+            profile,
+            raw_text,
+            extraction_method=extraction_method,
+            doc_confidence=doc_confidence,
+        )
 
         # Build integrated Document IR, typed Knowledge Graph, and Quality Report
         from app.services.resume.document_ir import build_document_ir
@@ -720,7 +759,9 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             page_provenance=page_provenance,
         ).model_dump()
         knowledge_graph = build_resume_knowledge_graph(profile).model_dump()
-        quality_report = evaluate_extraction_quality(profile, raw_text)
+        quality_report = evaluate_extraction_quality(
+            profile, raw_text, graph_contradictions=knowledge_graph.get("contradictions")
+        )
         profile["quality_status"] = quality_report["quality_status"]
 
         validated_profile = CanonicalResumeProfile.model_validate(profile).model_dump()

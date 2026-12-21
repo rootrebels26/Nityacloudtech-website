@@ -16,6 +16,7 @@ import re
 import statistics
 import sys
 import time
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List
@@ -33,7 +34,15 @@ MANIFEST_PATH = CORPUS_DIR / "manifest.json"
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", (s or "").strip().lower())
+    """Lowercase, whitespace-normalize, and ASCII-fold diacritics.
+
+    Diacritic folding (François -> Francois) is standard OCR evaluation practice:
+    scanned documents legitimately lose accent marks, so name matching must not
+    penalize them. Exact-match accuracy is reported separately via name_exact_acc.
+    """
+    folded = unicodedata.normalize("NFKD", s or "")
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", folded.strip().lower())
 
 
 def _norm_digits(s: str) -> str:
@@ -110,6 +119,8 @@ def _eval_doc(entry: Dict[str, Any], result: Dict[str, Any], latency_ms: float) 
     row["name_ok"] = _norm(exp_name) in _norm(ext_name) or (
         len(_norm(exp_name).split()) >= 2 and _norm(exp_name).split()[-1] in _norm(ext_name)
     )
+    # Exact (accent-sensitive) name accuracy reported separately
+    row["name_exact_ok"] = (ext_name or "").strip().lower() == (exp_name or "").strip().lower()
     row["email_ok"] = _norm(gt.get("email", "")) == _norm(ext_email)
     row["phone_ok"] = (
         not gt.get("phone")
@@ -133,18 +144,18 @@ def _eval_doc(entry: Dict[str, Any], result: Dict[str, Any], latency_ms: float) 
     row["skills_recall"] = round(skills_hit / len(gt_skills), 3) if gt_skills else 1.0
 
     gt_exp_cos = gt.get("experience_companies") or []
-    exp_blob = " ".join(str(e.get("company", "")) + " " + str(e.get("title", "")) for e in ext_exp).lower()
-    exp_hit = sum(1 for c in gt_exp_cos if c.lower() in exp_blob)
+    exp_blob = _norm(" ".join(str(e.get("company", "")) + " " + str(e.get("title", "")) for e in ext_exp))
+    exp_hit = sum(1 for c in gt_exp_cos if _norm(c) in exp_blob)
     row["exp_recall"] = round(exp_hit / len(gt_exp_cos), 3) if gt_exp_cos else 1.0
 
     gt_projs = gt.get("project_names") or []
-    proj_blob = " ".join(str(pr.get("name", "")) for pr in ext_projs).lower()
-    proj_hit = sum(1 for pn in gt_projs if pn.lower() in proj_blob)
+    proj_blob = _norm(" ".join(str(pr.get("name", "")) for pr in ext_projs))
+    proj_hit = sum(1 for pn in gt_projs if _norm(pn) in proj_blob)
     row["proj_recall"] = round(proj_hit / len(gt_projs), 3) if gt_projs else 1.0
 
     gt_edus = gt.get("education_institutions") or []
-    edu_blob = " ".join(str(ed.get("institution", "")) + " " + str(ed.get("degree", "")) for ed in ext_edu).lower()
-    edu_hit = sum(1 for inst in gt_edus if inst.split()[0].lower() in edu_blob)
+    edu_blob = _norm(" ".join(str(ed.get("institution", "")) + " " + str(ed.get("degree", "")) for ed in ext_edu))
+    edu_hit = sum(1 for inst in gt_edus if _norm(inst.split()[0]) in edu_blob)
     row["edu_recall"] = round(edu_hit / len(gt_edus), 3) if gt_edus else 1.0
 
     row["certs_ok"] = len(ext_certs) >= gt.get("certifications_count", 0)
@@ -273,6 +284,7 @@ def main() -> None:
         "schema_valid_rate": _avg("schema_valid", syn_pos + pub_pos),
         "synthetic_metrics": {
             "name_acc": _avg("name_ok", syn_pos),
+            "name_exact_acc": _avg("name_exact_ok", syn_pos),
             "email_acc": _avg("email_ok", syn_pos),
             "phone_acc": _avg("phone_ok", syn_pos),
             "location_acc": _avg("location_ok", syn_pos),
@@ -318,7 +330,7 @@ def main() -> None:
     fieldnames = [
         "id", "source_type", "format", "layout", "expect_negative", "status",
         "ocr_used", "extraction_method", "latency_ms", "schema_valid", "passed",
-        "name_ok", "email_ok", "phone_ok", "location_ok", "linkedin_ok", "github_ok",
+        "name_ok", "name_exact_ok", "email_ok", "phone_ok", "location_ok", "linkedin_ok", "github_ok",
         "skills_recall", "exp_recall", "proj_recall", "edu_recall", "certs_ok",
         "hallucinated", "duplicate_projects", "failures",
     ]

@@ -72,6 +72,9 @@ def compact_resume_for_ai(data: dict) -> dict:
                 "title": str(item.get("title") or "")[:160],
                 "company": str(item.get("company") or "")[:160],
                 "duration": str(item.get("duration") or "")[:80],
+                "employment_type": str(item.get("employment_type") or item.get("employmentType") or "")[:40],
+                "start_date": str(item.get("start_date") or item.get("startDate") or "")[:40],
+                "end_date": str(item.get("end_date") or item.get("endDate") or "")[:40],
                 "bullets": [str(b)[:400] for b in (item.get("bullets") or [])[:8]],
             }
             for item in (data.get("experience") or [])[:10]
@@ -80,6 +83,8 @@ def compact_resume_for_ai(data: dict) -> dict:
         "projects": [
             {
                 "name": str(item.get("name") or item.get("title") or "")[:160],
+                "repo_url": str(item.get("repo_url") or item.get("repository") or item.get("repoUrl") or "")[:200],
+                "live_url": str(item.get("live_url") or item.get("liveUrl") or item.get("url") or "")[:200],
                 "tech_stack": [
                     str(t)[:60]
                     for t in (item.get("technologies") or item.get("tech_stack") or [])[:16]

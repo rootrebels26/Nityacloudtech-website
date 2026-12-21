@@ -21,6 +21,7 @@ from app.services.resume.extract import (
     URL_RE,
     SECTION_ALIASES,
     _canonical_heading,
+    recover_ocr_social_links,
 )
 
 BULLET_PREFIXES = ("-", "•", "·", "*", "–", "—", "▪", "◦")
@@ -360,35 +361,74 @@ def _extract_education(lines: List[str]) -> List[dict]:
     return out
 
 
+_LOC_REGION_RE = re.compile(
+    r"\b(?:india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurgaon|chennai|kolkata|remote|"
+    r"usa|united states|uk|united kingdom|canada|germany|france|spain|italy|netherlands|ireland|"
+    r"singapore|australia|mexico|brazil|switzerland|sweden|norway|denmark|poland|portugal|greece|"
+    r"turkey|japan|china|korea|uae|dubai|london|manchester|edinburgh|berlin|munich|paris|madrid|"
+    r"barcelona|amsterdam|dublin|toronto|vancouver|sydney|melbourne|austin|seattle|new york|los angeles)\b",
+    re.I,
+)
+_LOC_STATE_COUNTRY = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA",
+    "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+    "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT",
+    "VA", "WA", "WV", "WI", "WY", "DC",
+    "USA", "US", "UK", "India", "Canada", "Germany", "France", "Spain", "Italy", "Netherlands",
+    "Ireland", "Singapore", "Australia", "Mexico", "Brazil", "UAE", "Switzerland", "Sweden",
+    "Norway", "Denmark", "Poland", "Portugal", "Greece", "Turkey", "Japan", "China", "Korea",
+}
+_LOC_CITY_STATE_RE = re.compile(r"\b([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2}),\s*([A-Z][a-zA-Z.]{1,12})\b")
+
+
+def _looks_like_location_segment(seg: str) -> bool:
+    """A contact-line segment that reads as a city/region (not a job title or skill)."""
+    seg = seg.strip(" |•·")
+    if not seg or len(seg) > 48 or "@" in seg or len(seg.split()) > 6:
+        return False
+    m = _LOC_CITY_STATE_RE.search(seg)
+    if m and m.group(2).strip(".") in _LOC_STATE_COUNTRY:
+        return True
+    return bool(_LOC_REGION_RE.search(seg)) and len(seg.split()) <= 5
+
+
 def _contact(text: str, header_lines: List[str]) -> dict:
     email = EMAIL_RE.search(text)
     linkedin = LINKEDIN_RE.search(text)
     github = GITHUB_RE.search(text)
     urls = [u for u in URL_RE.findall(text) if "linkedin.com" not in u.lower() and "github.com" not in u.lower()]
+    ocr_social = recover_ocr_social_links(text)
     name = ""
     location = ""
-    loc_re = re.compile(r"\b(?:india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurgaon|chennai|kolkata|remote)\b", re.I)
-    for line in header_lines[:6]:
+    for line in header_lines[:8]:
         candidate = line.strip()
-        if not candidate or "@" in candidate or URL_RE.search(candidate):
+        if not candidate:
             continue
-        if not name and re.search(r"\s{2,}", candidate) and not any(ch.isdigit() for ch in candidate):
-            cols = [c.strip() for c in re.split(r"\s{2,}", candidate) if c.strip()]
-            if len(cols) == 2 and 1 <= len(cols[0].split()) <= 4:
-                name = cols[0]
+        if "@" not in candidate and not URL_RE.search(candidate):
+            if not name and re.search(r"\s{2,}", candidate) and not any(ch.isdigit() for ch in candidate):
+                cols = [c.strip() for c in re.split(r"\s{2,}", candidate) if c.strip()]
+                if len(cols) == 2 and 1 <= len(cols[0].split()) <= 4:
+                    name = cols[0]
+                    continue
+            if not name and "," not in candidate and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60 and not any(ch.isdigit() for ch in candidate) and not _LOC_REGION_RE.search(candidate):
+                name = candidate
                 continue
-        if not name and "," not in candidate and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60 and not any(ch.isdigit() for ch in candidate) and not loc_re.search(candidate):
-            name = candidate
-            continue
-        if not location and (loc_re.search(candidate) or ("," in candidate and len(candidate) <= 45 and not any(ch.isdigit() for ch in candidate))):
-            location = candidate.strip(" |•·")
+        if not location:
+            if _looks_like_location_segment(candidate):
+                location = candidate.strip(" |•·")
+            else:
+                # Contact lines often merge email/phone/location/social into one pipe-separated line
+                for seg in re.split(r"\|", candidate):
+                    if _looks_like_location_segment(seg):
+                        location = seg.strip(" |•·")
+                        break
     return {
         "name": name,
         "email": email.group(0) if email else "",
         "phone": _first_phone(text),
         "location": location,
-        "linkedin": linkedin.group(0) if linkedin else "",
-        "github": github.group(0) if github else "",
+        "linkedin": linkedin.group(0) if linkedin else ocr_social.get("linkedin", ""),
+        "github": github.group(0) if github else ocr_social.get("github", ""),
         "website": urls[0] if urls else "",
     }
 

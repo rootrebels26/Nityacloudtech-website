@@ -114,7 +114,15 @@ SECTION_TYPE_ALIASES = {
 
 CUSTOM_HEADING_ALLOWLIST = {
     "interests", "hobbies", "declaration", "open source", "talks",
-    "memberships", "affiliations", "conferences", "workshops", "strengths"
+    "memberships", "affiliations", "conferences", "workshops", "strengths",
+}
+
+# Sections where short all-caps lines are usually content items (cert names,
+# skill tags, award titles) rather than new section headings.
+_LIST_LIKE_SECTIONS = {
+    "summary", "skills", "experience", "internships", "projects", "education",
+    "certifications", "achievements", "languages", "publications", "volunteer",
+    "leadership", "references",
 }
 
 PROGRAMMING_LANG_HINTS = {
@@ -209,7 +217,6 @@ class SectionSegmenter:
             )
             if not is_inline_skill_cat and not is_project_sublabel and _is_probable_heading(stripped):
                 norm = _normalize_heading_candidate(stripped)
-                has_header_content = any(l.strip() for l in current_lines)
                 if norm in synonym_map:
                     matched_type = synonym_map[norm]
                     heading_raw = stripped.rstrip(':').strip()
@@ -254,10 +261,10 @@ class SectionSegmenter:
                         matched_type = "references"
                         heading_raw = stripped.rstrip(':').strip()
                     elif norm in CUSTOM_HEADING_ALLOWLIST or (
-                        (current_type != "header" or has_header_content)
-                        and stripped.isupper()
+                        stripped.isupper()
                         and 1 <= len(norm.split()) <= 3
                         and not any(ch.isdigit() for ch in norm)
+                        and (current_type == "header" or current_type not in _LIST_LIKE_SECTIONS)
                     ):
                         matched_type = "custom"
                         heading_raw = stripped.rstrip(':').strip()
@@ -266,9 +273,10 @@ class SectionSegmenter:
                 if matched_type == "header" and current_type == "header":
                     # Subheading inside header (e.g. CONTACT in sidebar) — keep in header block
                     continue
-                # Flush previous block if it has content
+                # Flush previous block if it has content or is a typed section
+                # (heading-only sections are kept, never silently dropped).
                 body_text = "\n".join(current_lines).strip()
-                if body_text or current_type == "header":
+                if body_text or current_type != "header":
                     blocks.append({
                         "section_type": current_type,
                         "heading_raw": current_heading,
@@ -282,9 +290,9 @@ class SectionSegmenter:
             else:
                 current_lines.append(line)
 
-        # Flush final block
+        # Flush final block (keep heading-only typed sections too)
         final_body = "\n".join(current_lines).strip()
-        if final_body:
+        if final_body or current_type != "header":
             blocks.append({
                 "section_type": current_type,
                 "heading_raw": current_heading,
