@@ -6,10 +6,6 @@ import { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  Check,
-  Edit3,
-  Eye,
-  EyeOff,
   FileText,
   Gift,
   Link2,
@@ -19,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { Badge, Button, Card, CardHeader, EmptyState, Input, Textarea, useToast } from "@/Components/ui";
+import { Badge, Button, Card, CardHeader, Input, Textarea, useToast } from "@/Components/ui";
 import { TECH_LOGO_OPTIONS, TechLogo } from "@/Components/TechLogos";
 import { CourseVideoPlayer } from "@/Components/courses/CourseVideoPlayer";
 import { UdemyCoursePlayer, type UdemyLecture } from "@/Components/courses/UdemyCoursePlayer";
@@ -71,18 +67,6 @@ type Course = {
   materials?: Material[];
 };
 
-type SyllabusItem = {
-  id: number;
-  course_id: number;
-  batch_id: number | null;
-  module_title: string;
-  lesson_title: string | null;
-  topic_title: string | null;
-  description: string | null;
-  sort_order: number;
-  is_visible: boolean;
-};
-
 type Resource = {
   id: number;
   class_id: number;
@@ -125,17 +109,11 @@ export default function CourseRoomAdminPage() {
   const courses = useAdminApi<{ items: Course[] }>("courses");
   const classesApi = useAdminApi<{ items: CourseClass[] }>(`courses/${courseId}/classes`, [courseId]);
   const messagesApi = useAdminApi<{ items: Msg[] }>(`courses/${courseId}/messages`, [courseId]);
-  const syllabusApi = useAdminApi<{ items: SyllabusItem[] }>(
-    `courses/${courseId}/syllabus/items`,
-    [courseId],
-  );
 
   const course = courses.data?.items.find((item) => item.id === courseId) ?? null;
   const classes = classesApi.data?.items ?? [];
   const messages = messagesApi.data?.items ?? [];
-  const syllabusItems = syllabusApi.data?.items ?? [];
 
-  const [suggestedSyllabus, setSuggestedSyllabus] = useState<{ module_title: string }[]>([]);
   const [driveDraft, setDriveDraft] = useState<string | null>(null);
   const drive = driveDraft ?? (course?.recording_drive_link ?? "");
   const setDrive = (val: string) => setDriveDraft(val);
@@ -183,21 +161,9 @@ export default function CourseRoomAdminPage() {
   const roadmapPhases = roadmapDraft ?? derivedRoadmap;
   const [savingRoadmap, setSavingRoadmap] = useState(false);
 
-  // Syllabus editing state
-  const [syllabusForm, setSyllabusForm] = useState({
-    module_title: "",
-    lesson_title: "",
-    topic_title: "",
-    description: "",
-  });
+  // Syllabus PDF upload state
   const [syllabusPdfFile, setSyllabusPdfFile] = useState<File | null>(null);
   const [uploadingSyllabus, setUploadingSyllabus] = useState(false);
-  const [editingItemId, setEditingItemId] = useState<number | null>(null);
-  const [editItemForm, setEditItemForm] = useState({
-    module_title: "",
-    lesson_title: "",
-    topic_title: "",
-  });
 
   const [classForm, setClassForm] = useState({
     title: "",
@@ -219,7 +185,7 @@ export default function CourseRoomAdminPage() {
   const [pin, setPin] = useState(true);
 
   const load = async () => {
-    await Promise.all([classesApi.reload(), messagesApi.reload(), syllabusApi.reload()]);
+    await Promise.all([classesApi.reload(), messagesApi.reload()]);
   };
 
   const saveCourseMetadata = async (event: React.FormEvent) => {
@@ -430,88 +396,6 @@ export default function CourseRoomAdminPage() {
     } finally {
       setUploadingSyllabus(false);
     }
-  };
-
-  const extractSyllabusSuggestions = async () => {
-    const res = await adminRequest(`courses/${courseId}/syllabus/parse`, "POST");
-    if (res.ok) {
-      setSuggestedSyllabus(
-        ((res.data as { suggested_items?: { module_title: string }[] })?.suggested_items) ?? [],
-      );
-    }
-  };
-
-  const addSyllabusItem = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!syllabusForm.module_title.trim()) {
-      if (syllabusPdfFile) {
-        await uploadSyllabusPdf(syllabusPdfFile);
-        return;
-      }
-      toast({
-        tone: "error",
-        title: "Enter a Module title",
-        description: "Provide a module title to add a syllabus item, or select a PDF above to upload.",
-      });
-      return;
-    }
-    const res = await adminRequest(`courses/${courseId}/syllabus/items`, "POST", {
-      module_title: syllabusForm.module_title.trim(),
-      lesson_title: syllabusForm.lesson_title.trim() || null,
-      topic_title: syllabusForm.topic_title.trim() || null,
-      description: syllabusForm.description.trim() || null,
-      sort_order: syllabusItems.length,
-    });
-    if (res.ok) {
-      setSyllabusForm({ module_title: "", lesson_title: "", topic_title: "", description: "" });
-      toast({ tone: "success", title: "Syllabus item added" });
-      await load();
-    } else {
-      toast({ tone: "error", title: "Could not add item", description: res.message });
-    }
-  };
-
-  const saveEditSyllabusItem = async (itemId: number) => {
-    if (!editItemForm.module_title.trim()) return;
-    const res = await adminRequest(`courses/${courseId}/syllabus/items/${itemId}`, "PATCH", {
-      module_title: editItemForm.module_title.trim(),
-      lesson_title: editItemForm.lesson_title.trim() || null,
-      topic_title: editItemForm.topic_title.trim() || null,
-    });
-    if (!res.ok) {
-      toast({ tone: "error", title: "Could not update item", description: res.message });
-      return;
-    }
-    setEditingItemId(null);
-    toast({ tone: "success", title: "Syllabus item updated" });
-    await load();
-  };
-
-  const toggleItemVisibility = async (item: SyllabusItem) => {
-    const res = await adminRequest(`courses/${courseId}/syllabus/items/${item.id}`, "PATCH", {
-      is_visible: !item.is_visible,
-    });
-    if (res.ok) await load();
-  };
-
-  const moveSyllabusItem = async (idx: number, delta: -1 | 1) => {
-    const targetIdx = idx + delta;
-    if (targetIdx < 0 || targetIdx >= syllabusItems.length) return;
-    const copy = [...syllabusItems];
-    const [moved] = copy.splice(idx, 1);
-    copy.splice(targetIdx, 0, moved);
-    const res = await adminRequest(`courses/${courseId}/syllabus/items/reorder`, "POST", {
-      item_ids: copy.map((i) => i.id),
-    });
-    if (!res.ok) {
-      toast({ tone: "error", title: "Reorder failed", description: res.message });
-    }
-    await syllabusApi.reload();
-  };
-
-  const removeSyllabusItem = async (itemId: number) => {
-    await adminRequest(`courses/${courseId}/syllabus/items/${itemId}`, "DELETE");
-    await load();
   };
 
   return (
@@ -881,221 +765,47 @@ export default function CourseRoomAdminPage() {
       </>
       ) : null}
 
-      {/* Course Syllabus PDF & Structured Modules */}
+      {/* Course Syllabus PDF */}
       <Card>
         <CardHeader
-          title="Course Syllabus PDF &amp; Structured Curriculum"
-          description="Upload a syllabus PDF, extract headings, and manage ordered Module → Lesson → Topic entries."
+          title="Course Syllabus PDF"
+          description="Upload a single syllabus PDF for this course."
           actions={
             course?.syllabus_path ? (
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={`/api/admin/proxy/courses/${courseId}/syllabus?inline=1`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--ui-brand)] hover:bg-[var(--ui-surface-muted)]"
-                >
-                  <FileText size={13} /> Preview PDF
-                </a>
-                <Button size="sm" variant="secondary" onClick={() => void extractSyllabusSuggestions()}>
-                  Extract Module Headings
-                </Button>
-              </div>
+              <a
+                href={`/api/admin/proxy/courses/${courseId}/syllabus?inline=1`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--ui-brand)] hover:bg-[var(--ui-surface-muted)]"
+              >
+                <FileText size={13} /> Preview PDF
+              </a>
             ) : null
           }
         />
 
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null;
-                setSyllabusPdfFile(f);
-              }}
-              className="text-xs text-[var(--ui-text-muted)] file:mr-3 file:rounded-[var(--ui-radius-sm)] file:border file:border-[var(--ui-border-strong)] file:bg-[var(--ui-surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--ui-text)]"
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              loading={uploadingSyllabus}
-              disabled={!syllabusPdfFile}
-              onClick={() => {
-                if (syllabusPdfFile) void uploadSyllabusPdf(syllabusPdfFile);
-              }}
-            >
-              Upload Syllabus PDF
-            </Button>
-          </div>
-
-          {suggestedSyllabus.length > 0 ? (
-            <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-brand)]/30 bg-[var(--ui-brand-soft)] p-3 space-y-2 text-xs">
-              <p className="font-semibold text-[var(--ui-brand)]">
-                Extracted PDF headings (click to pre-fill module form):
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {suggestedSyllabus.map((sug, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() =>
-                      setSyllabusForm((f) => ({ ...f, module_title: sug.module_title }))
-                    }
-                    className="rounded border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2 py-1 text-[var(--ui-text)] hover:border-[var(--ui-brand)]"
-                  >
-                    + {sug.module_title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <form onSubmit={addSyllabusItem} className="grid gap-2 sm:grid-cols-4">
-            <Input
-              placeholder="Module title (required)"
-              value={syllabusForm.module_title}
-              onChange={(e) => setSyllabusForm((f) => ({ ...f, module_title: e.target.value }))}
-            />
-            <Input
-              placeholder="Lesson title (optional)"
-              value={syllabusForm.lesson_title}
-              onChange={(e) => setSyllabusForm((f) => ({ ...f, lesson_title: e.target.value }))}
-            />
-            <Input
-              placeholder="Topic (optional)"
-              value={syllabusForm.topic_title}
-              onChange={(e) => setSyllabusForm((f) => ({ ...f, topic_title: e.target.value }))}
-            />
-            <Button type="submit" size="sm">
-              <Plus size={14} /> Add Item
-            </Button>
-          </form>
-
-          {syllabusItems.length === 0 ? (
-            <EmptyState
-              title="No structured syllabus modules yet"
-              description="Upload a PDF above or add Module → Lesson → Topic rows."
-            />
-          ) : (
-            <ul className="divide-y divide-[var(--ui-border)] rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)]">
-              {syllabusItems.map((si, idx) => (
-                <li
-                  key={si.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
-                >
-                  {editingItemId === si.id ? (
-                    <div className="flex flex-1 flex-wrap items-center gap-2">
-                      <Input
-                        value={editItemForm.module_title}
-                        onChange={(e) =>
-                          setEditItemForm((f) => ({ ...f, module_title: e.target.value }))
-                        }
-                        placeholder="Module"
-                        className="max-w-[200px]"
-                      />
-                      <Input
-                        value={editItemForm.lesson_title}
-                        onChange={(e) =>
-                          setEditItemForm((f) => ({ ...f, lesson_title: e.target.value }))
-                        }
-                        placeholder="Lesson"
-                        className="max-w-[200px]"
-                      />
-                      <Input
-                        value={editItemForm.topic_title}
-                        onChange={(e) =>
-                          setEditItemForm((f) => ({ ...f, topic_title: e.target.value }))
-                        }
-                        placeholder="Topic"
-                        className="max-w-[200px]"
-                      />
-                      <Button size="sm" onClick={() => void saveEditSyllabusItem(si.id)}>
-                        <Check size={13} /> Save
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setEditingItemId(null)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="min-w-0 flex-1">
-                        <span className="mr-2 font-mono text-[10px] text-[var(--ui-text-subtle)]">
-                          #{idx + 1}
-                        </span>
-                        <strong className={si.is_visible ? "text-[var(--ui-text)]" : "text-[var(--ui-text-subtle)] line-through"}>
-                          {si.module_title}
-                        </strong>
-                        {si.lesson_title ? (
-                          <span className="text-[var(--ui-text-muted)]"> → {si.lesson_title}</span>
-                        ) : null}
-                        {si.topic_title ? (
-                          <span className="text-[var(--ui-text-subtle)]"> → {si.topic_title}</span>
-                        ) : null}
-                        {!si.is_visible ? (
-                          <Badge tone="neutral" className="ml-2">
-                            Hidden
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void moveSyllabusItem(idx, -1)}
-                          disabled={idx === 0}
-                          className="rounded p-1 text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] disabled:opacity-30"
-                          title="Move up"
-                        >
-                          <ArrowUp size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void moveSyllabusItem(idx, 1)}
-                          disabled={idx === syllabusItems.length - 1}
-                          className="rounded p-1 text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)] disabled:opacity-30"
-                          title="Move down"
-                        >
-                          <ArrowDown size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void toggleItemVisibility(si)}
-                          className="rounded p-1 text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-muted)]"
-                          title={si.is_visible ? "Hide from students" : "Publish to students"}
-                        >
-                          {si.is_visible ? <Eye size={13} /> : <EyeOff size={13} />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingItemId(si.id);
-                            setEditItemForm({
-                              module_title: si.module_title,
-                              lesson_title: si.lesson_title ?? "",
-                              topic_title: si.topic_title ?? "",
-                            });
-                          }}
-                          className="rounded p-1 text-[var(--ui-brand)] hover:bg-[var(--ui-surface-muted)]"
-                          title="Edit"
-                        >
-                          <Edit3 size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void removeSyllabusItem(si.id)}
-                          className="rounded p-1 text-[var(--ui-danger)] hover:bg-[var(--ui-surface-muted)]"
-                          title="Remove"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="file"
+            accept=".pdf,application/pdf"
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              setSyllabusPdfFile(f);
+            }}
+            className="text-xs text-[var(--ui-text-muted)] file:mr-3 file:rounded-[var(--ui-radius-sm)] file:border file:border-[var(--ui-border-strong)] file:bg-[var(--ui-surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--ui-text)]"
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            loading={uploadingSyllabus}
+            disabled={!syllabusPdfFile}
+            onClick={() => {
+              if (syllabusPdfFile) void uploadSyllabusPdf(syllabusPdfFile);
+            }}
+          >
+            Upload Syllabus PDF
+          </Button>
         </div>
       </Card>
 
