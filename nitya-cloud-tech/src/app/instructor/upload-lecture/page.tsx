@@ -79,7 +79,7 @@ export default function InstructorUploadLecturePage() {
     }
 
     setBusy(true);
-    const videoRes = await adminRequest(`courses/${activeCourse.id}/materials`, "POST", {
+    const videoRes = await adminRequest(`courses/${activeCourse.id}/materials/link`, "POST", {
       title,
       kind: "recording",
       external_url: url,
@@ -101,7 +101,7 @@ export default function InstructorUploadLecturePage() {
     // Optional notes link (if provided)
     if (notesUrl.trim()) {
       const notesLinkRes = await adminRequest(
-        `courses/${activeCourse.id}/materials`,
+        `courses/${activeCourse.id}/materials/link`,
         "POST",
         {
           title: `${title} — Notes`,

@@ -38,10 +38,10 @@ export function parseVideoSource(rawUrl: string | null | undefined): ParsedVideo
 
   const cleanUrl = parsed.toString();
 
-  // Bunny Stream: iframe.mediadelivery.net/embed/{libraryId}/{videoId} or /play/...
-  if (host === "iframe.mediadelivery.net") {
+  // Bunny Stream: iframe.mediadelivery.net/embed/{libraryId}/{videoId}, player.mediadelivery.net/play/...
+  if (host === "iframe.mediadelivery.net" || host === "player.mediadelivery.net") {
     const embedUrl = parsed.pathname.startsWith("/play/")
-      ? `${parsed.origin}${parsed.pathname.replace(/^\/play\//, "/embed/")}${parsed.search}`
+      ? `https://iframe.mediadelivery.net${parsed.pathname.replace(/^\/play\//, "/embed/")}${parsed.search}`
       : cleanUrl;
     return { kind: "bunny_iframe", embedUrl, externalUrl: cleanUrl };
   }
