@@ -221,7 +221,7 @@ export default function ProofPage() {
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/programs"
+                  href="/courses"
                   className="y2k-btn-primary h-[48px] w-full justify-center px-7 text-sm sm:w-auto"
                 >
                   Explore Programs
@@ -585,7 +585,7 @@ export default function ProofPage() {
                 and career-ready confidence.
               </p>
               <Link
-                href="/programs"
+                href="/courses"
                 className="y2k-btn-primary mt-5 w-full justify-center text-sm"
               >
                 Explore Programs

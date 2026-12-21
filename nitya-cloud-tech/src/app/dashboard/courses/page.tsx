@@ -78,7 +78,7 @@ export default function MyCoursesPage() {
           title="No courses yet"
           description="Programs you purchase appear here. Course rooms include topics, recordings, materials and chat."
           action={
-            <Link href="/programs" className={buttonClasses({ size: "sm" })}>
+            <Link href="/courses" className={buttonClasses({ size: "sm" })}>
               Explore programs
             </Link>
           }

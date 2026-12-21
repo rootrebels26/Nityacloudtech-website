@@ -58,6 +58,10 @@ export default function ForgotPasswordPage() {
             <Alert tone="success" title="Check your inbox">
               {sentMessage}
             </Alert>
+            <Alert tone="warning" title="* Check your Spam / Junk folder">
+              * If you don&apos;t see the email in your primary inbox, please check your{" "}
+              <strong>Spam</strong> or <strong>Junk</strong> folder — the reset email may land there.
+            </Alert>
             <Link href="/login" className="block text-center text-sm font-bold text-[#6D28D9] hover:underline">
               Back to sign in
             </Link>

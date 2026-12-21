@@ -22,15 +22,14 @@ const FaqSection = dynamic(() => import("@/Components/FaqSection"));
 const CertificateShowcaseSection = dynamic(() => import("@/Components/CertificateShowcaseSection"));
 const FinalCTA = dynamic(() => import("@/Components/FinalCTA"));
 
-// Cache the rendered homepage (ISR). Revalidates every 60s so admin-edited
-// banner copy still appears quickly, while repeat visits are served instantly.
-export const revalidate = 60;
+// Always fetch fresh homepage banner state so admin toggles/edits take effect immediately.
+export const revalidate = 0;
 
 async function loadHomepageBanner(): Promise<HomepageBannerConfig> {
   const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
   try {
     const res = await fetch(`${backendUrl}/api/v1/public/homepage-banner`, {
-      next: { revalidate: 60 },
+      cache: "no-store",
       signal: AbortSignal.timeout(1500),
     });
     if (!res.ok) return DEFAULT_HOMEPAGE_BANNER;

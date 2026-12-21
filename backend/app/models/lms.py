@@ -176,4 +176,5 @@ class CourseCertificate(Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     notes: Mapped[Optional[str]] = mapped_column(String(255))
+    file_path: Mapped[Optional[str]] = mapped_column(String(255))
     issued_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)

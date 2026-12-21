@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Plus, Power, Tag } from "lucide-react";
+import { BarChart3, Plus, Power, Tag, Trash2 } from "lucide-react";
 
 import {
   Badge,
@@ -49,13 +49,16 @@ type CouponAnalytics = {
   }[];
 };
 
+type CourseOption = { id: number; title: string; type: string; slug: string };
+
 export default function AdminCouponsPage() {
   const { toast } = useToast();
   const [coupons, setCoupons] = useState<CouponRow[]>([]);
-  const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
+  const [courses, setCourses] = useState<CourseOption[]>([]);
   const [plans, setPlans] = useState<{ id: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState<{ id: number; data: CouponAnalytics } | null>(null);
+  const [courseTypeFilter, setCourseTypeFilter] = useState<"" | "live" | "recorded" | "workshop">("");
   const [form, setForm] = useState({
     code: "",
     scope: "all",
@@ -76,8 +79,12 @@ export default function AdminCouponsPage() {
       fetch("/api/admin/proxy/courses", { cache: "no-store" }),
       fetch("/api/admin/proxy/plans", { cache: "no-store" }),
     ]);
+    if (cp.status === 401 || co.status === 401 || pl.status === 401) {
+      window.location.href = "/login?next=/admin/coupons";
+      return;
+    }
     if (cp.ok) setCoupons(((await cp.json()) as { items?: CouponRow[] }).items ?? []);
-    if (co.ok) setCourses(((await co.json()) as { items?: { id: number; title: string }[] }).items ?? []);
+    if (co.ok) setCourses(((await co.json()) as { items?: CourseOption[] }).items ?? []);
     if (pl.ok) setPlans(((await pl.json()) as { items?: { id: number; name: string }[] }).items ?? []);
   }, []);
 
@@ -89,18 +96,41 @@ export default function AdminCouponsPage() {
       fetch("/api/admin/proxy/plans", { cache: "no-store" }),
     ]).then(async ([cp, co, pl]) => {
       if (!active) return;
+      if (cp.status === 401 || co.status === 401 || pl.status === 401) {
+        window.location.href = "/login?next=/admin/coupons";
+        return;
+      }
       setLoading(false);
       if (cp.ok) setCoupons(((await cp.json()) as { items?: CouponRow[] }).items ?? []);
-      if (co.ok) setCourses(((await co.json()) as { items?: { id: number; title: string }[] }).items ?? []);
+      if (co.ok) setCourses(((await co.json()) as { items?: CourseOption[] }).items ?? []);
       if (pl.ok) setPlans(((await pl.json()) as { items?: { id: number; name: string }[] }).items ?? []);
+      if (!cp.ok || !co.ok) {
+        toast({
+          tone: "error",
+          title: "Could not load coupons or courses",
+          description: "Please sign in as an admin to manage coupons.",
+        });
+      }
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
+
+  const filteredCourses = courseTypeFilter
+    ? courses.filter((c) => (c.type || "").toLowerCase() === courseTypeFilter)
+    : courses;
 
   const createCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (form.scope === "course" && !form.course_id) {
+      toast({ tone: "error", title: "Please select a course" });
+      return;
+    }
+    if (form.scope === "plan" && !form.plan_id) {
+      toast({ tone: "error", title: "Please select an AI plan" });
+      return;
+    }
     const res = await adminRequest("coupons", "POST", {
       code: form.code.trim().toUpperCase(),
       scope: form.scope,
@@ -130,6 +160,17 @@ export default function AdminCouponsPage() {
       toast({ tone: "success", title: c.is_active ? "Coupon disabled" : "Coupon enabled" });
       await load();
     }
+  };
+
+  const deleteCoupon = async (c: CouponRow) => {
+    const res = await adminRequest(`coupons/${c.id}`, "DELETE");
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not delete coupon", description: res.message });
+      return;
+    }
+    toast({ tone: "success", title: `Coupon ${c.code} deleted` });
+    if (analytics?.id === c.id) setAnalytics(null);
+    await load();
   };
 
   const viewAnalytics = async (id: number) => {
@@ -186,16 +227,40 @@ export default function AdminCouponsPage() {
             <option value="plan">AI Plan-specific</option>
           </select>
           {form.scope === "course" ? (
-            <select
-              value={form.course_id}
-              onChange={(e) => setForm((f) => ({ ...f, course_id: e.target.value }))}
-              className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
-            >
-              <option value="">Select course…</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>{c.title}</option>
-              ))}
-            </select>
+            <>
+              <select
+                value={courseTypeFilter}
+                onChange={(e) => {
+                  const nextType = e.target.value as "" | "live" | "recorded" | "workshop";
+                  setCourseTypeFilter(nextType);
+                  setForm((f) => ({ ...f, course_id: "" }));
+                }}
+                aria-label="Course type"
+                className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">All Course Types</option>
+                <option value="live">Live Cohort Programs</option>
+                <option value="recorded">Recorded Courses</option>
+                <option value="workshop">Workshops</option>
+              </select>
+              <select
+                value={form.course_id}
+                onChange={(e) => setForm((f) => ({ ...f, course_id: e.target.value }))}
+                aria-label="Select course"
+                className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-3 py-2 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">
+                  {filteredCourses.length === 0
+                    ? `No ${courseTypeFilter || ""} courses found`
+                    : "Select course…"}
+                </option>
+                {filteredCourses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    [{c.type}] {c.title}
+                  </option>
+                ))}
+              </select>
+            </>
           ) : null}
           {form.scope === "plan" ? (
             <select
@@ -272,6 +337,9 @@ export default function AdminCouponsPage() {
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => void toggleActive(c)}>
                     <Power size={12} /> {c.is_active ? "Disable" : "Enable"}
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => void deleteCoupon(c)}>
+                    <Trash2 size={12} /> Delete
                   </Button>
                 </div>
               </div>

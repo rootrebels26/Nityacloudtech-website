@@ -154,7 +154,7 @@ export default function NotFound() {
               Back to homepage
             </Link>
             <Link
-              href="/programs"
+              href="/courses"
               className="inline-flex h-[46px] w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-6 text-sm font-semibold text-[#111827] shadow-sm transition hover:border-[#CBD5E1] hover:bg-[#F8FAFC] sm:w-auto"
             >
               Browse programs

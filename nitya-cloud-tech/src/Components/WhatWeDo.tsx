@@ -79,7 +79,7 @@ export default function WhatWeDo() {
           </div>
 
           <div className="mt-7">
-            <Link href="/programs" className="y2k-btn-primary text-sm">
+            <Link href="/courses" className="y2k-btn-primary text-sm">
               Explore All Programs
               <ArrowRight className="h-4 w-4" />
             </Link>

@@ -190,6 +190,8 @@ export default function CourseRoomAdminPage() {
     topic_title: "",
     description: "",
   });
+  const [syllabusPdfFile, setSyllabusPdfFile] = useState<File | null>(null);
+  const [uploadingSyllabus, setUploadingSyllabus] = useState(false);
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [editItemForm, setEditItemForm] = useState({
     module_title: "",
@@ -405,18 +407,29 @@ export default function CourseRoomAdminPage() {
   };
 
   const uploadSyllabusPdf = async (file: File) => {
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch(`/api/admin/proxy/courses/${courseId}/syllabus`, {
-      method: "POST",
-      body: fd,
-    });
-    if (!res.ok) {
-      toast({ tone: "error", title: "Syllabus upload failed", description: "A valid PDF file is required." });
-      return;
+    setUploadingSyllabus(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`/api/admin/proxy/courses/${courseId}/syllabus`, {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!res.ok) {
+        toast({
+          tone: "error",
+          title: "Syllabus upload failed",
+          description: json.error?.message || "A valid PDF file is required.",
+        });
+        return;
+      }
+      setSyllabusPdfFile(null);
+      toast({ tone: "success", title: "Course syllabus PDF uploaded securely" });
+      await courses.reload();
+    } finally {
+      setUploadingSyllabus(false);
     }
-    toast({ tone: "success", title: "Course syllabus PDF uploaded securely" });
-    await courses.reload();
   };
 
   const extractSyllabusSuggestions = async () => {
@@ -430,7 +443,18 @@ export default function CourseRoomAdminPage() {
 
   const addSyllabusItem = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!syllabusForm.module_title.trim()) return;
+    if (!syllabusForm.module_title.trim()) {
+      if (syllabusPdfFile) {
+        await uploadSyllabusPdf(syllabusPdfFile);
+        return;
+      }
+      toast({
+        tone: "error",
+        title: "Enter a Module title",
+        description: "Provide a module title to add a syllabus item, or select a PDF above to upload.",
+      });
+      return;
+    }
     const res = await adminRequest(`courses/${courseId}/syllabus/items`, "POST", {
       module_title: syllabusForm.module_title.trim(),
       lesson_title: syllabusForm.lesson_title.trim() || null,
@@ -882,15 +906,29 @@ export default function CourseRoomAdminPage() {
         />
 
         <div className="space-y-4">
-          <input
-            type="file"
-            accept=".pdf"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void uploadSyllabusPdf(f);
-            }}
-            className="text-xs text-[var(--ui-text-muted)]"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setSyllabusPdfFile(f);
+              }}
+              className="text-xs text-[var(--ui-text-muted)] file:mr-3 file:rounded-[var(--ui-radius-sm)] file:border file:border-[var(--ui-border-strong)] file:bg-[var(--ui-surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--ui-text)]"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              loading={uploadingSyllabus}
+              disabled={!syllabusPdfFile}
+              onClick={() => {
+                if (syllabusPdfFile) void uploadSyllabusPdf(syllabusPdfFile);
+              }}
+            >
+              Upload Syllabus PDF
+            </Button>
+          </div>
 
           {suggestedSyllabus.length > 0 ? (
             <div className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-brand)]/30 bg-[var(--ui-brand-soft)] p-3 space-y-2 text-xs">

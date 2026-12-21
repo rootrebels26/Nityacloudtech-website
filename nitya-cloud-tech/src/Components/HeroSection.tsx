@@ -49,7 +49,7 @@ export default function HeroSection() {
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
             <Link
-              href="/programs"
+              href="/courses"
               className="relative inline-flex items-center justify-center overflow-hidden rounded-xl px-6 py-3.5 sm:px-8 sm:py-4 font-semibold text-white transition duration-300 hover:scale-105 gradient-primary glow-primary group"
             >
               <span className="relative z-10">Explore Programs</span>

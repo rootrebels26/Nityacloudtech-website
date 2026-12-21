@@ -1,15 +1,20 @@
 """Batch-scoped LMS endpoints: instructor overview, batch roster, assignments, submissions, attendance, notifications, certificates & student orders."""
 from __future__ import annotations
 
+import re
 import secrets
+import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.db import get_db, utcnow
 from app.core.deps import (
     get_current_user,
@@ -848,11 +853,190 @@ def my_certificates(
                 "course_slug": courses[c.course_id].slug if c.course_id in courses else None,
                 "certificate_code": c.certificate_code,
                 "notes": c.notes,
+                "has_file": bool(c.file_path),
+                "download_url": (
+                    f"/api/user/proxy/lms/certificates/{c.id}/download"
+                    if c.file_path
+                    else None
+                ),
                 "issued_at": c.issued_at.isoformat() + "Z",
             }
             for c in rows
         ]
     }
+
+
+@router.get("/admin/users/{user_id}/certificates")
+def admin_list_student_certificates(
+    user_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    student = db.get(User, user_id)
+    if student is None:
+        raise NotFound("Student not found.")
+    rows = db.execute(
+        select(CourseCertificate)
+        .where(CourseCertificate.user_id == user_id)
+        .order_by(desc(CourseCertificate.issued_at))
+    ).scalars().all()
+    cids = {c.course_id for c in rows}
+    courses = (
+        {c.id: c for c in db.execute(select(Course).where(Course.id.in_(cids))).scalars().all()}
+        if cids
+        else {}
+    )
+    return {
+        "items": [
+            {
+                "id": c.id,
+                "course_id": c.course_id,
+                "course_title": courses[c.course_id].title if c.course_id in courses else "Course",
+                "certificate_code": c.certificate_code,
+                "notes": c.notes,
+                "has_file": bool(c.file_path),
+                "download_url": (
+                    f"/api/user/proxy/lms/certificates/{c.id}/download"
+                    if c.file_path
+                    else None
+                ),
+                "issued_at": c.issued_at.isoformat() + "Z",
+            }
+            for c in rows
+        ]
+    }
+
+
+@router.post("/certificates/upload", status_code=201)
+def upload_certificate_pdf(
+    user_id: int = Form(..., ge=1),
+    course_id: int = Form(..., ge=1),
+    notes: Optional[str] = Form(default=None, max_length=255),
+    file: UploadFile = File(...),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    course = db.get(Course, course_id)
+    student = db.get(User, user_id)
+    if course is None or student is None:
+        raise NotFound("Course or student not found.")
+    if student.role_code != ROLE_USER:
+        raise ValidationError("Certificates can only be issued to student accounts.")
+
+    filename = (file.filename or "certificate.pdf").strip()
+    if not filename.lower().endswith(".pdf"):
+        raise ValidationError("Only PDF certificate files are allowed.")
+
+    content = file.file.read()
+    if not content:
+        raise ValidationError("The uploaded file is empty.")
+    if len(content) > 10 * 1024 * 1024:
+        raise ValidationError("Certificate PDF exceeds the 10 MB limit.")
+    if not content[:5].startswith(b"%PDF"):
+        raise ValidationError("Invalid PDF file.")
+
+    root = Path(settings.UPLOAD_DIR).resolve()
+    cert_dir = root / "certificates"
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).stem)[:50] or "certificate"
+    stored_name = f"{uuid.uuid4().hex}_{safe_stem}.pdf"
+    (cert_dir / stored_name).write_bytes(content)
+    rel_path = f"certificates/{stored_name}"
+
+    existing = db.execute(
+        select(CourseCertificate).where(
+            CourseCertificate.user_id == student.id,
+            CourseCertificate.course_id == course.id,
+        )
+    ).scalar_one_or_none()
+    if existing:
+        if existing.file_path:
+            old_path = (root / existing.file_path).resolve()
+            if root in old_path.parents and old_path.exists():
+                old_path.unlink(missing_ok=True)
+        existing.file_path = rel_path
+        if notes is not None:
+            existing.notes = notes.strip() or None
+        existing.issued_by_user_id = admin.id
+        existing.issued_at = utcnow()
+        cert = existing
+    else:
+        cert = CourseCertificate(
+            user_id=student.id,
+            course_id=course.id,
+            certificate_code=f"NCT-{course.id}-{secrets.token_hex(4).upper()}",
+            issued_by_user_id=admin.id,
+            notes=(notes or "").strip() or None,
+            file_path=rel_path,
+        )
+        db.add(cert)
+
+    db.add(
+        StudentNotification(
+            user_id=student.id,
+            kind="system",
+            title=f"Certificate uploaded for {course.title}"[:160],
+            body=f"Certificate code: {cert.certificate_code}",
+            link_url="/dashboard/certificates",
+        )
+    )
+    db.commit()
+    db.refresh(cert)
+    return {
+        "id": cert.id,
+        "course_id": cert.course_id,
+        "course_title": course.title,
+        "certificate_code": cert.certificate_code,
+        "notes": cert.notes,
+        "has_file": True,
+        "download_url": f"/api/user/proxy/lms/certificates/{cert.id}/download",
+        "issued_at": cert.issued_at.isoformat() + "Z",
+    }
+
+
+@router.get("/certificates/{cert_id}/download")
+def download_certificate_pdf(
+    cert_id: int,
+    inline: bool = Query(default=False),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    cert = db.get(CourseCertificate, cert_id)
+    if cert is None or not cert.file_path:
+        raise NotFound("Certificate PDF not found.")
+    if cert.user_id != user.id and not is_platform_admin(user):
+        raise Forbidden("You do not have access to this certificate.")
+    root = Path(settings.UPLOAD_DIR).resolve()
+    path = (root / cert.file_path).resolve()
+    if root not in path.parents or not path.exists():
+        raise NotFound("The certificate file is no longer available.")
+    disposition = "inline" if inline else "attachment"
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{cert.certificate_code}.pdf"'
+        },
+    )
+
+
+@router.delete("/certificates/{cert_id}")
+def delete_certificate(
+    cert_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    cert = db.get(CourseCertificate, cert_id)
+    if cert is None:
+        raise NotFound("Certificate not found.")
+    if cert.file_path:
+        root = Path(settings.UPLOAD_DIR).resolve()
+        path = (root / cert.file_path).resolve()
+        if root in path.parents and path.exists():
+            path.unlink(missing_ok=True)
+    db.delete(cert)
+    db.commit()
+    return {"success": True, "id": cert_id}
 
 
 @router.post("/certificates", status_code=201)
@@ -865,6 +1049,8 @@ def issue_certificate(
     student = db.get(User, payload.user_id)
     if course is None or student is None:
         raise NotFound("Course or student not found.")
+    if student.role_code != ROLE_USER:
+        raise ValidationError("Certificates can only be issued to student accounts.")
     existing = db.execute(
         select(CourseCertificate).where(
             CourseCertificate.user_id == student.id,

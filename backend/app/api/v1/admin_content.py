@@ -7,7 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, func, select
+from sqlalchemy import delete, desc, func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.v1.admin import _audit
@@ -545,17 +545,20 @@ def coupon_analytics(
 
 
 @router.delete("/coupons/{coupon_id}")
-def deactivate_coupon(
+def delete_coupon(
     coupon_id: int,
     request: Request,
     admin: User = Depends(require_permission("plans.write")),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Deactivates instead of deleting: past redemptions must stay auditable."""
+    """Permanently delete a coupon while preserving historical orders."""
     coupon = db.get(Coupon, coupon_id)
     if coupon is None:
         raise NotFound("Coupon not found.")
-    coupon.is_active = False
-    _audit(db, admin, request, "coupon.deactivate", "coupon", coupon.id)
+    code = coupon.code
+    db.execute(update(Order).where(Order.coupon_id == coupon.id).values(coupon_id=None))
+    db.execute(delete(CouponRedemption).where(CouponRedemption.coupon_id == coupon.id))
+    db.delete(coupon)
+    _audit(db, admin, request, "coupon.delete", "coupon", coupon_id, after={"code": code})
     db.commit()
-    return {"success": True, "id": coupon.id, "is_active": coupon.is_active}
+    return {"success": True, "id": coupon_id}

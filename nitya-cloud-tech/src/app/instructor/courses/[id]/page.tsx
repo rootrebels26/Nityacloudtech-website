@@ -23,6 +23,8 @@ type Material = {
   description: string | null;
   kind: string;
   external_url: string | null;
+  has_file?: boolean;
+  download_url?: string | null;
   is_pinned: boolean;
 };
 
@@ -191,6 +193,15 @@ export default function InstructorViewLecturesPage() {
                     className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--ui-brand)] hover:underline"
                   >
                     Open <ExternalLink size={12} />
+                  </a>
+                ) : m.has_file || m.download_url ? (
+                  <a
+                    href={m.download_url || `/api/user/proxy/courses/${course?.slug}/materials/${m.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-[var(--ui-brand)] hover:underline"
+                  >
+                    Open PDF <ExternalLink size={12} />
                   </a>
                 ) : null}
               </li>

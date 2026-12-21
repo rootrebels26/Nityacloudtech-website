@@ -326,7 +326,7 @@ export default function ProductShowcase3D() {
               View Plans &amp; Trials
             </Link>
             <Link
-              href="/programs"
+              href="/courses"
               className="inline-flex h-11 items-center justify-center rounded-xl border border-[#FFFFFF]/30 px-5 text-xs font-bold text-[#FFFFFF] transition hover:bg-[#FFFFFF]/10"
             >
               Explore Programs

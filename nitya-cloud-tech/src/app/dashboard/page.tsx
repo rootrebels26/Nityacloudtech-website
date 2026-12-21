@@ -119,7 +119,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/programs" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+          <Link href="/courses" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             Browse programs
           </Link>
           <Link href="/dashboard/ai-resume-builder" className={buttonClasses({ size: "sm" })}>
@@ -185,7 +185,7 @@ export default function DashboardPage() {
                   title="No course yet"
                   description="Once you enrol in a program it appears here with its classes, recordings and chat."
                   action={
-                    <Link href="/programs" className={buttonClasses({ size: "sm" })}>
+                    <Link href="/courses" className={buttonClasses({ size: "sm" })}>
                       Explore programs <ArrowRight size={14} />
                     </Link>
                   }

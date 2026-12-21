@@ -182,6 +182,12 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
                 "kind": m.kind,
                 "description": m.description,
                 "external_url": m.external_url,
+                "has_file": bool(m.storage_path),
+                "download_url": (
+                    f"/api/user/proxy/courses/{course.slug}/materials/{m.id}"
+                    if m.storage_path
+                    else None
+                ),
                 "is_pinned": bool(m.is_pinned),
                 "is_public": m.is_public,
                 "sharing_note": SHARING_NOTE if m.external_url else None,
@@ -322,9 +328,12 @@ def create_course(
 ) -> dict:
     if not payload.slug or not payload.title:
         raise ValidationError("A course needs a slug and a title.")
+    clean_slug = re.sub(r"[^a-z0-9-]+", "-", payload.slug.strip().lower()).strip("-")
+    if not clean_slug:
+        raise ValidationError("Course slug must contain letters or numbers.")
     course_type = payload.type or "recorded"
     exists = db.execute(
-        select(Course).where(Course.slug == payload.slug, Course.type == course_type)
+        select(Course).where(Course.slug == clean_slug, Course.type == course_type)
     ).scalar_one_or_none()
     if exists is not None:
         raise ValidationError("A course with that slug and type already exists.")
@@ -337,7 +346,7 @@ def create_course(
         owner_id = owner.id
 
     course = Course(
-        slug=payload.slug,
+        slug=clean_slug,
         title=payload.title,
         type=course_type,
         category_id=payload.category_id,

@@ -75,6 +75,7 @@ export default function AdminCoursesPage() {
   const [form, setForm] = useState({ ...BLANK });
   const [catForm, setCatForm] = useState({ slug: "", name: "" });
   const [busy, setBusy] = useState(false);
+  const [syllabusFile, setSyllabusFile] = useState<File | null>(null);
   const [catBusy, setCatBusy] = useState(false);
   const [uploadFor, setUploadFor] = useState<number | null>(null);
 
@@ -134,11 +135,29 @@ export default function AdminCoursesPage() {
       tags: tags.length > 0 ? tags : undefined,
       instructor_user_id: form.instructor_user_id ? Number(form.instructor_user_id) : undefined,
     });
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       toast({ tone: "error", title: "Could not create course", description: result.message });
       return;
     }
+    const createdId = (result.data as { id?: number } | null)?.id;
+    if (syllabusFile && createdId) {
+      const fd = new FormData();
+      fd.append("file", syllabusFile);
+      const sylRes = await fetch(`/api/admin/proxy/courses/${createdId}/syllabus`, {
+        method: "POST",
+        body: fd,
+      });
+      if (!sylRes.ok) {
+        toast({
+          tone: "error",
+          title: "Course created, but syllabus PDF upload failed",
+          description: "Please upload the PDF inside the course room.",
+        });
+      }
+    }
+    setBusy(false);
+    setSyllabusFile(null);
     toast({ tone: "success", title: "Course created" });
     setForm({ ...BLANK });
     await reload();
@@ -370,6 +389,17 @@ export default function AdminCoursesPage() {
             value={form.short_description}
             onChange={(e) => setForm({ ...form, short_description: e.target.value })}
           />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-xs font-medium text-[var(--ui-text-muted)]">
+              Syllabus PDF (optional):
+            </label>
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={(e) => setSyllabusFile(e.target.files?.[0] ?? null)}
+              className="text-xs text-[var(--ui-text-muted)] file:mr-3 file:rounded-[var(--ui-radius-sm)] file:border file:border-[var(--ui-border-strong)] file:bg-[var(--ui-surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--ui-text)]"
+            />
+          </div>
           <label className="flex items-center gap-2 text-xs text-[var(--ui-text-muted)]">
             <input
               type="checkbox"

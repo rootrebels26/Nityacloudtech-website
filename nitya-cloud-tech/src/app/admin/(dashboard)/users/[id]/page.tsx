@@ -5,7 +5,10 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import {
   Activity,
+  Award,
   CreditCard,
+  Download,
+  ExternalLink,
   FileText,
   Gift,
   GraduationCap,
@@ -14,6 +17,8 @@ import {
   Mic,
   Save,
   Tag,
+  Trash2,
+  Upload,
   UserCheck,
   UserX,
 } from "lucide-react";
@@ -170,6 +175,7 @@ type TabKey =
   | "enrollments"
   | "payments"
   | "courses"
+  | "certificates"
   | "resume"
   | "interview"
   | "coupons"
@@ -182,6 +188,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "enrollments", label: "Enrollments" },
   { key: "payments", label: "Payments" },
   { key: "courses", label: "Courses" },
+  { key: "certificates", label: "Certificates" },
   { key: "resume", label: "AI Resume Usage" },
   { key: "interview", label: "AI Interview Usage" },
   { key: "coupons", label: "Coupons" },
@@ -189,6 +196,17 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "chats", label: "Chat Memberships" },
   { key: "activity", label: "Activity History" },
 ];
+
+type StudentCertRow = {
+  id: number;
+  course_id: number;
+  course_title: string;
+  certificate_code: string;
+  notes: string | null;
+  has_file?: boolean;
+  download_url?: string | null;
+  issued_at: string;
+};
 
 type CourseOpt = { id: number; title: string };
 type BatchOpt = { id: number; course_id: number; name: string };
@@ -207,6 +225,11 @@ export default function AdminStudentDetailPage() {
   const plans = useAdminApi<{ items: PlanOpt[] }>("plans");
 
   const [tab, setTab] = useState<TabKey>("overview");
+  const [studentCerts, setStudentCerts] = useState<StudentCertRow[] | null>(null);
+  const [certCourseId, setCertCourseId] = useState("");
+  const [certNotes, setCertNotes] = useState("");
+  const [certFile, setCertFile] = useState<File | null>(null);
+  const [certBusy, setCertBusy] = useState(false);
   const derivedProfile = {
     full_name: data?.user.full_name ?? "",
     phone: data?.user.phone ?? "",
@@ -385,6 +408,63 @@ export default function AdminStudentDetailPage() {
     await reload();
   };
 
+  const loadStudentCertificates = async () => {
+    const res = await fetch(`/api/user/proxy/lms/admin/users/${userId}/certificates`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { items?: StudentCertRow[] };
+      setStudentCerts(json.items ?? []);
+    }
+  };
+
+  const uploadCertificatePdf = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!certCourseId || !certFile) {
+      toast({ tone: "error", title: "Select a course and a PDF certificate file" });
+      return;
+    }
+    setCertBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("user_id", String(userId));
+      fd.append("course_id", certCourseId);
+      if (certNotes.trim()) fd.append("notes", certNotes.trim());
+      fd.append("file", certFile);
+      const res = await fetch("/api/user/proxy/lms/certificates/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+      if (!res.ok) {
+        toast({
+          tone: "error",
+          title: "Certificate upload failed",
+          description: json.error?.message || "Please check that the file is a valid PDF.",
+        });
+        return;
+      }
+      toast({ tone: "success", title: "Certificate PDF uploaded for student" });
+      setCertNotes("");
+      setCertFile(null);
+      await loadStudentCertificates();
+    } finally {
+      setCertBusy(false);
+    }
+  };
+
+  const deleteStudentCertificate = async (certId: number) => {
+    const res = await fetch(`/api/user/proxy/lms/certificates/${certId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      toast({ tone: "error", title: "Could not delete certificate" });
+      return;
+    }
+    toast({ tone: "success", title: "Certificate removed" });
+    await loadStudentCertificates();
+  };
+
   const grantSubscriptionPlan = async () => {
     if (!grantPlanId) return;
     const res = await adminRequest(`users/${userId}/subscriptions`, "POST", {
@@ -501,7 +581,7 @@ export default function AdminStudentDetailPage() {
 
       {/* 10-Tab Strip */}
       <nav className="flex flex-wrap gap-1.5 border-b border-[var(--ui-border)] pb-2">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.key !== "certificates" || u.role === "USER").map((t) => (
           <button
             key={t.key}
             type="button"
@@ -1050,6 +1130,130 @@ export default function AdminStudentDetailPage() {
                           ) : null}
                         </>
                       )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Tab: Certificates (Upload PDF per Student — students only) */}
+      {tab === "certificates" && u.role === "USER" ? (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader
+              title="Upload Certificate PDF for Student"
+              description="Attach a verified PDF certificate for this student. It appears immediately under Certificates in their student portal."
+              actions={
+                <Button size="sm" variant="secondary" onClick={() => void loadStudentCertificates()}>
+                  Refresh list
+                </Button>
+              }
+            />
+            <form onSubmit={uploadCertificatePdf} className="space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={certCourseId}
+                  onChange={(e) => setCertCourseId(e.target.value)}
+                  className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+                  required
+                >
+                  <option value="">Select course…</option>
+                  {(courses.data?.items ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+                <Input
+                  placeholder="Notes / Grade (optional, e.g. Completed with Distinction)"
+                  value={certNotes}
+                  onChange={(e) => setCertNotes(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={(e) => setCertFile(e.target.files?.[0] ?? null)}
+                  className="text-xs text-[var(--ui-text-muted)] file:mr-3 file:rounded-[var(--ui-radius-sm)] file:border file:border-[var(--ui-border-strong)] file:bg-[var(--ui-surface-muted)] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[var(--ui-text)]"
+                  required
+                />
+                <Button type="submit" size="sm" loading={certBusy}>
+                  <Upload size={14} /> Upload Certificate PDF
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Issued Certificates"
+              actions={
+                studentCerts === null ? (
+                  <Button size="sm" variant="secondary" onClick={() => void loadStudentCertificates()}>
+                    Load Certificates
+                  </Button>
+                ) : null
+              }
+            />
+            {studentCerts === null ? (
+              <p className="text-xs text-[var(--ui-text-muted)]">
+                Click &ldquo;Load Certificates&rdquo; or upload a certificate above to view issued certificates.
+              </p>
+            ) : studentCerts.length === 0 ? (
+              <EmptyState
+                icon={<Award size={20} />}
+                title="No certificates issued yet"
+                description="Upload a PDF certificate above to issue it to this student."
+              />
+            ) : (
+              <div className="divide-y divide-[var(--ui-border)] text-xs">
+                {studentCerts.map((cert) => (
+                  <div key={cert.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[var(--ui-text)]">
+                          {cert.course_title}
+                        </span>
+                        <Badge tone="success">{cert.certificate_code}</Badge>
+                      </div>
+                      {cert.notes ? (
+                        <p className="mt-0.5 text-[var(--ui-text-muted)]">{cert.notes}</p>
+                      ) : null}
+                      <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)]">
+                        Issued {new Date(cert.issued_at).toLocaleDateString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {cert.has_file || cert.download_url ? (
+                        <>
+                          <a
+                            href={`${cert.download_url}?inline=1`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--ui-border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--ui-text)] hover:bg-[var(--ui-surface-muted)]"
+                          >
+                            <ExternalLink size={12} /> View PDF
+                          </a>
+                          <a
+                            href={cert.download_url || "#"}
+                            download
+                            className="inline-flex items-center gap-1 rounded border border-[var(--ui-border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--ui-brand)] hover:bg-[var(--ui-surface-muted)]"
+                          >
+                            <Download size={12} /> Download
+                          </a>
+                        </>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => void deleteStudentCertificate(cert.id)}
+                      >
+                        <Trash2 size={12} /> Delete
+                      </Button>
                     </div>
                   </div>
                 ))}

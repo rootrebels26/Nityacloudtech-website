@@ -15,7 +15,7 @@ export const DEFAULT_HOMEPAGE_BANNER: HomepageBannerConfig = {
   badge_text: "Enrolment open",
   message: "Upcoming live batches for Microsoft Fabric, Databricks & Cloud Data Engineering.",
   secondary_cta_text: "Browse programs",
-  secondary_cta_url: "/programs",
+  secondary_cta_url: "/courses",
   primary_cta_text: "Book Consultation →",
   primary_cta_url: "/contact?type=consulting",
 };
@@ -74,7 +74,7 @@ export default function AnnouncementBanner({
         <div className="flex shrink-0 items-center gap-2">
           {banner.secondary_cta_text && banner.secondary_cta_url ? (
             <BannerActionLink
-              href={sanitizeHref(banner.secondary_cta_url, "/programs")}
+              href={sanitizeHref(banner.secondary_cta_url, "/courses")}
               className="rounded-lg border border-white/30 px-3 py-1 text-xs font-semibold text-white transition hover:bg-white/10"
             >
               {banner.secondary_cta_text}

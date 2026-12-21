@@ -90,7 +90,7 @@ export default function ProgramSuccess() {
               </button>
             </Link>
 
-            <Link href="/programs">
+            <Link href="/courses">
               <button className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 py-3 text-slate-300 transition hover:bg-white/5">
                 Explore More Programs
                 <ArrowRight size={16} />

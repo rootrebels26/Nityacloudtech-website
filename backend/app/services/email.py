@@ -43,10 +43,16 @@ def send_email(
         msg.set_content(text_body)
     msg.add_alternative(html_body, subtype="html")
 
+    smtp_password = (
+        settings.SMTP_PASSWORD.replace(" ", "")
+        if "gmail.com" in settings.SMTP_HOST.lower()
+        else settings.SMTP_PASSWORD
+    )
+
     try:
         if settings.SMTP_USE_SSL or settings.SMTP_PORT == 465:
             with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-                server.login(settings.smtp_username, settings.SMTP_PASSWORD)
+                server.login(settings.smtp_username, smtp_password)
                 server.send_message(msg)
         else:
             with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
@@ -54,7 +60,7 @@ def send_email(
                 if settings.SMTP_USE_TLS:
                     server.starttls()
                     server.ehlo()
-                server.login(settings.smtp_username, settings.SMTP_PASSWORD)
+                server.login(settings.smtp_username, smtp_password)
                 server.send_message(msg)
         return EmailResult(sent=True, reason="ok")
     except Exception as exc:  # noqa: BLE001 - never leak SMTP credentials in logs

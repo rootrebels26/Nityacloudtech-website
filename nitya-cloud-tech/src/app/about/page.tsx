@@ -249,7 +249,7 @@ export default function AboutPage() {
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/programs"
+                  href="/courses"
                   className="y2k-btn-primary h-[48px] w-full justify-center px-7 text-sm sm:w-auto"
                 >
                   Explore Programs

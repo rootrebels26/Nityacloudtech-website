@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, GraduationCap, Video } from "lucide-react";
+import { Clock, FileText, GraduationCap, Video } from "lucide-react";
 
 import Footer from "@/Components/Footer";
 import CourseEnrollAction from "./CourseEnrollAction";
@@ -21,6 +21,7 @@ type Course = {
   price: number;
   discounted_price: number | null;
   charge_price: number;
+  has_syllabus?: boolean;
   curriculum?: Item[];
   outcomes?: string[];
   highlights?: string[];
@@ -31,9 +32,15 @@ const titleOf = (i: Item) => (typeof i === "string" ? i : i.title ?? "Module");
 const topicsOf = (i: Item) => (typeof i === "string" ? [] : i.topics ?? []);
 
 async function load(slug: string, type: string): Promise<Course | null> {
+  let cleanSlug = slug;
+  try {
+    cleanSlug = decodeURIComponent(slug);
+  } catch {
+    // keep raw slug if malformed
+  }
   try {
     const r = await fetch(
-      `${BACKEND_URL}/api/v1/public/courses/${encodeURIComponent(slug)}?type=${encodeURIComponent(type)}`,
+      `${BACKEND_URL}/api/v1/public/courses/${encodeURIComponent(cleanSlug)}?type=${encodeURIComponent(type)}`,
       { cache: "no-store", signal: AbortSignal.timeout(6000) },
     );
     if (!r.ok) return null;
@@ -61,8 +68,8 @@ export default async function CoursePage({
   const discounted = course.discounted_price !== null && course.discounted_price < course.price;
 
   return (
-    <div className="bg-[#FAF8FF] px-6 py-10 text-[#111111] y2k-artboard-grid lg:py-14">
-      <div className="mx-auto max-w-5xl">
+    <div className="min-h-screen bg-[#FAF8FF] text-[#111111]">
+      <main className="mx-auto max-w-5xl px-6 pt-10 pb-20 lg:pt-14 lg:pb-24">
         <nav aria-label="Breadcrumb" className="text-xs text-[#4A4A5A]">
           <Link href="/" className="font-semibold hover:text-[#6D28D9]">
             Home
@@ -143,7 +150,7 @@ export default async function CoursePage({
                     <details
                       key={`${titleOf(item)}-${index}`}
                       open={index === 0}
-                      className="rounded-xl border-[1.5px] border-[#111111] bg-white p-4 shadow-[3px_3px_0_#C9B3FF]"
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                     >
                       <summary className="cursor-pointer font-jakarta text-sm font-bold text-[#111111]">
                         Module {index + 1} — {titleOf(item)}
@@ -163,27 +170,37 @@ export default async function CoursePage({
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="y2k-card-lavender p-5">
-              <p className="font-y2k-mono text-xs font-bold uppercase tracking-wide text-[#4A4A5A]">
+            <div className="rounded-2xl border border-indigo-200/80 bg-[#F5F3FF] p-6 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Program fee
               </p>
               <p className="font-jakarta mt-1 text-3xl font-extrabold text-[#111111]">
                 {inr(course.charge_price)}
               </p>
               {discounted ? (
-                <p className="text-xs text-[#4A4A5A]">
+                <p className="text-xs text-slate-500">
                   <s>{inr(course.price)}</s> launch price
                 </p>
               ) : null}
               <CourseEnrollAction courseSlug={course.slug} courseType={course.type} />
-              <p className="mt-3 border-t border-[#111111]/15 pt-3 text-[11px] leading-5 text-[#4A4A5A]">
+              {course.has_syllabus ? (
+                <a
+                  href={`/api/public/courses/${encodeURIComponent(course.slug)}/syllabus?type=${encodeURIComponent(course.type)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50"
+                >
+                  <FileText size={16} /> View Syllabus PDF
+                </a>
+              ) : null}
+              <p className="mt-4 border-t border-indigo-200/70 pt-3 text-[11px] leading-5 text-slate-500">
                 Fees come from the course database. Access is granted only after server-side payment
                 verification.
               </p>
             </div>
           </aside>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

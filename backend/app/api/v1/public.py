@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
+from pathlib import Path
 import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -78,6 +80,7 @@ def _course_payload(course: Course, *, detail: bool = False) -> dict:
         "charge_price": _money(course.charge_price),
         "thumbnail": course.thumbnail_path,
         "logo_key": course.logo_key,
+        "has_syllabus": bool(course.syllabus_path),
         "start_date": course.start_date.isoformat() if course.start_date else None,
         "end_date": course.end_date.isoformat() if course.end_date else None,
         "enrollment_open": course.enrollment_open,
@@ -527,6 +530,29 @@ def public_course(
     if course is None:
         raise NotFound("Course not found.")
     return _course_payload(course, detail=True)
+
+
+@router.get("/courses/{slug}/syllabus")
+def public_course_syllabus(
+    slug: str,
+    type: Optional[str] = Query(default=None, pattern="^(live|recorded|workshop)$"),
+    db: Session = Depends(get_db),
+):
+    stmt = select(Course).where(Course.slug == slug, Course.status == "published")
+    if type:
+        stmt = stmt.where(Course.type == type)
+    course = db.execute(stmt.order_by(Course.id)).scalars().first()
+    if course is None or not course.syllabus_path:
+        raise NotFound("Syllabus PDF not found.")
+    root = Path(settings.UPLOAD_DIR).resolve()
+    path = (root / course.syllabus_path).resolve()
+    if root not in path.parents or not path.exists():
+        raise NotFound("Syllabus file is no longer available.")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{course.slug}-syllabus.pdf"'},
+    )
 
 
 @router.get("/popups")

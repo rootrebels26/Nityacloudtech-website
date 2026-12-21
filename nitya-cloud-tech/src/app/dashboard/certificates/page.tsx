@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Award, Printer } from "lucide-react";
+import { Award, Download, ExternalLink, Printer } from "lucide-react";
 
-import { Badge, Button, Card, EmptyState, ErrorState, SkeletonTable } from "@/Components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, SkeletonTable, buttonClasses } from "@/Components/ui";
 
 type CertRow = {
   id: number;
   course_title: string;
   certificate_code: string;
   notes: string | null;
+  has_file?: boolean;
+  download_url?: string | null;
   issued_at: string;
 };
 
@@ -93,6 +95,25 @@ export default function StudentCertificatesPage() {
               <p className="text-xs text-[var(--ui-text-muted)]">
                 Issued on {new Date(cert.issued_at).toLocaleDateString("en-IN")}
               </p>
+              {cert.has_file || cert.download_url ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <a
+                    href={`${cert.download_url || `/api/user/proxy/lms/certificates/${cert.id}/download`}?inline=1`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={buttonClasses({ size: "sm", variant: "secondary" })}
+                  >
+                    <ExternalLink size={13} /> View PDF
+                  </a>
+                  <a
+                    href={cert.download_url || `/api/user/proxy/lms/certificates/${cert.id}/download`}
+                    download
+                    className={buttonClasses({ size: "sm", variant: "primary" })}
+                  >
+                    <Download size={13} /> Download PDF
+                  </a>
+                </div>
+              ) : null}
             </Card>
           ))}
         </div>

@@ -26,7 +26,14 @@ function CoursePurchaseContent() {
   const router = useRouter();
   const params = useParams();
   const search = useSearchParams();
-  const slug = typeof params.slug === "string" ? params.slug : "";
+  const rawSlug = typeof params.slug === "string" ? params.slug : "";
+  const slug = (() => {
+    try {
+      return decodeURIComponent(rawSlug);
+    } catch {
+      return rawSlug;
+    }
+  })();
   const courseType = search.get("type") || "live";
 
   const [loadingPage, setLoadingPage] = useState(true);

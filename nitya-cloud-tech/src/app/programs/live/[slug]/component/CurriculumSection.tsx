@@ -42,7 +42,7 @@ export default function CurriculumTimeline({ curriculum }: Props) {
           <div className="absolute left-1/2 top-4 bottom-4 -translate-x-1/2 w-[2px] bg-slate-100 hidden md:block" />
 
           <div className="space-y-16 md:space-y-24">
-            {curriculum.map((phase: CurriculumPhase, index: number) => {
+            {(curriculum ?? []).map((phase: CurriculumPhase, index: number) => {
               const Icon = iconList[index % iconList.length];
 
               return (
@@ -123,7 +123,7 @@ function TimelineCard({
 
       {/* Topics */}
       <ul className="space-y-4">
-        {phase.topics.map((topic: string, i: number) => (
+        {(phase.topics ?? []).map((topic: string, i: number) => (
           <li key={i} className="flex items-start gap-3 group/item">
             <div className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0 group-hover/item:scale-150 transition-transform" />
             <span className="text-slate-500 font-medium text-[0.95rem] leading-relaxed group-hover/item:text-slate-800 transition-colors">
