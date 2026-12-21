@@ -67,3 +67,5 @@ def create_all() -> None:
             if "roadmap_json" not in existing_cols:
                 col_type = "JSON" if not settings.DATABASE_URL.startswith("sqlite") else "TEXT"
                 conn.execute(text(f"ALTER TABLE courses ADD COLUMN roadmap_json {col_type}"))
+            if "validity_months" not in existing_cols:
+                conn.execute(text("ALTER TABLE courses ADD COLUMN validity_months INTEGER"))

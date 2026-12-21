@@ -86,6 +86,7 @@ class CourseUpsert(BaseModel):
     instructor_user_id: Optional[int] = Field(default=None, ge=1)
     duration_label: Optional[str] = Field(default=None, max_length=60)
     validity_days: Optional[int] = Field(default=None, ge=0, le=3650)
+    validity_months: Optional[int] = Field(default=None, ge=0, le=120)
     level: Optional[str] = Field(default=None, max_length=60)
     price_inr: Optional[float] = Field(default=None, ge=0)
     discounted_price_inr: Optional[float] = Field(default=None, ge=0)
@@ -151,6 +152,7 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "short_description": course.short_description,
         "duration": course.duration_label,
         "validity_days": course.validity_days,
+        "validity_months": getattr(course, "validity_months", None),
         "level": course.level,
         "instructor": course.instructor_name,
         "price_inr": float(course.price_inr),
@@ -349,6 +351,11 @@ def create_course(
             if payload.validity_days is not None and payload.validity_days > 0
             else None
         ),
+        validity_months=(
+            payload.validity_months
+            if payload.validity_months is not None and payload.validity_months > 0
+            else None
+        ),
         level=payload.level,
         price_inr=Decimal(str(payload.price_inr or 0)),
         discounted_price_inr=Decimal(str(payload.discounted_price_inr))
@@ -425,6 +432,8 @@ def update_course(
         course.discounted_price_inr = Decimal(str(payload.discounted_price_inr))
     if payload.validity_days is not None:
         course.validity_days = payload.validity_days if payload.validity_days > 0 else None
+    if payload.validity_months is not None:
+        course.validity_months = payload.validity_months if payload.validity_months > 0 else None
     if payload.curriculum is not None:
         course.curriculum_json = payload.curriculum
     if payload.roadmap is not None:
@@ -1467,11 +1476,13 @@ def download_material(
     if not material.is_public:
         if user is None:
             raise Forbidden("Sign in with the account that purchased this course.")
+        now = utcnow()
         enrolled = db.execute(
             select(Enrollment).where(
                 Enrollment.course_id == material.course_id,
                 Enrollment.status == "active",
                 Enrollment.user_id == user.id,
+                (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
             )
         ).scalars().first()
         if enrolled is None and not user.is_admin and (

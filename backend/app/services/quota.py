@@ -366,13 +366,15 @@ def _available_for_metric(
     grants = _grant_remaining_map(db, user.id, ent.product_code)
     reserved = _reserved_quantity(db, user.id, ent.product_code, metric)
 
+    trial_row = db.get(Trial, ent.trial_id) if (ent.source == "trial" and ent.trial_id) else None
+
     if metric in RESUME_METRICS:
         grant_rem = grants[METRIC_RESUME]
         if ent.source == "grant":
             return 0, max(0, grant_rem - reserved)
         if ent.resume_limit is None:
             return None, grant_rem
-        used = counter.resumes_used if counter else 0
+        used = trial_row.resumes_used if trial_row is not None else (counter.resumes_used if counter else 0)
         base_rem = max(ent.resume_limit - used, 0)
         return base_rem, max(0, grant_rem - max(0, reserved - base_rem))
 
@@ -382,7 +384,7 @@ def _available_for_metric(
             return 0, max(0, grant_rem - reserved)
         if ent.downloads_limit is None:
             return None, grant_rem
-        used = counter.downloads_used if counter else 0
+        used = trial_row.downloads_used if trial_row is not None else (counter.downloads_used if counter else 0)
         base_rem = max(ent.downloads_limit - used, 0)
         return base_rem, max(0, grant_rem - max(0, reserved - base_rem))
 
@@ -392,7 +394,7 @@ def _available_for_metric(
             return 0, max(0, grant_rem - reserved)
         if ent.minutes_limit is None:
             return None, grant_rem
-        used = counter.minutes_used if counter else 0
+        used = trial_row.minutes_used if trial_row is not None else (counter.minutes_used if counter else 0)
         base_rem = max(ent.minutes_limit - used, 0)
         return base_rem, max(0, grant_rem - max(0, reserved - base_rem))
 
@@ -410,9 +412,10 @@ def get_usage_summary(db: Session, user: User, product_code: str) -> dict:
         )
     ).scalar_one_or_none()
 
-    resumes_used = counter.resumes_used if counter else 0
-    downloads_used = counter.downloads_used if counter else 0
-    minutes_used = counter.minutes_used if counter else 0
+    trial_row = db.get(Trial, ent.trial_id) if (ent.source == "trial" and ent.trial_id) else None
+    resumes_used = trial_row.resumes_used if trial_row is not None else (counter.resumes_used if counter else 0)
+    downloads_used = trial_row.downloads_used if trial_row is not None else (counter.downloads_used if counter else 0)
+    minutes_used = trial_row.minutes_used if trial_row is not None else (counter.minutes_used if counter else 0)
 
     grants = _grant_remaining_map(db, user.id, product_code) if not ent.is_admin_unlimited else {
         METRIC_RESUME: 0,

@@ -199,7 +199,33 @@ def my_enrollments(
                 else None,
             }
         )
-    return {"items": items, "count": len(items)}
+    expired_rows = db.execute(
+        select(Enrollment)
+        .where(
+            Enrollment.user_id == user.id,
+            Enrollment.status == "active",
+            Enrollment.access_expires_at.is_not(None),
+            Enrollment.access_expires_at <= now,
+        )
+        .order_by(Enrollment.access_expires_at.desc())
+    ).scalars().all()
+    expired_items = [
+        {
+            "enrollment_id": enr.id,
+            "course_id": enr.course.id,
+            "slug": enr.course.slug,
+            "title": enr.course.title,
+            "type": enr.course.type,
+            "enrolled_at": enr.enrolled_at.isoformat() + "Z",
+            "access_expires_at": enr.access_expires_at.isoformat() + "Z"
+            if enr.access_expires_at
+            else None,
+            "status": "expired",
+        }
+        for enr in expired_rows
+        if enr.course is not None
+    ]
+    return {"items": items, "count": len(items), "expired_items": expired_items}
 
 
 @router.get("/classes")

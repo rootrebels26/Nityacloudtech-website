@@ -69,6 +69,7 @@ class Course(Base):
     )
     duration_label: Mapped[Optional[str]] = mapped_column(String(60))
     validity_days: Mapped[Optional[int]] = mapped_column(Integer)
+    validity_months: Mapped[Optional[int]] = mapped_column(Integer)
     level: Mapped[Optional[str]] = mapped_column(String(60))
 
     # Money: the only authority used when charging

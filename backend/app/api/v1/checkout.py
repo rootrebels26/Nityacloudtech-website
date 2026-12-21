@@ -94,7 +94,7 @@ def preview_plan_coupon(
         plan = db.execute(
             select(SubscriptionPlan).where(
                 SubscriptionPlan.slug == payload.plan_slug.strip(),
-                SubscriptionPlan.is_active.is_(True),
+                SubscriptionPlan.status == "active",
             )
         ).scalar_one_or_none()
         if plan is None:
@@ -106,6 +106,7 @@ def preview_plan_coupon(
             subtotal,
             [],
             plan_id=plan.id,
+            plan_product_codes=plan.product_codes,
             user_id=user.id if user else None,
         )
     elif payload.course_slug:
@@ -342,13 +343,16 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)) -> d
         return {"status": "rejected", "reason": "signature_mismatch"}
 
     if event_type in ("payment.captured", "order.paid"):
-        entity = (
-            payload.get("payload", {}).get("payment", {}).get("entity", {})
-            or payload.get("payload", {}).get("order", {}).get("entity", {})
+        payment_entity = payload.get("payload", {}).get("payment", {}).get("entity", {}) or {}
+        order_entity = payload.get("payload", {}).get("order", {}).get("entity", {}) or {}
+        entity = payment_entity or order_entity
+        notes = payment_entity.get("notes") or order_entity.get("notes") or {}
+        order_ref = notes.get("order_ref")
+        gateway_order_id = payment_entity.get("order_id") or order_entity.get("id")
+        payment_id = (
+            payment_entity.get("id")
+            or (f"order_paid_{gateway_order_id}" if event_type == "order.paid" and gateway_order_id else None)
         )
-        order_ref = (entity.get("notes") or {}).get("order_ref")
-        payment_id = entity.get("id") if event_type == "payment.captured" else None
-        gateway_order_id = entity.get("order_id") or entity.get("id")
 
         if order_ref and payment_id:
             payment = db.execute(
@@ -395,6 +399,7 @@ def _fulfil_from_webhook(
     payment.verified_at = utcnow()
     order.status = ORDER_PAID
     order.paid_at = utcnow()
+    db.flush()
 
     _grant_course_entitlements(db, order)
     _grant_plan_entitlement(db, order)

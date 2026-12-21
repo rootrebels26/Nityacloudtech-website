@@ -564,9 +564,18 @@ def export_resume_docx(
     policy = quota.get_policy(db, PRODUCT_RESUME)
     if ent.source == "disabled":
         quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
-    if ent.is_admin_unlimited or ent.is_free_mode or (
-        policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota")
-    ) or (ent.downloads_limit is not None):
+    should_charge = (
+        ent.is_admin_unlimited
+        or ent.is_free_mode
+        or (policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota"))
+        or (ent.downloads_limit is not None)
+    )
+    if should_charge:
+        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
+    content = build_resume_docx(
+        doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
+    )
+    if should_charge:
         quota.consume(
             db,
             user,
@@ -577,9 +586,6 @@ def export_resume_docx(
             reference_id=doc.id,
             meta={"format": "docx"},
         )
-    content = build_resume_docx(
-        doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
-    )
     filename = _safe_filename(doc.title, "docx")
     return Response(
         content=content,
@@ -601,9 +607,18 @@ def export_resume_pdf(
     policy = quota.get_policy(db, PRODUCT_RESUME)
     if ent.source == "disabled":
         quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
-    if ent.is_admin_unlimited or ent.is_free_mode or (
-        policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota")
-    ) or (ent.downloads_limit is not None):
+    should_charge = (
+        ent.is_admin_unlimited
+        or ent.is_free_mode
+        or (policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota"))
+        or (ent.downloads_limit is not None)
+    )
+    if should_charge:
+        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
+    content = build_resume_pdf(
+        doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
+    )
+    if should_charge:
         quota.consume(
             db,
             user,
@@ -614,9 +629,6 @@ def export_resume_pdf(
             reference_id=doc.id,
             meta={"format": "pdf"},
         )
-    content = build_resume_pdf(
-        doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
-    )
     filename = _safe_filename(doc.title, "pdf")
     return Response(
         content=content,

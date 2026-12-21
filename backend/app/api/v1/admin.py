@@ -1228,11 +1228,13 @@ def admin_assign_course(
         if batch is None or batch.course_id != course.id:
             raise NotFound("Selected batch does not belong to this course.")
 
+    now = utcnow()
     existing = db.execute(
         select(Enrollment).where(
             Enrollment.user_id == user.id,
             Enrollment.course_id == course.id,
             Enrollment.status == "active",
+            (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
         )
     ).scalar_one_or_none()
     if existing is not None:
@@ -1246,9 +1248,17 @@ def admin_assign_course(
             "batch_id": existing.batch_id,
         }
 
-    now = utcnow()
+    from app.services.periods import add_calendar_months
+
     effective_days = payload.days if payload.days else course.validity_days
-    expires = now + timedelta(days=effective_days) if effective_days and effective_days > 0 else None
+    if payload.days:
+        expires = now + timedelta(days=payload.days)
+    elif getattr(course, "validity_months", None) and course.validity_months > 0:
+        expires = add_calendar_months(now, course.validity_months)
+    elif effective_days and effective_days > 0:
+        expires = now + timedelta(days=effective_days)
+    else:
+        expires = None
     order = Order(
         order_ref=f"ADM-{secrets.token_hex(6).upper()}",
         user_id=user.id,
@@ -1331,6 +1341,7 @@ class EnrollmentPatchIn(BaseModel):
     batch_id: Optional[int] = Field(default=None, ge=1)
     status: Optional[str] = Field(default=None, pattern="^(active|suspended|revoked)$")
     extend_days: Optional[int] = Field(default=None, ge=1, le=3650)
+    extend_months: Optional[int] = Field(default=None, ge=1, le=120)
 
 
 @router.patch("/users/{user_id}/enrollments/{enrollment_id}")
@@ -1360,7 +1371,12 @@ def admin_update_enrollment(
         row.batch_id = batch.id
     if payload.status is not None:
         row.status = payload.status
-    if payload.extend_days is not None:
+    if payload.extend_months is not None:
+        from app.services.periods import add_calendar_months
+
+        base = max(utcnow(), row.access_expires_at) if row.access_expires_at else utcnow()
+        row.access_expires_at = add_calendar_months(base, payload.extend_months)
+    elif payload.extend_days is not None:
         base = max(utcnow(), row.access_expires_at) if row.access_expires_at else utcnow()
         row.access_expires_at = base + timedelta(days=payload.extend_days)
 

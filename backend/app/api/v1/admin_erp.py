@@ -884,6 +884,29 @@ def issue_order_refund(
             select(Enrollment).where(Enrollment.order_id == order.id)
         ).scalars().all():
             enr.status = "revoked"
+        revoked_sub_ids: set[int] = set()
+        if payment.razorpay_payment_id:
+            for sub in db.execute(
+                select(Subscription).where(
+                    Subscription.razorpay_payment_id == payment.razorpay_payment_id
+                )
+            ).scalars().all():
+                sub.status = "revoked"
+                sub.cancelled_at = utcnow()
+                revoked_sub_ids.add(sub.id)
+        if order.user_id:
+            plan_ids = [it.plan_id for it in order.items if it.item_type == "plan" and it.plan_id]
+            if plan_ids:
+                for sub in db.execute(
+                    select(Subscription).where(
+                        Subscription.user_id == order.user_id,
+                        Subscription.plan_id.in_(plan_ids),
+                        Subscription.status.in_(("active", "trial")),
+                    )
+                ).scalars().all():
+                    if sub.id not in revoked_sub_ids:
+                        sub.status = "revoked"
+                        sub.cancelled_at = utcnow()
 
     _audit(
         db,

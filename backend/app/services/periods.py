@@ -5,6 +5,7 @@ dependency on the IANA tz database being installed on Windows servers.
 """
 from __future__ import annotations
 
+import calendar
 from datetime import datetime, timedelta, timezone
 from typing import Tuple
 
@@ -60,6 +61,18 @@ def next_period_reset_utc() -> datetime:
 
 def add_days(moment: datetime, days: int) -> datetime:
     return moment + timedelta(days=days)
+
+
+def add_calendar_months(moment: datetime, months: int) -> datetime:
+    """Add calendar months with month-end clamping (e.g. Aug 31 + 6m -> Feb 28/29)."""
+    if months <= 0:
+        return moment
+    total_months = (moment.year * 12 + (moment.month - 1)) + months
+    target_year = total_months // 12
+    target_month = (total_months % 12) + 1
+    last_day = calendar.monthrange(target_year, target_month)[1]
+    target_day = min(moment.day, last_day)
+    return moment.replace(year=target_year, month=target_month, day=target_day)
 
 
 def utc_naive_now() -> datetime:
