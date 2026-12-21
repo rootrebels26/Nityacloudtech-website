@@ -64,6 +64,20 @@ export function useAdminApi<T>(path: string, deps: unknown[] = []) {
     void load(false);
   }, [load]);
 
+  useEffect(() => {
+    const refreshOnFocus = () => {
+      if (document.visibilityState === "visible") {
+        void load(true);
+      }
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnFocus);
+    return () => {
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnFocus);
+    };
+  }, [load]);
+
   const reload = useCallback(() => load(true), [load]);
 
   return { data, error, loading, reload };

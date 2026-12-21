@@ -354,6 +354,12 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
         ).scalar_one_or_none()
         if existing:
             continue  # idempotent; the unique key also protects this
+        course_obj = db.get(Course, item.course_id)
+        expires_at = (
+            utcnow() + timedelta(days=course_obj.validity_days)
+            if course_obj and course_obj.validity_days and course_obj.validity_days > 0
+            else None
+        )
         enrollment = Enrollment(
             order_id=order.id,
             order_item_id=item.id,
@@ -361,23 +367,22 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
             user_id=order.user_id,
             guest_customer_id=order.guest_customer_id,
             status="active",
+            access_expires_at=expires_at,
         )
         db.add(enrollment)
         db.flush()
 
         # Notify student (if logged-in account) and active admins of the new enrollment
-        if order.user_id:
-            course_obj = db.get(Course, item.course_id)
-            if course_obj:
-                db.add(
-                    StudentNotification(
-                        user_id=order.user_id,
-                        kind="course",
-                        title=f"Enrolled in {course_obj.title}"[:160],
-                        body=f"Your enrollment for {course_obj.title} is now active.",
-                        link_url=f"/dashboard/courses/{course_obj.slug}",
-                    )
+        if order.user_id and course_obj:
+            db.add(
+                StudentNotification(
+                    user_id=order.user_id,
+                    kind="course",
+                    title=f"Enrolled in {course_obj.title}"[:160],
+                    body=f"Your enrollment for {course_obj.title} is now active.",
+                    link_url=f"/dashboard/courses/{course_obj.slug}",
                 )
+            )
         student_user = db.get(User, order.user_id) if order.user_id else None
         guest_user = db.get(GuestCustomer, order.guest_customer_id) if order.guest_customer_id else None
         student_label = (

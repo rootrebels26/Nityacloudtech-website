@@ -158,9 +158,14 @@ def my_enrollments(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> dict:
     """Everything the student bought, with the state of each access channel."""
+    now = utcnow()
     rows = db.execute(
         select(Enrollment)
-        .where(Enrollment.user_id == user.id, Enrollment.status == "active")
+        .where(
+            Enrollment.user_id == user.id,
+            Enrollment.status == "active",
+            (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
+        )
         .order_by(Enrollment.enrolled_at.desc())
     ).scalars().all()
 
@@ -201,9 +206,12 @@ def my_enrollments(
 def my_upcoming_classes(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> dict:
+    now = utcnow()
     enrolled = db.execute(
         select(Enrollment.course_id).where(
-            Enrollment.user_id == user.id, Enrollment.status == "active"
+            Enrollment.user_id == user.id,
+            Enrollment.status == "active",
+            (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
         )
     ).scalars().all()
     if not enrolled:

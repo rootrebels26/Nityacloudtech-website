@@ -24,6 +24,7 @@ type Course = {
   type: string;
   logo_key?: string | null;
   duration?: string | null;
+  validity_days?: number | null;
   level?: string | null;
   category_id?: number | null;
   is_featured?: boolean;
@@ -50,6 +51,7 @@ const BLANK = {
   type: "live",
   logo_key: "fabric",
   duration_label: "",
+  validity_days: "",
   level: "",
   category_id: "",
   price_inr: 0,
@@ -120,6 +122,7 @@ export default function AdminCoursesPage() {
       type: form.type,
       logo_key: form.logo_key || undefined,
       duration_label: form.duration_label.trim() || undefined,
+      validity_days: form.validity_days === "" ? undefined : Number(form.validity_days),
       level: form.level.trim() || undefined,
       category_id: form.category_id ? Number(form.category_id) : undefined,
       price_inr: Number(form.price_inr) || 0,
@@ -330,6 +333,37 @@ export default function AdminCoursesPage() {
                 ))}
               </select>
             </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <select
+              value={
+                ["", "30", "90", "180", "365", "730"].includes(form.validity_days)
+                  ? form.validity_days
+                  : "custom"
+              }
+              onChange={(e) => {
+                const v = e.target.value;
+                setForm({ ...form, validity_days: v === "custom" ? "180" : v });
+              }}
+              aria-label="Course Access Validity"
+              className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+            >
+              <option value="">Validity: Lifetime (No Expiry)</option>
+              <option value="30">Validity: 1 Month (30 days)</option>
+              <option value="90">Validity: 3 Months (90 days)</option>
+              <option value="180">Validity: 6 Months (180 days)</option>
+              <option value="365">Validity: 1 Year (365 days)</option>
+              <option value="730">Validity: 2 Years (730 days)</option>
+              <option value="custom">Validity: Custom days…</option>
+            </select>
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              placeholder="Validity in days (e.g. 180 = 6 months, blank = lifetime)"
+              value={form.validity_days}
+              onChange={(e) => setForm({ ...form, validity_days: e.target.value })}
+            />
           </div>
           <Input
             placeholder="Short summary (shown on course cards)"

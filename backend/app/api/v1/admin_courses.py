@@ -85,6 +85,7 @@ class CourseUpsert(BaseModel):
     instructor_name: Optional[str] = Field(default=None, max_length=120)
     instructor_user_id: Optional[int] = Field(default=None, ge=1)
     duration_label: Optional[str] = Field(default=None, max_length=60)
+    validity_days: Optional[int] = Field(default=None, ge=0, le=3650)
     level: Optional[str] = Field(default=None, max_length=60)
     price_inr: Optional[float] = Field(default=None, ge=0)
     discounted_price_inr: Optional[float] = Field(default=None, ge=0)
@@ -149,6 +150,7 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "type": course.type,
         "short_description": course.short_description,
         "duration": course.duration_label,
+        "validity_days": course.validity_days,
         "level": course.level,
         "instructor": course.instructor_name,
         "price_inr": float(course.price_inr),
@@ -342,6 +344,11 @@ def create_course(
         description=payload.description,
         instructor_name=payload.instructor_name,
         duration_label=payload.duration_label,
+        validity_days=(
+            payload.validity_days
+            if payload.validity_days is not None and payload.validity_days > 0
+            else None
+        ),
         level=payload.level,
         price_inr=Decimal(str(payload.price_inr or 0)),
         discounted_price_inr=Decimal(str(payload.discounted_price_inr))
@@ -416,6 +423,8 @@ def update_course(
         course.price_inr = Decimal(str(payload.price_inr))
     if payload.discounted_price_inr is not None:
         course.discounted_price_inr = Decimal(str(payload.discounted_price_inr))
+    if payload.validity_days is not None:
+        course.validity_days = payload.validity_days if payload.validity_days > 0 else None
     if payload.curriculum is not None:
         course.curriculum_json = payload.curriculum
     if payload.roadmap is not None:
@@ -440,8 +449,11 @@ def update_course(
         owner = db.get(User, payload.instructor_user_id)
         if owner is None or owner.deleted_at is not None:
             raise ValidationError("Assigned instructor account not found.")
+        changed_owner = course.instructor_user_id != owner.id
         course.instructor_user_id = owner.id
-        if not payload.instructor_name and not course.instructor_name:
+        if payload.instructor_name:
+            course.instructor_name = payload.instructor_name
+        elif changed_owner or not course.instructor_name:
             course.instructor_name = owner.full_name
 
     _audit(

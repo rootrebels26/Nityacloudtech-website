@@ -49,6 +49,7 @@ type Course = {
   overview?: string | null;
   prerequisites?: string | null;
   duration?: string | null;
+  validity_days?: number | null;
   level?: string | null;
   logo_key?: string | null;
   tags?: string[];
@@ -145,6 +146,10 @@ export default function CourseRoomAdminPage() {
     slug: course?.slug ?? "",
     logo_key: course?.logo_key ?? "",
     duration_label: course?.duration ?? "",
+    validity_days:
+      course?.validity_days !== null && course?.validity_days !== undefined
+        ? String(course.validity_days)
+        : "",
     level: course?.level ?? "",
     short_description: course?.short_description ?? "",
     description: course?.description ?? "",
@@ -232,6 +237,8 @@ export default function CourseRoomAdminPage() {
       slug: editCourse.slug.trim() || undefined,
       logo_key: editCourse.logo_key || undefined,
       duration_label: editCourse.duration_label.trim() || null,
+      validity_days:
+        editCourse.validity_days === "" ? 0 : Number(editCourse.validity_days),
       level: editCourse.level.trim() || null,
       short_description: editCourse.short_description.trim() || null,
       description: editCourse.description.trim() || null,
@@ -594,6 +601,14 @@ export default function CourseRoomAdminPage() {
               placeholder="Duration (e.g. 6 Weeks Enterprise Training)"
               value={editCourse.duration_label}
               onChange={(e) => setEditCourse((s) => ({ ...s, duration_label: e.target.value }))}
+            />
+            <Input
+              type="number"
+              min={0}
+              max={3650}
+              placeholder="Access Validity (days, e.g. 180 = 6 mo, blank = lifetime)"
+              value={editCourse.validity_days}
+              onChange={(e) => setEditCourse((s) => ({ ...s, validity_days: e.target.value }))}
             />
             <Input
               placeholder="Level (e.g. Intermediate)"

@@ -1247,7 +1247,8 @@ def admin_assign_course(
         }
 
     now = utcnow()
-    expires = now + timedelta(days=payload.days) if payload.days else None
+    effective_days = payload.days if payload.days else course.validity_days
+    expires = now + timedelta(days=effective_days) if effective_days and effective_days > 0 else None
     order = Order(
         order_ref=f"ADM-{secrets.token_hex(6).upper()}",
         user_id=user.id,
