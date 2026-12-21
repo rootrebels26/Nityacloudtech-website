@@ -16,7 +16,7 @@ TITLE_KEYWORDS = re.compile(
 )
 DATE_RANGE_RE = re.compile(
     r'((?:expected\s+|pursuing\s+)?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))'
-    r'\s*(?:[-–—]+|\bto\b)\s*'
+    r'\s*(?:[-–—]+|\bto\b|\?)\s*'
     r'((?:expected\s+|pursuing\s+)?(?:present|current|till\s+date|to\s+date|ongoing|now|till\s+now|continuing|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-,]?\s*(?:19|20)\d{2}|(?:spring|summer|fall|autumn|winter)\s+(?:19|20)\d{2}|(?:19|20)\d{2}-(?:1[0-2]|0?[1-9])|(?:1[0-2]|0?[1-9])/(?:19|20)\d{2}|(?:\d{1,2}/\d{1,2}/(?:19|20)\d{2})|(?:19|20)\d{2}|\'\d{2}))',
     re.IGNORECASE,
 )
@@ -32,7 +32,8 @@ PROTECTED_SKILL_TOKENS = {
 }
 
 def _strip_bullet(line: str) -> Tuple[str, bool]:
-    m = re.match(r'^\s*(?:[-*•▪▸▹►▶➢➤➔»●◦]|\bo\s+)\s*(.+)$', line)
+    # Include literal '?' when used as a PDF fallback glyph for missing bullet (e.g. "? Designed ...")
+    m = re.match(r'^\s*(?:[-*•▪▸▹►▶➢➤➔»●◦]|\bo\s+|\?\s+(?=[A-Z]))\s*(.+)$', line)
     if m:
         return m.group(1).strip(), True
     return line.strip(), False
@@ -155,8 +156,11 @@ def parse_header_section(text: str) -> Dict[str, Any]:
     _TECH_LOC_REJECT = re.compile(
         r'\b(?:data|cloud|azure|aws|gcp|fabric|databricks|factory|spark|pyspark|python|sql|java|'
         r'javascript|typescript|react|node|docker|kubernetes|snowflake|power\s*bi|analytics|'
-        r'engineering|engineer|developer|architect|devops|mlops|machine|learning|warehouse|'
-        r'lakehouse|pipeline|etl|elt|api|microservices?|tableau|airflow|terraform)\b',
+        r'engineering|engineer|developer|architect|devops|mlops|machine|learning|warehouse|warehousing|'
+        r'lakehouse|lake|pipeline|pipelines|etl|elt|api|microservices?|tableau|airflow|terraform|'
+        r'unity|catalog|purview|governance|modeling|lineage|compliance|security|copilot|genai|'
+        r'notebooks?|reporting|databases?|synapse|cosmos|delta|medallion|dimensional|rbac|'
+        r'hld|lld|ssas|ssis|ssrs|msbi|dwh|adf|adls|jenkins|jira|confluence|git)\b',
         re.IGNORECASE,
     )
     location_obj = None
@@ -509,7 +513,7 @@ def parse_education_section(text: str) -> Dict[str, Any]:
             text_only = re.sub(r'\b(?:cgpa|gpa|grade|score)\s*[:\-]?\s*$', '', text_only, flags=re.IGNORECASE)
         text_only = re.sub(r'[|•–-]+$', '', text_only).strip(" ,|–-")
 
-        parts = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', text_only) if p.strip()]
+        parts = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+|\s+\?\s+', text_only) if p.strip()]
         assigned = False
         unassigned_parts: List[str] = []
         for p in parts:

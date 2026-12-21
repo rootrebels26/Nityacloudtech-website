@@ -1,0 +1,46 @@
+[
+  {
+    "concurrency": 1,
+    "semaphore_limit": 2,
+    "wall_ms": 2333.6,
+    "avg_ms": 2184.0,
+    "p50_ms": 2184.0,
+    "p95_ms": 2184.0,
+    "max_ms": 2184.0,
+    "peak_py_ram_mb": 3.06,
+    "failures": 0
+  },
+  {
+    "concurrency": 2,
+    "semaphore_limit": 2,
+    "wall_ms": 543.1,
+    "avg_ms": 473.5,
+    "p50_ms": 522.0,
+    "p95_ms": 522.0,
+    "max_ms": 522.0,
+    "peak_py_ram_mb": 0.32,
+    "failures": 0
+  },
+  {
+    "concurrency": 5,
+    "semaphore_limit": 2,
+    "wall_ms": 1713.0,
+    "avg_ms": 980.7,
+    "p50_ms": 1201.8,
+    "p95_ms": 1526.7,
+    "max_ms": 1526.7,
+    "peak_py_ram_mb": 0.57,
+    "failures": 0
+  },
+  {
+    "concurrency": 10,
+    "semaphore_limit": 2,
+    "wall_ms": 1665.1,
+    "avg_ms": 995.9,
+    "p50_ms": 1024.8,
+    "p95_ms": 1453.0,
+    "max_ms": 1453.0,
+    "peak_py_ram_mb": 0.65,
+    "failures": 0
+  }
+]

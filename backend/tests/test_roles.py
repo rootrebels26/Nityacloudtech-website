@@ -65,15 +65,32 @@ def test_student_cannot_manage_courses(client, make_user, auth_headers):
 def test_instructor_only_sees_and_edits_own_courses(
     client, make_user, auth_headers
 ):
-    make_user("mentor.a@roles-nct.com", role=ROLE_INSTRUCTOR)
+    make_user("course.admin@roles-nct.com", role=ROLE_SUPER_ADMIN)
+    mentor_a = make_user("mentor.a@roles-nct.com", role=ROLE_INSTRUCTOR)
     make_user("mentor.b@roles-nct.com", role=ROLE_INSTRUCTOR)
+    adm = auth_headers("course.admin@roles-nct.com")
     a = auth_headers("mentor.a@roles-nct.com")
     b = auth_headers("mentor.b@roles-nct.com")
 
-    created = client.post(
+    # Instructors cannot create platform courses directly (requires courses.write).
+    denied_create = client.post(
         "/api/v1/admin/courses",
         headers=a,
         json={"slug": "mentor-a-course", "title": "Mentor A Course", "type": "recorded", "price_inr": 999},
+    )
+    assert denied_create.status_code == 403, denied_create.text
+
+    # Admin creates the course and assigns it to Mentor A.
+    created = client.post(
+        "/api/v1/admin/courses",
+        headers=adm,
+        json={
+            "slug": "mentor-a-course",
+            "title": "Mentor A Course",
+            "type": "recorded",
+            "price_inr": 999,
+            "instructor_user_id": mentor_a.id,
+        },
     )
     assert created.status_code == 201, created.text
     course_id = created.json()["id"]
@@ -101,13 +118,20 @@ def test_instructor_only_sees_and_edits_own_courses(
 
 def test_admin_keeps_access_to_every_instructor_course(client, make_user, auth_headers):
     make_user("owner3@roles-nct.com", role=ROLE_SUPER_ADMIN)
-    make_user("mentor4@roles-nct.com", role=ROLE_INSTRUCTOR)
+    mentor4 = make_user("mentor4@roles-nct.com", role=ROLE_INSTRUCTOR)
 
     created = client.post(
         "/api/v1/admin/courses",
-        headers=auth_headers("mentor4@roles-nct.com"),
-        json={"slug": "mentor-b-course", "title": "Mentor B Course", "type": "live", "price_inr": 5000},
+        headers=auth_headers("owner3@roles-nct.com"),
+        json={
+            "slug": "mentor-b-course",
+            "title": "Mentor B Course",
+            "type": "live",
+            "price_inr": 5000,
+            "instructor_user_id": mentor4.id,
+        },
     )
+    assert created.status_code == 201, created.text
     course_id = created.json()["id"]
 
     admin_view = client.get(

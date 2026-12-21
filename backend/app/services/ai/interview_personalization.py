@@ -108,8 +108,17 @@ def _experience(resume: dict | None) -> list[dict]:
     return out
 
 
-def resume_context_block(resume: dict | None, limit: int = 1100) -> str:
-    """Compact but project-rich resume text for prompts (bounded size)."""
+def resume_context_block(
+    resume: dict | None,
+    limit: int = 1100,
+    focus_query: str | None = None,
+) -> str:
+    """Compact, project-rich resume text for prompts (bounded size).
+
+    When ``focus_query`` is supplied (e.g. candidate's latest answer or target topic),
+    uses zero-dependency BM25 evidence retrieval so later-page roles, projects,
+    education, and certifications are surfaced instead of truncated away.
+    """
     data = _as_dict(resume)
     if not data:
         return ""
@@ -118,6 +127,19 @@ def resume_context_block(resume: dict | None, limit: int = 1100) -> str:
     target = str(data.get("target_role") or "").strip()
     if name or target:
         parts.append(" | ".join(x for x in (name, target) if x))
+
+    if focus_query and focus_query.strip():
+        from app.services.resume.evidence_retriever import retrieve_resume_evidence
+
+        hits = retrieve_resume_evidence(data, focus_query, top_k=4)
+        if hits:
+            ev_bits = [
+                f"[{h['section']} p.{h['source_page']}] {h['text'][:220]}"
+                for h in hits
+            ]
+            parts.append("Relevant Evidence: " + " | ".join(ev_bits))
+            return " ; ".join(parts)[:limit]
+
     skills = _skills(resume)
     if skills:
         parts.append("Skills: " + ", ".join(skills[:16]))

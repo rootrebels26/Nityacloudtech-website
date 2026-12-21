@@ -42,9 +42,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   images: { formats: ["image/avif", "image/webp"] },
-  // Tree-shake the icon barrel: only the icons actually imported ship.
+  // Pin Turbopack root to nitya-cloud-tech so it stops crawling parent OneDrive
+  // directories looking for node_modules/tailwindcss (massive dev speed-up).
+  turbopack: {
+    root: process.cwd(),
+  },
+  // Tree-shake heavy barrels: only the exports actually imported ship.
   experimental: {
-    optimizePackageImports: ["lucide-react", "framer-motion", "three", "docx", "jspdf"],
+    optimizePackageImports: ["lucide-react", "framer-motion", "three", "docx", "jspdf", "recharts", "html-to-image"],
   },
 
   async headers() {

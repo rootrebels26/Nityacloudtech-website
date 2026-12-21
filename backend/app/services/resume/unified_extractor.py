@@ -422,6 +422,28 @@ def _detect_universal_kind(filename: str, content: bytes) -> str:
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB hard safety cap
 
 
+def _max_concurrent_extractions() -> int:
+    import os
+    try:
+        return max(1, min(8, int(os.getenv("MAX_CONCURRENT_EXTRACTIONS", "2"))))
+    except ValueError:
+        return 2
+
+
+_LOOP_SEMAPHORES: "Dict[int, asyncio.Semaphore]" = {}
+
+
+def _get_extraction_semaphore() -> asyncio.Semaphore:
+    loop_id = id(asyncio.get_running_loop())
+    sem = _LOOP_SEMAPHORES.get(loop_id)
+    if sem is None:
+        sem = asyncio.Semaphore(_max_concurrent_extractions())
+        if len(_LOOP_SEMAPHORES) > 16:
+            _LOOP_SEMAPHORES.clear()
+        _LOOP_SEMAPHORES[loop_id] = sem
+    return sem
+
+
 async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[str, Any]:
     """Run the shared layout-aware universal extraction pipeline asynchronously."""
     clean_name = (filename or "resume.pdf").strip()
@@ -684,6 +706,23 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         profile["schema_version"] = SCHEMA_VERSION
         profile["engine_version"] = ENGINE_VERSION
         profile["field_provenance"] = build_field_provenance(profile, raw_text)
+
+        # Build integrated Document IR, typed Knowledge Graph, and Quality Report
+        from app.services.resume.document_ir import build_document_ir
+        from app.services.resume.extraction_quality import evaluate_extraction_quality
+        from app.services.resume.knowledge_graph import build_resume_knowledge_graph
+
+        doc_ir = build_document_ir(
+            filename=clean_name,
+            file_kind=kind,
+            raw_text=raw_text,
+            ext_meta=ext_meta,
+            page_provenance=page_provenance,
+        ).model_dump()
+        knowledge_graph = build_resume_knowledge_graph(profile).model_dump()
+        quality_report = evaluate_extraction_quality(profile, raw_text)
+        profile["quality_status"] = quality_report["quality_status"]
+
         validated_profile = CanonicalResumeProfile.model_validate(profile).model_dump()
 
         chunk_cov = _chunk_coverage(raw_text)
@@ -713,6 +752,9 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             "page_provenance": page_provenance,
             "llm_enriched": llm_enriched,
             "vision_metrics": vision_metrics,
+            "document_ir": doc_ir,
+            "knowledge_graph": knowledge_graph,
+            "quality_report": quality_report,
             "chunk_coverage": chunk_cov,
             "chunks_total": chunk_cov["chunks_total"],
             "chunks_processed": chunk_cov["chunks_processed"],
