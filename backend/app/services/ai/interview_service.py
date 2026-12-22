@@ -277,23 +277,36 @@ def _deterministic_precheck(answer: str) -> Optional[dict]:
     return None
 
 
-def _eval_cache_key(provider_name: str, role: str, question: str, answer: str) -> str:
+def _eval_cache_key(
+    provider_name: str,
+    role: str,
+    question: str,
+    answer: str,
+    *,
+    difficulty: str = "",
+    company: str = "",
+) -> str:
     return ai_cache.make_key(
         "eval",
         provider_name,
         role.strip().lower(),
+        (difficulty or "").strip().lower(),
+        (company or "").strip().lower(),
         " ".join(question.lower().split())[:300],
         " ".join(answer.lower().split())[:2000],
     )
 
 
 def _normalize_eval(data: dict, *, tokens: int, prompt_tokens: int, completion_tokens: int, model: str, provider: str, local_fallback: bool, cached: bool = False) -> dict:
-    score = _score(data.get("score"))
-    return {
+    nested_scores = data.get("scores")
+    has_rubric = isinstance(nested_scores, dict) or any(f in data for f in RUBRIC_WEIGHTS)
+    rubric = score_rubric(data) if has_rubric else None
+    score = rubric["overall_score"] if rubric is not None else _score(data.get("score"))
+    out = {
         "score": score,
-        "technical": _score(data.get("technical"), score),
-        "communication": _score(data.get("communication"), score),
-        "clarity": _score(data.get("clarity"), score),
+        "technical": _score(data.get("technical"), round((rubric["technical_correctness"] / 25.0) * 100.0, 1) if rubric else score),
+        "communication": _score(data.get("communication"), round((rubric["communication_clarity"] / 15.0) * 100.0, 1) if rubric else score),
+        "clarity": _score(data.get("clarity"), round((rubric["answer_structure"] / 10.0) * 100.0, 1) if rubric else score),
         "strengths": _strings(data.get("strengths"), 6),
         "improvements": _strings(data.get("improvements"), 6),
         "ideal_answer": str(data.get("ideal_answer") or "").strip()[:1200],
@@ -305,6 +318,9 @@ def _normalize_eval(data: dict, *, tokens: int, prompt_tokens: int, completion_t
         "local_fallback": local_fallback,
         "cached": cached,
     }
+    if rubric is not None:
+        out["scores"] = rubric
+    return out
 
 
 def _normalize_question(item: object) -> Optional[dict]:
@@ -426,7 +442,9 @@ def evaluate_answer(question: str, answer: str, role: str) -> dict:
         return pre
 
     provider = get_provider()
-    ckey = _eval_cache_key(provider.name, role, question, answer)
+    ckey = _eval_cache_key(
+        provider.name, role, question, answer, difficulty=difficulty, company=company or ""
+    )
     cached = ai_cache.get(ckey)
     if isinstance(cached, dict):
         return {
@@ -482,7 +500,9 @@ def evaluate_and_next(
         }
 
     provider = get_provider()
-    ckey = _eval_cache_key(provider.name, role, question, answer)
+    ckey = _eval_cache_key(
+        provider.name, role, question, answer, difficulty=difficulty, company=company or ""
+    )
     cached = ai_cache.get(ckey)
     if isinstance(cached, dict) and not need_next:
         return {
@@ -671,7 +691,7 @@ def build_deep_report(
             score = evaluation.get("overall_score", evaluation.get("score", 0.0))
         score = _score(score)
 
-        if answer and score > 0:
+        if answer:
             scored_total += score
             scored_count += 1
 
@@ -717,6 +737,8 @@ def build_deep_report(
         f"Q{review['seq']} [{review['category']}] {review['question'][:120]}\n"
         f"Candidate: {review['answer'][:280] or '(no answer)'}\n"
         f"Score: {review['score']}/100"
+        + (f" | Strengths: {'; '.join(review['strengths'][:2])}" if review['strengths'] else "")
+        + (f" | Gaps: {'; '.join(review['improvements'][:2])}" if review['improvements'] else "")
         for review in reviews[:10]
     )
     if rolling_summary:
@@ -775,7 +797,7 @@ def build_deep_report(
             f"How would you explain {profile['internals_focus']} to a junior engineer?",
         ]
 
-    unanswered_seqs = [r["seq"] for r in reviews if not r["answer"] or r["score"] <= 0]
+    unanswered_seqs = [r["seq"] for r in reviews if not r["answer"]]
     evidence_trail = [
         {
             "seq": r["seq"],
@@ -841,7 +863,7 @@ def validate_report_consistency(report: dict, turns: list[dict]) -> dict:
     for t in turns:
         ans = str(t.get("answer") or "").strip()
         sc = float(t.get("score") or 0.0)
-        if ans and sc > 0:
+        if ans:
             expected_answered += 1
             expected_sum += sc
 

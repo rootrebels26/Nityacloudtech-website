@@ -912,9 +912,9 @@ class LocalHeuristicProvider(BaseAIProvider):
                     ym = year_pattern.search(line)
                     education_items.append({
                         "id": str(uuid.uuid4())[:8],
-                        "institution": im.group(0).strip() if im else "University / Institute",
-                        "degree": dm.group(0).strip() if dm else "Bachelor Degree",
-                        "fieldOfStudy": "Computer Science / Information Technology" if "engineer" in prof_title.lower() or "architect" in prof_title.lower() else "",
+                        "institution": im.group(0).strip() if im else "",
+                        "degree": dm.group(0).strip() if dm else "",
+                        "fieldOfStudy": "",
                         "startDate": "",
                         "endDate": ym.group(0).strip() if ym else "",
                         "cgpa": "",

@@ -148,8 +148,12 @@ def sanitize_and_hydrate_resume(data: Dict[str, Any], raw_text: str = "") -> Res
                             break
                     if location:
                         break
-        # Guardrail: clean location from any accidental technical terms or acronyms
-        tech_words = {"etl", "sql", "modeling", "architecture", "data", "pipeline", "aws", "azure", "gcp", "developer", "engineer", "framework"}
+        # Guardrail: clean location from any accidental technical terms, education words, or acronyms
+        tech_words = {
+            "etl", "sql", "modeling", "architecture", "data", "pipeline", "aws", "azure", "gcp",
+            "developer", "engineer", "framework", "b.tech", "b.sc", "m.tech", "b.e", "university",
+            "college", "institute", "bachelor", "master", "vellore", "nit", "iit",
+        }
         if location and any(tw in location.lower().split() or tw in [p.strip().lower() for p in re.split(r'[,|/]', location)] for tw in tech_words):
             location = ""
         if not linkedin:

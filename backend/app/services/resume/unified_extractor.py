@@ -544,6 +544,35 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
                     ext_partial = True
             else:
                 ocr_status_override = o_pdf["status"]
+                if settings.ai_configured:
+                    try:
+                        import base64
+                        import fitz
+
+                        vdoc = fitz.open(stream=content, filetype="pdf")
+                        images: list[tuple[str, str]] = []
+                        for pidx in range(min(2, vdoc.page_count)):
+                            pix = vdoc[pidx].get_pixmap(dpi=150)
+                            b64 = base64.b64encode(pix.tobytes("png")).decode("ascii")
+                            images.append(("image/png", b64))
+                        vdoc.close()
+                        if images:
+                            vres = get_provider().complete_vision(
+                                "You are a precise OCR transcriber. Transcribe all readable text from the resume image(s) verbatim in reading order, preserving headings, contact info, skills, experience, projects, and education. Output plain text only.",
+                                "Transcribe all text from this scanned resume.",
+                                images,
+                                temperature=0.0,
+                                max_tokens=1500,
+                                json_mode=False,
+                            )
+                            vtext = (vres.text or "").strip()
+                            if vtext:
+                                raw_text = vtext
+                                ocr_used = True
+                                extraction_method = "vision_ocr"
+                                ocr_status_override = None
+                    except Exception:
+                        pass
         elif not raw_text.strip() and kind == "docx":
             s_ext = simple_extract(clean_name, content)
             warnings.extend(s_ext.warnings)

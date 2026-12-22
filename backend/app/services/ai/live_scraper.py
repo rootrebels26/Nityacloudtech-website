@@ -335,7 +335,8 @@ class _HeadingQuestionParser(HTMLParser):
 
 
 def _heading_to_interview_question(raw_heading: str, role_title: str) -> Optional[str]:
-    text = re.sub(r"\s*#+$", "", html_lib.unescape(raw_heading or "")).strip(" :-•\t")
+    text = html_lib.unescape(raw_heading or "").replace("¶", "")
+    text = re.sub(r"[\s#¶]+$", "", text).strip(" :-•\t")
     if len(text) < 18 or len(text) > 220 or len(text.split()) < 3:
         return None
     low = text.lower()
@@ -355,6 +356,7 @@ def _heading_to_interview_question(raw_heading: str, role_title: str) -> Optiona
         "prerequisite",
         "in this article",
         "following facts",
+        "following reasons",
         "preparing this",
         "preparting this",
         "this document",
@@ -362,6 +364,7 @@ def _heading_to_interview_question(raw_heading: str, role_title: str) -> Optiona
         "license",
         "star this",
         "acknowledgement",
+        "burgers",
     )
     if any(n in low for n in noise):
         return None

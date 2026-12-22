@@ -429,18 +429,22 @@ def start_interview(
         ]
     else:
         started = time.perf_counter()
-        resume_project_q = interview_personalization.mode_opening_question(
-            payload.interview_mode,
-            role=payload.job_role.strip(),
-            company=(payload.company or "").strip() or None,
-            resume=resume_snapshot,
-            job_description=session.job_description,
+        resume_project_q = (
+            None
+            if payload.interview_mode == "technical"
+            else interview_personalization.mode_opening_question(
+                payload.interview_mode,
+                role=payload.job_role.strip(),
+                company=(payload.company or "").strip() or None,
+                resume=resume_snapshot,
+                job_description=session.job_description,
+            )
         )
         # Bank-first opening question when no bespoke resume/JD customisation is requested -> 0 AI tokens.
         if resume_project_q is not None:
             question = resume_project_q
             raw_res = {"provider": "resume", "model": "resume-project", "local_fallback": True}
-        elif not resume_snapshot and not session.job_description and sources:
+        elif payload.interview_mode != "technical" and not resume_snapshot and not session.job_description and sources:
             question = {
                 "question": sources[0]["question"],
                 "category": sources[0]["category"],
@@ -451,19 +455,30 @@ def start_interview(
             try:
                 question, raw_res = _next_question(db, session)
             except AIProviderError as exc:
-                db.rollback()
-                record_ai_usage(
-                    db,
-                    user_id=user.id,
-                    product="interview_coach",
-                    operation="start_question",
-                    provider=settings.AI_PROVIDER,
-                    model=settings.AI_MODEL,
-                    latency_ms=int((time.perf_counter() - started) * 1000),
-                    status="error",
-                    error_message=str(exc),
+                fallback_q = interview_personalization.mode_opening_question(
+                    payload.interview_mode,
+                    role=payload.job_role.strip(),
+                    company=(payload.company or "").strip() or None,
+                    resume=resume_snapshot,
+                    job_description=session.job_description,
                 )
-                raise ProviderUnavailable(str(exc))
+                if payload.interview_mode == "technical" and fallback_q is not None:
+                    question = fallback_q
+                    raw_res = {"provider": "resume", "model": "technical-fallback", "local_fallback": True}
+                else:
+                    db.rollback()
+                    record_ai_usage(
+                        db,
+                        user_id=user.id,
+                        product="interview_coach",
+                        operation="start_question",
+                        provider=settings.AI_PROVIDER,
+                        model=settings.AI_MODEL,
+                        latency_ms=int((time.perf_counter() - started) * 1000),
+                        status="error",
+                        error_message=str(exc),
+                    )
+                    raise ProviderUnavailable(str(exc))
 
             record_ai_usage(
                 db,
@@ -1095,6 +1110,12 @@ def finish_interview(
             if str(item.get("role") or "") in {"candidate", "user"}
             and not item.get("is_welcome")
             and str(item.get("text") or "").strip()
+            and not (
+                dialogue_guards.is_audio_check(str(item.get("text") or ""))
+                or dialogue_guards.is_meta_inquiry(str(item.get("text") or ""))
+                or dialogue_guards.is_greeting_only(str(item.get("text") or ""))
+                or dialogue_guards.is_acknowledgement(str(item.get("text") or ""))
+            )
         ]
         if cand_msgs:
             combined_ans = " ".join(cand_msgs)
@@ -1157,47 +1178,21 @@ def finish_interview(
         }
 
     average = round(sum(scored) / len(scored), 1)
-    has_dialogue = any(
-        len(t.dialogue_json or []) > 1 or int(t.turn_count or 0) > 0 for t in session.turns
-    )
-
     started = time.perf_counter()
-    if has_dialogue:
-        report = interview_service.build_deep_report(
-            role=session.job_role,
-            company=session.company or "a product team",
-            difficulty=session.difficulty,
-            turns=turns,
-            average=average,
-            rolling_summary=session.context_summary,
-        )
-    else:
-        try:
-            report = interview_service.build_report(
-                session.job_role,
-                turns,
-                average,
-                rolling_summary=session.context_summary,
-            )
-        except AIProviderError as exc:
-            record_ai_usage(
-                db,
-                user_id=user.id,
-                product="interview_coach",
-                operation="build_report",
-                provider=settings.AI_PROVIDER,
-                model=settings.AI_MODEL,
-                latency_ms=int((time.perf_counter() - started) * 1000),
-                status="error",
-                error_message=str(exc),
-            )
-            raise ProviderUnavailable(str(exc))
+    report = interview_service.build_deep_report(
+        role=session.job_role,
+        company=session.company or "a product team",
+        difficulty=session.difficulty,
+        turns=turns,
+        average=average,
+        rolling_summary=session.context_summary,
+    )
 
     record_ai_usage(
         db,
         user_id=user.id,
         product="interview_coach",
-        operation="build_deep_report" if has_dialogue else "build_report",
+        operation="build_deep_report",
         provider=report.get("provider", settings.AI_PROVIDER),
         model=report["model"],
         prompt_tokens=report.get("prompt_tokens", 0),

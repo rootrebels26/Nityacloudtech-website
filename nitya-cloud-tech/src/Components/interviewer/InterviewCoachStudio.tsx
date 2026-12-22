@@ -299,7 +299,7 @@ export default function InterviewCoachStudio({
   // Camera presence & display freeze proctor state
   const [cameraEnabled, setCameraEnabled] = useState(false);
   const [freezeGuardEnabled, setFreezeGuardEnabled] = useState(true);
-  const [cameraPipMinimized, setCameraPipMinimized] = useState(true);
+  const [cameraPipMinimized, setCameraPipMinimized] = useState(false);
   const [cameraWidth, setCameraWidth] = useState(240);
   const [cameraPos, setCameraPos] = useState({ x: 20, y: 140 });
   const [isDraggingCamera, setIsDraggingCamera] = useState(false);
@@ -585,6 +585,34 @@ export default function InterviewCoachStudio({
     },
     [paused, report, sessionId, stopMic],
   );
+
+  const disableCameraAndUnfreeze = useCallback(() => {
+    setCameraEnabled(false);
+    setProctorState({
+      presenceStatus: "off",
+      faceCount: 0,
+      multiPersonDetected: false,
+      multiPersonWarnings: 0,
+      positionScore: 0,
+      movementLabel: "N/A",
+      engineLabel: "MediaPipe AI",
+      brightnessLabel: "N/A",
+      isFrozen: false,
+      errorMessage: null,
+    });
+    if (autoPausedByFreezeRef.current && sessionId && !report) {
+      autoPausedByFreezeRef.current = false;
+      void callApi<{ session?: { paused?: boolean; active_seconds?: number } }>(
+        `interviews/${sessionId}/resume`,
+        "POST",
+      ).then((res) => {
+        if (res.ok && res.data?.session) {
+          setPaused(Boolean(res.data.session.paused));
+          setState("waiting");
+        }
+      });
+    }
+  }, [report, sessionId]);
 
   // Heartbeat while active and unfrozen
   useEffect(() => {
@@ -988,6 +1016,9 @@ export default function InterviewCoachStudio({
   const finish = async () => {
     if (!sessionId || busy) return;
     stopMic();
+    if (cameraEnabled) {
+      disableCameraAndUnfreeze();
+    }
     setBusy(true);
     setError(null);
     const r = await callApi<{ report: ReportData; usage: Usage }>(
@@ -1222,7 +1253,7 @@ export default function InterviewCoachStudio({
                 type="button"
                 size="sm"
                 variant="danger"
-                onClick={() => setCameraEnabled(false)}
+                onClick={disableCameraAndUnfreeze}
               >
                 <CameraOff size={14} /> Turn Camera Off &amp; Unfreeze
               </Button>
@@ -1315,7 +1346,9 @@ export default function InterviewCoachStudio({
           hint={
             usage?.is_admin_unlimited
               ? "Platform admin unlimited access"
-              : `${usage?.plan ?? "No active plan"} · ${usage?.minutes_limit ?? "∞"} limit`
+              : usage?.minutes_limit && usage.minutes_limit > 0
+                ? `${usage?.plan ?? "No active plan"} · ${usage.minutes_limit} min limit`
+                : `${usage?.plan ?? "No active plan"}`
           }
           icon={<Clock size={16} />}
         />
@@ -1681,15 +1714,23 @@ export default function InterviewCoachStudio({
                           Experience Level
                         </label>
                         <select
+                          aria-label="Experience Level"
                           value={setup.experience_level}
                           onChange={(e) =>
                             setSetup({ ...setup, experience_level: e.target.value })
                           }
                           className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
                         >
-                          {["student", "fresher", "junior", "mid", "senior", "lead"].map((v) => (
-                            <option key={v} value={v}>
-                              {v}
+                          {[
+                            { value: "student", label: "Student" },
+                            { value: "fresher", label: "Fresher" },
+                            { value: "junior", label: "Junior" },
+                            { value: "mid", label: "Mid-Level" },
+                            { value: "senior", label: "Senior" },
+                            { value: "lead", label: "Lead" },
+                          ].map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
                             </option>
                           ))}
                         </select>
@@ -1698,28 +1739,37 @@ export default function InterviewCoachStudio({
                         <label className="mb-1 block text-xs font-medium text-[var(--ui-text-muted)]">
                           Difficulty &amp; Target Minutes
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-2">
                           <select
+                            aria-label="Difficulty"
                             value={setup.difficulty}
                             onChange={(e) => setSetup({ ...setup, difficulty: e.target.value })}
                             className="h-10 flex-1 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
                           >
-                            {["easy", "medium", "hard"].map((v) => (
-                              <option key={v} value={v}>
-                                {v}
+                            {[
+                              { value: "easy", label: "Easy" },
+                              { value: "medium", label: "Medium" },
+                              { value: "hard", label: "Hard" },
+                            ].map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
                               </option>
                             ))}
                           </select>
-                          <Input
-                            type="number"
-                            min={5}
-                            max={120}
-                            value={setup.duration_minutes}
-                            onChange={(e) =>
-                              setSetup({ ...setup, duration_minutes: Number(e.target.value) })
-                            }
-                            className="w-20"
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              type="number"
+                              aria-label="Target Duration in Minutes"
+                              min={5}
+                              max={120}
+                              value={setup.duration_minutes}
+                              onChange={(e) =>
+                                setSetup({ ...setup, duration_minutes: Number(e.target.value) })
+                              }
+                              className="w-20"
+                            />
+                            <span className="text-xs text-[var(--ui-text-muted)]">min</span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1759,7 +1809,8 @@ export default function InterviewCoachStudio({
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-12">
-              {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor */}
+              {/* LEFT 5 COLS: 3D Interviewer Stage + Candidate Camera Proctor (hidden when viewing Final Report) */}
+              {!report ? (
               <div className="space-y-4 lg:col-span-5">
                 <Card className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1885,7 +1936,7 @@ export default function InterviewCoachStudio({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      onClick={() => setCameraEnabled((v) => !v)}
+                      onClick={() => (cameraEnabled ? disableCameraAndUnfreeze() : setCameraEnabled(true))}
                     >
                       {cameraEnabled ? <CameraOff size={14} /> : <Camera size={14} />}
                       {cameraEnabled ? "Camera Off" : "Enable Camera"}
@@ -1990,6 +2041,7 @@ export default function InterviewCoachStudio({
                   ) : null}
                 </Card>
               </div>
+              ) : null}
 
               {/* Circular Camera Shortcut + Expandable Square Proctoring Card */}
               {cameraEnabled ? (
@@ -2046,8 +2098,8 @@ export default function InterviewCoachStudio({
                     }
                     className={
                       cameraPipMinimized
-                        ? "pointer-events-none fixed -left-[9999px] h-1 w-1 opacity-0"
-                        : `fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
+                        ? "pointer-events-none fixed bottom-4 right-4 z-30 h-14 w-14 overflow-hidden rounded-full opacity-95 shadow-lg"
+                        : `fixed z-40 flex max-w-[calc(100vw-24px)] max-h-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
                         }`
                     }
                   >
@@ -2116,7 +2168,9 @@ export default function InterviewCoachStudio({
                       <CameraProctorMonitor
                         pipSquare
                         cameraEnabled={cameraEnabled}
-                        onToggleCamera={setCameraEnabled}
+                        onToggleCamera={(next) =>
+                          next ? setCameraEnabled(true) : disableCameraAndUnfreeze()
+                        }
                         freezeGuardEnabled={freezeGuardEnabled}
                         onToggleFreezeGuard={setFreezeGuardEnabled}
                         onStateChange={handleProctorStateChange}
@@ -2126,8 +2180,8 @@ export default function InterviewCoachStudio({
                 </>
               ) : null}
 
-              {/* RIGHT 7 COLS: Conversational Chat Room / Final Report */}
-              <div className="space-y-4 lg:col-span-7">
+              {/* RIGHT COLS: Conversational Chat Room / Final Report */}
+              <div className={report ? "space-y-4 lg:col-span-12" : "space-y-4 lg:col-span-7"}>
                 {/* Conversational Chat Studio when a question is active */}
                 {question && !report ? (
                   <Card padded={false} className="overflow-hidden">
