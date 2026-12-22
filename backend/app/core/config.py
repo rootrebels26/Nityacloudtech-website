@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     CHATBOT_API_KEY: str = ""
     CHATBOT_MODEL: str = ""
     CHATBOT_BASE_URL: str = ""
+    CHATBOT_FALLBACK_PROVIDER: str = "gemini"
+    CHATBOT_FALLBACK_MODEL: str = "gemini-3-flash-preview"
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
 

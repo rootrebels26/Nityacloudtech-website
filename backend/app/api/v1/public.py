@@ -208,13 +208,33 @@ _CHATBOT_INJECTION_RE = re.compile(
 )
 
 
+def _catalog_fingerprint(db: Session) -> str:
+    """Fast DB fingerprint so any admin course/plan/trial-policy edit invalidates chat cache immediately."""
+    from sqlalchemy import func as sa_func
+    from app.models.entitlement import ProductPolicy
+
+    c_row = db.execute(
+        select(sa_func.count(Course.id), sa_func.max(Course.updated_at))
+    ).one()
+    p_row = db.execute(
+        select(sa_func.count(SubscriptionPlan.id), sa_func.max(SubscriptionPlan.updated_at))
+    ).one()
+    pol_row = db.execute(
+        select(sa_func.count(ProductPolicy.id), sa_func.max(ProductPolicy.updated_at))
+    ).one()
+    c_ts = c_row[1].isoformat() if c_row[1] else "0"
+    p_ts = p_row[1].isoformat() if p_row[1] else "0"
+    pol_ts = pol_row[1].isoformat() if pol_row[1] else "0"
+    return f"c{c_row[0]}:{c_ts}|p{p_row[0]}:{p_ts}|pol{pol_row[0]}:{pol_ts}"
+
+
 def _live_catalog_context(db: Session) -> tuple[str, list[dict], list[dict]]:
     courses = (
         db.execute(
             select(Course)
             .where(Course.status == "published")
             .order_by(Course.is_featured.desc(), Course.id)
-            .limit(18)
+            .limit(100)
         )
         .scalars()
         .all()
@@ -245,9 +265,30 @@ def _live_catalog_context(db: Session) -> tuple[str, list[dict], list[dict]]:
         else:
             price_str = "See course page"
         duration = getattr(c, "duration_label", None) or ""
-        desc = (getattr(c, "short_description", None) or "")[:120]
+        desc = (getattr(c, "short_description", None) or "")[:140]
+        v_months = getattr(c, "validity_months", None)
+        v_days = getattr(c, "validity_days", None)
+        validity = (
+            f"{v_months} months access"
+            if v_months and v_months > 0
+            else (f"{v_days} days access" if v_days and v_days > 0 else "Lifetime access")
+        )
+        meta_parts = [price_str]
+        if duration:
+            meta_parts.append(duration)
+        if c.level:
+            meta_parts.append(c.level)
+        meta_parts.append(validity)
+        if c.start_date:
+            meta_parts.append(f"Starts {c.start_date.isoformat()}")
+        if c.seats_available is not None:
+            meta_parts.append(f"{c.seats_available} seats left")
+        if not c.enrollment_open and c.type in ("live", "workshop"):
+            meta_parts.append("Enrollment closed")
         course_lines.append(
-            f"- {c.title} [{c.type}] ({price_str}{', ' + duration if duration else ''}) -> /courses/{c.slug}"
+            f"- {c.title} [{c.type}] ({', '.join(meta_parts)})"
+            + (f" — {desc}" if desc else "")
+            + f" -> /courses/{c.slug}?type={c.type}"
         )
         course_dicts.append(
             {
@@ -277,10 +318,38 @@ def _live_catalog_context(db: Session) -> tuple[str, list[dict], list[dict]]:
             }
         )
 
+    from app.models.billing import PRODUCT_INTERVIEW, PRODUCT_RESUME
+    from app.services import entitlement_service
+
+    trial_lines = []
+    for prod_code in (PRODUCT_RESUME, PRODUCT_INTERVIEW):
+        pol = entitlement_service.policy_payload(db, prod_code)
+        mode = pol.get("access_mode", "free_trial")
+        name = pol.get("product_name", prod_code)
+        if mode == "disabled":
+            trial_lines.append(f"- {name}: Currently disabled")
+        elif mode in ("free_for_all", "temporarily_free", "free_for_eligible"):
+            end_note = f" until {pol['free_ends_at']}" if pol.get("free_ends_at") else ""
+            trial_lines.append(f"- {name}: Free access ({mode}{end_note})")
+        elif pol.get("trial_enabled") and not pol.get("trial_paused"):
+            days = pol.get("trial_duration_days", 7)
+            if prod_code == PRODUCT_RESUME:
+                r_lim = pol.get("trial_resume_limit")
+                d_lim = pol.get("trial_resume_downloads_limit")
+                detail = f"{days}-day free trial ({r_lim if r_lim is not None else 'unlimited'} resumes, {d_lim if d_lim is not None else 'unlimited'} downloads)"
+            else:
+                m_lim = pol.get("trial_interview_minutes")
+                detail = f"{days}-day free trial ({m_lim if m_lim is not None else 'unlimited'} interview minutes)"
+            trial_lines.append(f"- {name}: {detail}")
+        else:
+            trial_lines.append(f"- {name}: Paid access (free trial currently paused/disabled)")
+
     prod_lines = [f"- {p.name}: {(p.description or '')[:100]}" for p in products]
     ctx = "Published Courses:\n" + ("\n".join(course_lines) or "- Live Data & Cloud Engineering tracks")
     if plan_lines:
         ctx += "\nAI Career Plans (/pricing):\n" + "\n".join(plan_lines)
+    if trial_lines:
+        ctx += "\nAvailable Free Trials & Access Policies (/pricing, /dashboard/billing):\n" + "\n".join(trial_lines)
     if prod_lines:
         ctx += "\nAI Tools:\n" + "\n".join(prod_lines)
     ctx += (
@@ -294,65 +363,96 @@ def _live_catalog_context(db: Session) -> tuple[str, list[dict], list[dict]]:
 
 
 def _call_free_chatbot_provider(system: str, user_msg: str) -> tuple[str, str] | None:
-    """Call Groq, Gemini, or DeepSeek chatbot provider if configured."""
+    """Call configured free-tier provider (Groq primary -> Gemini fallback -> model chains)."""
     import httpx
 
-    prov = (settings.CHATBOT_PROVIDER or "").strip().lower()
+    prov = (settings.CHATBOT_PROVIDER or "groq").strip().lower()
+    fallback_prov = (getattr(settings, "CHATBOT_FALLBACK_PROVIDER", "gemini") or "gemini").strip().lower()
     groq_key = (settings.GROQ_API_KEY or (settings.CHATBOT_API_KEY if prov == "groq" else "")).strip()
     gemini_key = (settings.GEMINI_API_KEY or (settings.CHATBOT_API_KEY if prov == "gemini" else "")).strip()
-    deepseek_key = (settings.DEEPSEEK_API_KEY or "").strip()
+    deepseek_key = (getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip()
 
-    if (prov == "groq" or (not prov and groq_key)) and groq_key:
-        model = settings.CHATBOT_MODEL or "llama-3.1-8b-instant"
-        url = (settings.CHATBOT_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions"
-        with httpx.Client(timeout=10) as client:
-            r = client.post(
-                url,
-                headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
-                json={
-                    "model": model,
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
-                    "temperature": 0.25,
-                    "max_tokens": 240,
-                },
-            )
-            if r.status_code < 400:
-                txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
-                if txt:
-                    return txt, "groq_free"
+    def _try_groq() -> tuple[str, str] | None:
+        if not groq_key:
+            return None
+        primary_m = (settings.CHATBOT_MODEL if prov == "groq" and settings.CHATBOT_MODEL else "") or "openai/gpt-oss-20b"
+        models = list(dict.fromkeys([primary_m, "openai/gpt-oss-120b", "openai/gpt-oss-20b"]))
+        url = (settings.CHATBOT_BASE_URL if prov == "groq" and settings.CHATBOT_BASE_URL else "https://api.groq.com/openai/v1").rstrip("/") + "/chat/completions"
+        for model in models:
+            try:
+                with httpx.Client(timeout=10) as client:
+                    r = client.post(
+                        url,
+                        headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                        json={
+                            "model": model,
+                            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
+                            "temperature": 0.25,
+                            "max_tokens": 700,
+                        },
+                    )
+                    if r.status_code < 400:
+                        txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+                        if txt:
+                            return txt, "groq_free"
+            except Exception:
+                continue
+        return None
 
-    if (prov == "gemini" or (not prov and gemini_key)) and gemini_key:
-        model = settings.CHATBOT_MODEL or "gemini-2.0-flash"
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
-        with httpx.Client(timeout=10) as client:
-            r = client.post(
-                url,
-                json={"contents": [{"parts": [{"text": f"{system}\n\n{user_msg}"}]}]},
-            )
-            if r.status_code < 400:
-                cands = r.json().get("candidates") or []
-                parts = (cands[0].get("content", {}).get("parts") or []) if cands else []
-                txt = "".join(str(p.get("text") or "") for p in parts).strip()
-                if txt:
-                    return txt, "gemini_free"
+    def _try_gemini() -> tuple[str, str] | None:
+        if not gemini_key:
+            return None
+        fb_m = (getattr(settings, "CHATBOT_FALLBACK_MODEL", "") or "").strip()
+        primary_m = (
+            settings.CHATBOT_MODEL
+            if prov == "gemini" and settings.CHATBOT_MODEL
+            else (fb_m if fallback_prov == "gemini" and fb_m else "gemini-3-flash-preview")
+        )
+        models = list(dict.fromkeys([primary_m, "gemini-3-flash-preview", "gemini-flash-latest"]))
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
+            try:
+                with httpx.Client(timeout=10) as client:
+                    r = client.post(
+                        url,
+                        json={"contents": [{"parts": [{"text": f"{system}\n\n{user_msg}"}]}]},
+                    )
+                    if r.status_code < 400:
+                        cands = r.json().get("candidates") or []
+                        parts = (cands[0].get("content", {}).get("parts") or []) if cands else []
+                        txt = "".join(str(p.get("text") or "") for p in parts).strip()
+                        if txt:
+                            return txt, "gemini_free"
+            except Exception:
+                continue
+        return None
+
+    order = [_try_gemini, _try_groq] if prov == "gemini" else [_try_groq, _try_gemini]
+    for fn in order:
+        res = fn()
+        if res is not None:
+            return res
 
     if deepseek_key:
-        base = (settings.DEEPSEEK_BASE_URL or "https://api.deepseek.com/v1").rstrip("/")
-        with httpx.Client(timeout=10) as client:
-            r = client.post(
-                f"{base}/chat/completions",
-                headers={"Authorization": f"Bearer {deepseek_key}", "Content-Type": "application/json"},
-                json={
-                    "model": settings.DEEPSEEK_MODEL or "deepseek-chat",
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
-                    "temperature": 0.25,
-                    "max_tokens": 240,
-                },
-            )
-            if r.status_code < 400:
-                txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
-                if txt:
-                    return txt, "deepseek"
+        base = (getattr(settings, "DEEPSEEK_BASE_URL", "") or "https://api.deepseek.com/v1").rstrip("/")
+        try:
+            with httpx.Client(timeout=10) as client:
+                r = client.post(
+                    f"{base}/chat/completions",
+                    headers={"Authorization": f"Bearer {deepseek_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": getattr(settings, "DEEPSEEK_MODEL", "") or "deepseek-chat",
+                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user_msg}],
+                        "temperature": 0.25,
+                        "max_tokens": 700,
+                    },
+                )
+                if r.status_code < 400:
+                    txt = (r.json().get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
+                    if txt:
+                        return txt, "deepseek"
+        except Exception:
+            pass
 
     return None
 
@@ -380,7 +480,8 @@ def public_chatbot(
 
     interest = (payload.selected_interest or "General").strip()
     norm_q = " ".join(q.lower().split())
-    cache_key = f"pub_chat:{interest.lower()}:{norm_q}"
+    cat_fp = _catalog_fingerprint(db)
+    cache_key = f"pub_chat:{cat_fp}:{interest.lower()}:{norm_q}"
     cached = ai_cache.get(cache_key)
     if isinstance(cached, dict) and cached.get("answer"):
         return {"success": True, "answer": cached["answer"], "mode": cached.get("mode", "cached")}
