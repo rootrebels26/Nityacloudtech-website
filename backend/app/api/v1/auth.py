@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.db import get_db, utcnow
 from app.core.deps import client_ip, get_current_user, user_permissions
-from app.core.errors import Conflict, Unauthenticated, ValidationError
+from app.core.errors import AppError, Conflict, Unauthenticated, ValidationError
 from app.core.security import (
     check_and_hit,
     clear_throttle,
@@ -303,14 +303,25 @@ def forgot_password(
         return {"success": True, "message": GENERIC_FORGOT_MSG}
 
     now = utcnow()
-    # Invalidate any outstanding unused reset tokens for this user.
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hash_refresh_token(raw_token)
+    reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
+
+    email_res = send_password_reset_email(user.email, user.full_name, reset_url)
+    if not email_res.sent:
+        # Never mislead the user with "reset link sent" and never invalidate previous valid tokens on SMTP failure.
+        raise AppError(
+            status_code=503,
+            code="email_delivery_failed",
+            message="Email delivery is currently unavailable. Please try again later.",
+        )
+
+    # Invalidate any outstanding unused reset tokens for this user only after replacement delivery succeeds.
     db.query(PasswordResetToken).filter(
         PasswordResetToken.user_id == user.id,
         PasswordResetToken.used_at.is_(None),
     ).update({"used_at": now})
 
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hash_refresh_token(raw_token)
     db.add(
         PasswordResetToken(
             user_id=user.id,
@@ -320,9 +331,6 @@ def forgot_password(
         )
     )
     db.commit()
-
-    reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
-    send_password_reset_email(user.email, user.full_name, reset_url)
     return {"success": True, "message": GENERIC_FORGOT_MSG}
 
 

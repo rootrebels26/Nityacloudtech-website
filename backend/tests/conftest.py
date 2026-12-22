@@ -131,6 +131,19 @@ def _database():
             pass
 
 
+@pytest.fixture(autouse=True)
+def _clear_rate_limits():
+    """Keep per-test rate-limit checks isolated across tests in the same session."""
+    from app.models.identity import AuthThrottle
+
+    db = SessionLocal()
+    try:
+        db.query(AuthThrottle).delete()
+        db.commit()
+    finally:
+        db.close()
+
+
 @pytest.fixture()
 def db():
     session = SessionLocal()

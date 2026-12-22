@@ -53,7 +53,6 @@ export default function CourseExplorer({
   const [programType, setProgramType] = useState<string>(initialType || "all");
   const [level, setLevel] = useState("all");
   const [sort, setSort] = useState<Sort>("recommended");
-  const [visible, setVisible] = useState(9);
 
   const levels = useMemo(
     () => Array.from(new Set(courses.map((course) => course.level).filter(Boolean))) as string[],
@@ -101,10 +100,7 @@ export default function CourseExplorer({
           <select
             aria-label="Program type"
             value={programType}
-            onChange={(event) => {
-              setProgramType(event.target.value);
-              setVisible(9);
-            }}
+            onChange={(event) => setProgramType(event.target.value)}
             className={field}
           >
             <option value="all">All Program Types</option>
@@ -157,23 +153,11 @@ export default function CourseExplorer({
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.slice(0, visible).map((course) => (
+          {filtered.map((course) => (
             <CourseCard key={`${course.type}-${course.slug}`} course={course} />
           ))}
         </div>
       )}
-
-      {filtered.length > 0 && visible < filtered.length ? (
-        <div className="mt-8 text-center">
-          <button
-            type="button"
-            onClick={() => setVisible((value) => value + 9)}
-            className="y2k-btn-secondary px-6 py-3 text-sm"
-          >
-            Load more programs
-          </button>
-        </div>
-      ) : null}
     </>
   );
 }

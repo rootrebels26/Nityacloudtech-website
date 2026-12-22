@@ -7,7 +7,7 @@ import { createMailerTransport, defaultFromAddress, isSmtpConfigured } from "@/l
 import { allow, clientIp, tooMany } from "@/lib/rateLimit";
 
 function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 function hashOtp(otp: string) {
@@ -60,16 +60,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const otp = generateOtp();
-
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 min
-
-    await db.execute(
-      `INSERT INTO recorded_access_otps (email, courseSlug, otp, expiresAt)
-       VALUES (?, ?, ?, ?)`,
-      [email, courseSlug, hashOtp(otp), expiresAt]
-    );
-
     if (!isSmtpConfigured()) {
       return NextResponse.json(
         {
@@ -80,6 +70,8 @@ export async function POST(req: Request) {
       );
     }
 
+    const otp = generateOtp();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 min
     const transporter = createMailerTransport();
 
     await transporter.sendMail({
@@ -101,6 +93,17 @@ export async function POST(req: Request) {
         </div>
       `,
     });
+
+    // Only invalidate prior unused OTPs and persist the new OTP after SMTP delivery succeeds.
+    await db.execute(
+      `UPDATE recorded_access_otps SET verified = 1 WHERE email = ? AND courseSlug = ? AND verified = 0`,
+      [email, courseSlug]
+    );
+    await db.execute(
+      `INSERT INTO recorded_access_otps (email, courseSlug, otp, expiresAt)
+       VALUES (?, ?, ?, ?)`,
+      [email, courseSlug, hashOtp(otp), expiresAt]
+    );
 
     return NextResponse.json({
       success: true,

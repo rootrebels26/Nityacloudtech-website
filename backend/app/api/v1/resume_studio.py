@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, UploadFile
@@ -93,32 +94,34 @@ class ExportAuthorizeRequest(BaseModel):
     idempotency_key: Optional[str] = Field(default=None, max_length=80)
 
 
-def _studio_precheck(db: Session, user: User, metric: str) -> bool:
-    """Enforce entitlement if admin unlimited, disabled, or policy/entitlement is configured."""
-    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
-    if ent.is_admin_unlimited or ent.is_free_mode:
-        return True
-    policy = quota.get_policy(db, PRODUCT_RESUME)
-    if policy is not None or ent.allowed:
-        quota.check_available(db, user, PRODUCT_RESUME, metric, 1)
-        return True
-    return False
-
-
-def _studio_consume(
-    db: Session, user: User, metric: str, operation: str, should_meter: bool
-) -> Optional[dict]:
-    if not should_meter:
-        return None
-    return quota.consume(
+def _studio_reserve(
+    db: Session,
+    user: User,
+    metric: str,
+    operation: str,
+    *,
+    idempotency_key: Optional[str] = None,
+) -> str:
+    """Atomically reserve 1 unit of resume quota before running extraction or AI."""
+    key = (idempotency_key or f"studio:{user.id}:{operation}:{uuid.uuid4().hex}")[:80]
+    quota.reserve_usage(
         db,
         user,
         PRODUCT_RESUME,
         metric,
-        1,
+        quantity=1,
+        idempotency_key=key,
         reference_type="resume_studio",
-        meta={"operation": operation},
     )
+    return key
+
+
+def _studio_finalize(db: Session, user: User, key: str, operation: str) -> dict:
+    return quota.finalize_reservation(db, user, key, meta={"operation": operation})
+
+
+def _studio_release(db: Session, user: User, key: str) -> None:
+    quota.release_reservation(db, user, key)
 
 
 @router.post("/export-authorize")
@@ -127,12 +130,12 @@ def export_authorize_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Authorize and meter a resume download/export via server-authoritative quota."""
+    """Authorize and meter a resume download/export via server-authoritative unified Credits."""
     usage = quota.consume(
         db,
         user,
         PRODUCT_RESUME,
-        METRIC_RESUME_DOWNLOAD,
+        METRIC_RESUME,
         1,
         reference_type="resume_export",
         reference_id=payload.resume_id,
@@ -145,16 +148,29 @@ def export_authorize_studio(
 @router.post("/parse")
 async def parse_resume_studio(
     file: UploadFile = File(...),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
-    """Validate, extract, and parse an uploaded resume through the shared unified engine (9 formats)."""
+    """Validate, reserve quota, extract, and parse an uploaded resume through the shared unified engine (9 formats)."""
     from app.services.resume.unified_extractor import extract_unified_resume_async
 
-    content = await file.read()
-    validate_uploaded_file(file, content)
+    res_key = _studio_reserve(db, user, METRIC_RESUME_OPTIMIZE, "parse")
+    try:
+        content = await file.read()
+        validate_uploaded_file(file, content)
 
-    clean_name = sanitize_filename(file.filename or "resume")
-    unified = await extract_unified_resume_async(clean_name, content)
+        clean_name = sanitize_filename(file.filename or "resume")
+        unified = await extract_unified_resume_async(clean_name, content)
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
+
+    if unified.get("extraction_status") in ("unsupported", "failed") or not str(unified.get("raw_text") or "").strip():
+        _studio_release(db, user, res_key)
+    else:
+        usage = _studio_finalize(db, user, res_key, "parse")
+        # Attach usage below after building response payload
+        unified["_usage"] = usage
 
     raw_text = str(unified.get("raw_text") or "")
     profile = dict(unified.get("profile") or {})
@@ -264,6 +280,7 @@ async def parse_resume_studio(
             "vision_metrics": unified.get("vision_metrics", {}),
             "warnings": all_warnings,
         },
+        "usage": unified.get("_usage"),
         "message": "Resume extracted and parsed successfully." if not all_warnings else "Resume parsed with notices.",
     }
 
@@ -271,8 +288,10 @@ async def parse_resume_studio(
 @router.post("/ats")
 async def ats_analyze_studio(
     payload: StudioATSRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
+    quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_OPTIMIZE, 1)
     req = ATSAnalyzeRequest(
         resume_data=payload.resume_data,
         target_role=payload.target_role or "",
@@ -286,10 +305,12 @@ async def ats_analyze_studio(
 @router.post("/smart-condense")
 async def smart_condense_studio(
     request: SmartCondenseRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
     from app.services.resume_studio.intelligence_service import apply_intelligent_page_fit
 
+    quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_OPTIMIZE, 1)
     mode = request.mode or ("1_page" if request.target_pages == 1 else "2_pages")
     fitted = apply_intelligent_page_fit(request.resume_data, mode=mode)
     return {
@@ -303,10 +324,12 @@ async def smart_condense_studio(
 @router.post("/suggest-roles")
 async def suggest_roles_studio(
     payload: SuggestRolesRequest,
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
     from app.services.resume_studio.intelligence_service import suggest_target_roles
 
+    quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_OPTIMIZE, 1)
     roles = suggest_target_roles(payload.resume_data, top_k=payload.top_k)
     return {"success": True, "data": {"roles": roles}}
 
@@ -317,17 +340,21 @@ async def improve_bullet_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
-    res = await ai_service.improve_bullet(
-        StudioImproveBulletReq(
-            bullet=payload.bullet,
-            target_role=payload.target_role or None,
-            target_company=payload.target_company or None,
-            job_description=payload.job_description or None,
+    res_key = _studio_reserve(db, user, METRIC_RESUME_OPTIMIZE, "improve_bullet")
+    try:
+        res = await ai_service.improve_bullet(
+            StudioImproveBulletReq(
+                bullet=payload.bullet,
+                target_role=payload.target_role or None,
+                target_company=payload.target_company or None,
+                job_description=payload.job_description or None,
+            )
         )
-    )
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
     variants = [opt.text for opt in res.options] or [payload.bullet]
-    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "improve_bullet", should_meter)
+    usage = _studio_finalize(db, user, res_key, "improve_bullet")
     return {"success": True, "data": {"variants": variants}, "usage": usage}
 
 
@@ -337,18 +364,22 @@ async def improve_project_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
-    res = await ai_service.improve_project(
-        StudioImproveProjectReq(
-            name=payload.name,
-            description=payload.description,
-            technologies=payload.tech_stack,
-            target_role=payload.target_role or None,
-            target_company=payload.target_company or None,
-            job_description=payload.job_description or None,
+    res_key = _studio_reserve(db, user, METRIC_RESUME_OPTIMIZE, "improve_project")
+    try:
+        res = await ai_service.improve_project(
+            StudioImproveProjectReq(
+                name=payload.name,
+                description=payload.description,
+                technologies=payload.tech_stack,
+                target_role=payload.target_role or None,
+                target_company=payload.target_company or None,
+                job_description=payload.job_description or None,
+            )
         )
-    )
-    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "improve_project", should_meter)
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
+    usage = _studio_finalize(db, user, res_key, "improve_project")
     return {
         "success": True,
         "data": {
@@ -376,9 +407,13 @@ async def review_resume_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
-    res = await ai_service.review_resume(StudioReviewReq(resume_data=payload.resume_data))
-    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "review", should_meter)
+    res_key = _studio_reserve(db, user, METRIC_RESUME_OPTIMIZE, "review")
+    try:
+        res = await ai_service.review_resume(StudioReviewReq(resume_data=payload.resume_data))
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
+    usage = _studio_finalize(db, user, res_key, "review")
     return {"success": True, "data": res.model_dump(), "usage": usage}
 
 
@@ -388,17 +423,21 @@ async def tailor_resume_studio(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    should_meter = _studio_precheck(db, user, METRIC_RESUME)
-    res = await tailor_resume_to_job(
-        StudioTailorReq(
-            resume_data=payload.resume_data,
-            job_description=payload.job_description,
-            job_title=payload.target_role or None,
-            target_role=payload.target_role or None,
-            target_company=payload.target_company or None,
+    res_key = _studio_reserve(db, user, METRIC_RESUME, "tailor")
+    try:
+        res = await tailor_resume_to_job(
+            StudioTailorReq(
+                resume_data=payload.resume_data,
+                job_description=payload.job_description,
+                job_title=payload.target_role or None,
+                target_role=payload.target_role or None,
+                target_company=payload.target_company or None,
+            )
         )
-    )
-    usage = _studio_consume(db, user, METRIC_RESUME, "tailor", should_meter)
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
+    usage = _studio_finalize(db, user, res_key, "tailor")
     return {"success": True, "data": res.model_dump(), "usage": usage}
 
 
@@ -410,18 +449,22 @@ async def generate_summary_studio(
 ) -> dict:
     from app.services.resume_studio.intelligence_service import generate_grounded_summary
 
-    should_meter = _studio_precheck(db, user, METRIC_RESUME_OPTIMIZE)
-    out = generate_grounded_summary(
-        personal_info=payload.personal_info,
-        target_role=payload.target_role,
-        experience=payload.experience,
-        projects=payload.projects,
-        skills=payload.skills,
-        education=payload.education,
-        certifications=payload.certifications,
-        job_description=payload.job_description,
-        target_company=payload.target_company,
-        length=payload.length,
-    )
-    usage = _studio_consume(db, user, METRIC_RESUME_OPTIMIZE, "generate_summary", should_meter)
+    res_key = _studio_reserve(db, user, METRIC_RESUME_OPTIMIZE, "generate_summary")
+    try:
+        out = generate_grounded_summary(
+            personal_info=payload.personal_info,
+            target_role=payload.target_role,
+            experience=payload.experience,
+            projects=payload.projects,
+            skills=payload.skills,
+            education=payload.education,
+            certifications=payload.certifications,
+            job_description=payload.job_description,
+            target_company=payload.target_company,
+            length=payload.length,
+        )
+    except Exception:
+        _studio_release(db, user, res_key)
+        raise
+    usage = _studio_finalize(db, user, res_key, "generate_summary")
     return {"success": True, "data": {"summary": out["summary"], "length": out["length"], "mode": out["mode"]}, "usage": usage}

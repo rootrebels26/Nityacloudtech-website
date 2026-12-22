@@ -754,27 +754,8 @@ export default function AdminAiProductsPage() {
                         }}
                         className="mt-1 w-full rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-2.5 py-2 text-sm text-[var(--ui-text)]"
                       >
-                        <option value="INTERVIEW_COACH">AI Interview Coach</option>
-                        <option value="RESUME_BUILDER">AI Resume Builder</option>
-                      </select>
-                    </label>
-                    <label className="text-xs text-[var(--ui-text-muted)]">
-                      Metric
-                      <select
-                        value={grantForm.metric}
-                        onChange={(e) =>
-                          setGrantForm((f) => ({ ...f, metric: e.target.value, confirm: false }))
-                        }
-                        className="mt-1 w-full rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-2)] px-2.5 py-2 text-sm text-[var(--ui-text)]"
-                      >
-                        {grantForm.product_code === "INTERVIEW_COACH" ? (
-                          <option value="interview_minute">Interview Minutes</option>
-                        ) : (
-                          <>
-                            <option value="resume_generated">Resume Generations</option>
-                            <option value="resume_download">Resume Downloads</option>
-                          </>
-                        )}
+                        <option value="INTERVIEW_COACH">AI Interview Coach (Minutes)</option>
+                        <option value="RESUME_BUILDER">AI Resume Builder (Credits)</option>
                       </select>
                     </label>
                   </div>

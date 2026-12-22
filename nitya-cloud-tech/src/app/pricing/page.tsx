@@ -91,8 +91,8 @@ export default async function PricingPage() {
         {!error && plans.length === 0 ? (
           <div className="y2k-card mt-10 p-6 text-center text-sm text-[#4A4A5A]">
             No plans are active right now. Browse{" "}
-            <Link href="/programs/live" className="font-bold text-[#6D28D9] underline">
-              live training cohorts
+            <Link href="/courses" className="font-bold text-[#6D28D9] underline">
+              training courses
             </Link>{" "}
             or{" "}
             <Link href="/contact" className="font-bold text-[#6D28D9] underline">

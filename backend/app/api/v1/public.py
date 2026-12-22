@@ -560,13 +560,13 @@ def public_chatbot(
     elif any(k in low for k in ("price", "cost", "fee", "course", "batch", "workshop")):
         listed = "; ".join(f"{c['title']} ({c['price']})" for c in course_dicts[:4])
         ans = (
-            f"Published programs include: {listed}. Browse all tracks at /courses or /programs."
+            f"Published programs include: {listed}. Browse all tracks at /courses."
             if listed
             else "Browse our live cohorts, workshops, and recorded courses at /courses."
         )
     elif any(k in low for k in ("contact", "call", "email", "whatsapp", "support", "enrol", "join")):
         ans = (
-            "To enroll or speak with our team, visit /contact (or /programs/live to apply directly). "
+            "To enroll or speak with our team, visit /contact or explore courses at /courses. "
             "Already have an account? Sign in at /login to access your learning dashboard."
         )
     else:

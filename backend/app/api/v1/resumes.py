@@ -139,38 +139,54 @@ def import_resume(
     """
     from app.services.resume.unified_extractor import _detect_universal_kind, extract_unified_resume
 
-    limit = settings.MAX_UPLOAD_MB * 1024 * 1024
-    filename = (file.filename or "resume").strip()
-    suffix = Path(filename).suffix.lower()
-    if suffix not in RESUME_EXTENSIONS:
-        raise ValidationError(
-            "Only PDF and DOCX resumes are supported.",
-            details={"allowed": sorted(RESUME_EXTENSIONS)},
-        )
+    _ensure_resume_enabled(db, user)
+    res_key = f"import:{user.id}:{uuid.uuid4().hex}"
+    quota.reserve_usage(
+        db,
+        user,
+        PRODUCT_RESUME,
+        METRIC_RESUME,
+        quantity=1,
+        idempotency_key=res_key,
+        reference_type="resume_import",
+    )
 
-    content = file.file.read(limit + 1)
-    if not content:
-        raise ValidationError("The uploaded file is empty.")
-    if len(content) > limit:
-        raise ValidationError(
-            f"File exceeds the {settings.MAX_UPLOAD_MB} MB limit.",
-            details={"max_mb": settings.MAX_UPLOAD_MB},
-        )
+    try:
+        limit = settings.MAX_UPLOAD_MB * 1024 * 1024
+        filename = (file.filename or "resume").strip()
+        suffix = Path(filename).suffix.lower()
+        if suffix not in RESUME_EXTENSIONS:
+            raise ValidationError(
+                "Only PDF and DOCX resumes are supported.",
+                details={"allowed": sorted(RESUME_EXTENSIONS)},
+            )
 
-    kind = _detect_universal_kind(filename, content)
-    if kind not in ("pdf", "docx"):
-        raise ValidationError(
-            "The file content does not match a PDF or DOCX resume.",
-            details={"filename": filename, "detected": kind},
-        )
+        content = file.file.read(limit + 1)
+        if not content:
+            raise ValidationError("The uploaded file is empty.")
+        if len(content) > limit:
+            raise ValidationError(
+                f"File exceeds the {settings.MAX_UPLOAD_MB} MB limit.",
+                details={"max_mb": settings.MAX_UPLOAD_MB},
+            )
 
-    unified = extract_unified_resume(filename, content)
-    if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():
-        raise ValidationError(
-            "No text could be read from this file. If it is a scanned PDF, "
-            "install Tesseract OCR or upload a DOCX/PDF with a text layer.",
-            details={"warnings": unified.get("warnings") or [], "kind": kind},
-        )
+        kind = _detect_universal_kind(filename, content)
+        if kind not in ("pdf", "docx"):
+            raise ValidationError(
+                "The file content does not match a PDF or DOCX resume.",
+                details={"filename": filename, "detected": kind},
+            )
+
+        unified = extract_unified_resume(filename, content)
+        if unified["extraction_status"] in ("unsupported", "failed") or not unified.get("raw_text", "").strip():
+            raise ValidationError(
+                "No text could be read from this file. If it is a scanned PDF, "
+                "install Tesseract OCR or upload a DOCX/PDF with a text layer.",
+                details={"warnings": unified.get("warnings") or [], "kind": kind},
+            )
+    except Exception:
+        quota.release_reservation(db, user, res_key)
+        raise
 
     parsed = unified["profile"]
     raw_text = unified["raw_text"]
@@ -206,9 +222,11 @@ def import_resume(
     db.add(doc)
     db.commit()
     db.refresh(doc)
+    usage = quota.finalize_reservation(db, user, res_key, meta={"filename": filename, "kind": kind})
 
     return {
         "resume": _to_dict(doc),
+        "usage": usage,
         "extraction": {
             "kind": kind,
             "pages": unified.get("pages", 1),
@@ -342,7 +360,17 @@ def generate_resume_content(
     """One successful generation consumes exactly one unit of quota."""
     _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
-    quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME, 1)
+    res_key = f"generate:{user.id}:{doc.id}:{uuid.uuid4().hex}"
+    quota.reserve_usage(
+        db,
+        user,
+        PRODUCT_RESUME,
+        METRIC_RESUME,
+        quantity=1,
+        idempotency_key=res_key,
+        reference_type="resume_document",
+        reference_id=doc.id,
+    )
 
     payload = dict(doc.data_json or {})
     if doc.target_role and not payload.get("target_role"):
@@ -352,6 +380,7 @@ def generate_resume_content(
     try:
         result = resume_service.generate_resume(payload, job_description)
     except AIProviderError as exc:
+        quota.release_reservation(db, user, res_key)
         record_ai_usage(
             db,
             user_id=user.id,
@@ -365,6 +394,9 @@ def generate_resume_content(
         )
         # No quota is consumed when the provider fails.
         raise ProviderUnavailable(str(exc))
+    except Exception:
+        quota.release_reservation(db, user, res_key)
+        raise
 
     latency_ms = int((time.perf_counter() - started) * 1000)
     record_ai_usage(
@@ -396,14 +428,10 @@ def generate_resume_content(
     doc.generated_count += 1
     db.commit()
 
-    usage = quota.consume(
+    usage = quota.finalize_reservation(
         db,
         user,
-        PRODUCT_RESUME,
-        METRIC_RESUME,
-        1,
-        reference_type="resume_document",
-        reference_id=doc.id,
+        res_key,
         meta={"tokens": result["tokens"], "model": result["model"]},
     )
     return {
@@ -430,7 +458,17 @@ def optimize_resume(
 ) -> dict:
     _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
-    quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_OPTIMIZE, 1)
+    res_key = f"optimize:{user.id}:{doc.id}:{uuid.uuid4().hex}"
+    quota.reserve_usage(
+        db,
+        user,
+        PRODUCT_RESUME,
+        METRIC_RESUME_OPTIMIZE,
+        quantity=1,
+        idempotency_key=res_key,
+        reference_type="resume_document",
+        reference_id=doc.id,
+    )
 
     started = time.perf_counter()
     try:
@@ -442,6 +480,7 @@ def optimize_resume(
         else:
             result = resume_service.improve_summary(doc.data_json or {}, doc.target_role)
     except AIProviderError as exc:
+        quota.release_reservation(db, user, res_key)
         record_ai_usage(
             db,
             user_id=user.id,
@@ -454,6 +493,9 @@ def optimize_resume(
             error_message=str(exc),
         )
         raise ProviderUnavailable(str(exc))
+    except Exception:
+        quota.release_reservation(db, user, res_key)
+        raise
 
     record_ai_usage(
         db,
@@ -468,14 +510,10 @@ def optimize_resume(
         status="cached" if result.get("cached") else ("fallback" if result.get("local_fallback") else "ok"),
     )
 
-    usage = quota.consume(
+    usage = quota.finalize_reservation(
         db,
         user,
-        PRODUCT_RESUME,
-        METRIC_RESUME_OPTIMIZE,
-        1,
-        reference_type="resume_document",
-        reference_id=doc.id,
+        res_key,
         meta={"tokens": result["tokens"], "mode": payload.mode},
     )
     return {"result": result, "usage": usage}
@@ -560,18 +598,14 @@ def export_resume_docx(
 ) -> Response:
     _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
-    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
+    ent = quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     policy = quota.get_policy(db, PRODUCT_RESUME)
-    if ent.source == "disabled":
-        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     should_charge = (
         ent.is_admin_unlimited
         or ent.is_free_mode
         or (policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota"))
         or (ent.downloads_limit is not None)
     )
-    if should_charge:
-        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     content = build_resume_docx(
         doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
     )
@@ -603,18 +637,14 @@ def export_resume_pdf(
 ) -> Response:
     _ensure_resume_enabled(db, user)
     doc = _owned(db, user, resume_id)
-    ent = quota.resolve_entitlement(db, user, PRODUCT_RESUME)
+    ent = quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     policy = quota.get_policy(db, PRODUCT_RESUME)
-    if ent.source == "disabled":
-        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     should_charge = (
         ent.is_admin_unlimited
         or ent.is_free_mode
         or (policy and isinstance(policy.eligible_rule, dict) and policy.eligible_rule.get("enforce_export_quota"))
         or (ent.downloads_limit is not None)
     )
-    if should_charge:
-        quota.check_available(db, user, PRODUCT_RESUME, METRIC_RESUME_DOWNLOAD, 1)
     content = build_resume_pdf(
         doc.title, doc.target_role, doc.data_json or {}, template_id or doc.template_id
     )

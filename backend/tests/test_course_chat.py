@@ -201,8 +201,43 @@ def test_edit_and_soft_delete_rules(
         "/api/v1/me/courses/edit-chat/messages",
         headers=auth_headers("other@example.com"),
     ).json()
-    assert listing["items"][0]["is_deleted"] is True
-    assert listing["items"][0]["body"] == ""
+    assert listing["items"] == []
+
+
+def test_admin_clear_delete_room_and_student_cannot_pin(
+    client, db, make_user, make_course, enroll, auth_headers
+):
+    from app.models.room import CourseMessage
+    from app.services import batch_access
+
+    admin = make_user("chat.admin@example.com", role="ADMIN")
+    stu = make_user("chat.stu@example.com")
+    course = make_course(slug="admin-chat-ops", price="500.00", discounted_price_inr=None)
+    enroll(stu, course)
+    room = batch_access.ensure_chat_room(db, course, None)
+    db.commit()
+
+    sh = auth_headers("chat.stu@example.com")
+    ah = auth_headers("chat.admin@example.com")
+
+    # Student posts a message
+    m1 = client.post(f"/api/v1/chat/rooms/{room.id}/messages", headers=sh, json={"body": "Hello all"}).json()["message"]
+
+    # Student cannot pin messages
+    pin_res = client.patch(f"/api/v1/chat/messages/{m1['id']}", headers=sh, json={"is_pinned": True})
+    assert pin_res.status_code == 403
+
+    # Admin can clear all messages permanently
+    m2 = client.post(f"/api/v1/chat/rooms/{room.id}/messages", headers=sh, json={"body": "Second msg"}).json()["message"]
+    clr = client.delete(f"/api/v1/chat/rooms/{room.id}/messages", headers=ah)
+    assert clr.status_code == 200
+    assert clr.json()["deleted_count"] == 2
+    assert db.query(CourseMessage).filter(CourseMessage.room_id == room.id).count() == 0
+
+    # Admin can completely delete the chat room
+    del_room = client.delete(f"/api/v1/chat/rooms/{room.id}", headers=ah)
+    assert del_room.status_code == 200
+    assert del_room.json()["deleted_room_id"] == room.id
 
 
 def test_cross_course_chat_is_isolated(

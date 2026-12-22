@@ -975,6 +975,7 @@ export default function AdminStudentDetailPage() {
               <form onSubmit={submitCustomGrant} className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <select
+                    aria-label="AI Tool"
                     value={grantForm.product_code}
                     onChange={(e) => {
                       const pc = e.target.value;
@@ -984,24 +985,10 @@ export default function AdminStudentDetailPage() {
                         metric: pc === "INTERVIEW_COACH" ? "interview_minute" : "resume_generated",
                       });
                     }}
-                    className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
+                    className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)] sm:col-span-2"
                   >
-                    <option value="INTERVIEW_COACH">AI Interview Coach</option>
-                    <option value="RESUME_BUILDER">AI Resume Builder</option>
-                  </select>
-                  <select
-                    value={grantForm.metric}
-                    onChange={(e) => setGrantForm({ ...grantForm, metric: e.target.value })}
-                    className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
-                  >
-                    {grantForm.product_code === "INTERVIEW_COACH" ? (
-                      <option value="interview_minute">Interview Minutes</option>
-                    ) : (
-                      <>
-                        <option value="resume_generated">Resume Generations</option>
-                        <option value="resume_download">Resume Downloads</option>
-                      </>
-                    )}
+                    <option value="INTERVIEW_COACH">AI Interview Coach (Minutes)</option>
+                    <option value="RESUME_BUILDER">AI Resume Builder (Credits)</option>
                   </select>
                   <Input
                     type="number"
@@ -1010,7 +997,9 @@ export default function AdminStudentDetailPage() {
                     onChange={(e) =>
                       setGrantForm({ ...grantForm, quantity: Number(e.target.value) })
                     }
-                    placeholder="Quantity"
+                    placeholder={
+                      grantForm.product_code === "INTERVIEW_COACH" ? "Minutes" : "Credits"
+                    }
                   />
                   <Input
                     type="number"

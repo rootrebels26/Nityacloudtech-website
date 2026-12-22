@@ -628,7 +628,7 @@ def create_instructor_erp(
         role_id=role.id,
         is_active=True,
         is_email_verified=True,
-        must_change_password=True,
+        must_change_password=not bool(payload.password),
     )
     db.add(user)
     db.flush()

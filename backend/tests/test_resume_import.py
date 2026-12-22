@@ -7,6 +7,20 @@ import pytest
 
 from app.services.resume.parse import local_ats_score, parse_resume
 
+
+@pytest.fixture(name="make_user")
+def _entitled_make_user(make_user, make_plan, activate_subscription):
+    import uuid
+
+    plan = make_plan(slug=f"resume-import-{uuid.uuid4().hex[:6]}", product_code="RESUME_BUILDER", resume_limit=50)
+
+    def _make(email: str, **kwargs):
+        user = make_user(email, **kwargs)
+        activate_subscription(user.id, plan.id)
+        return user
+
+    return _make
+
 RESUME_LINES = [
     "Aarav Sharma",
     "aarav.sharma@example.com | +91 98765 43210",

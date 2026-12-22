@@ -1,6 +1,22 @@
 """Tests for AI Resume Builder intelligence: grounded summary, role suggestions, 1/2/auto fit, and dynamic ATS."""
 from __future__ import annotations
 
+import pytest
+
+
+@pytest.fixture(name="make_user")
+def _entitled_make_user(make_user, make_plan, activate_subscription):
+    import uuid
+
+    plan = make_plan(slug=f"resume-intel-{uuid.uuid4().hex[:6]}", product_code="RESUME_BUILDER", resume_limit=50)
+
+    def _make(email: str, **kwargs):
+        user = make_user(email, **kwargs)
+        activate_subscription(user.id, plan.id)
+        return user
+
+    return _make
+
 
 def _sample_resume(dense: bool = False) -> dict:
     projects = [

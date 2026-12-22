@@ -451,6 +451,7 @@ def get_usage_summary(db: Session, user: User, product_code: str) -> dict:
 
     return {
         "product_code": product_code,
+        "allowed": ent.allowed,
         "plan": ent.plan_name,
         "source": ent.source,
         "status": ent.status,
@@ -776,6 +777,7 @@ def finalize_reservation(
 
         res.status = RES_FINALIZED
         res.finalized_at = utcnow()
+        db.flush()
         qty = res.quantity if actual_quantity is None else max(1, int(actual_quantity))
         return consume(
             db,

@@ -55,6 +55,23 @@ import "@/Components/ai-resume-builder/resume-studio.css";
 type Phase = "edit" | "design" | "ats";
 type PageMode = "auto" | "1_page" | "2_pages";
 
+type ResumeUsageSummary = {
+  allowed?: boolean;
+  plan?: string | null;
+  status?: string;
+  source?: string;
+  resumes_limit?: number | null;
+  resumes_used?: number;
+  resumes_remaining?: number | null;
+  downloads_limit?: number | null;
+  downloads_used?: number;
+  downloads_remaining?: number | null;
+  resets_on?: string | null;
+  expires_at?: string | null;
+  is_admin_unlimited?: boolean;
+  is_free_mode?: boolean;
+};
+
 type ATSReport = {
   compatibility_score?: number;
   readability_score?: number;
@@ -128,6 +145,8 @@ export default function AIResumeBuilderPage() {
   const [uploading, setUploading] = useState(false);
   const [parseResult, setParseResult] = useState<ParseResultPayload | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [resumeUsage, setResumeUsage] = useState<ResumeUsageSummary | null>(null);
+  const [quotaBlockedMsg, setQuotaBlockedMsg] = useState<string | null>(null);
 
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
@@ -334,9 +353,34 @@ export default function AIResumeBuilderPage() {
     }
   }, [activeId, loadResumeRecord, pushToast]);
 
+  const fetchUsage = useCallback(async () => {
+    try {
+      const res = await fetch("/api/user/proxy/resumes/usage/summary", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as ResumeUsageSummary;
+      setResumeUsage(json);
+      const isAllowed =
+        json.allowed ?? (json.source !== "none" && json.source !== "disabled");
+      if (
+        !json.is_admin_unlimited &&
+        !json.is_free_mode &&
+        (!isAllowed || json.resumes_remaining === 0)
+      ) {
+        setQuotaBlockedMsg(
+          "Your current plan limit has been reached. Upgrade your plan to continue using AI Resume Builder and resume extraction.",
+        );
+      } else {
+        setQuotaBlockedMsg(null);
+      }
+    } catch {
+      // ignore transient usage fetch errors
+    }
+  }, []);
+
   useEffect(() => {
     void fetchResumes();
-  }, [fetchResumes]);
+    void fetchUsage();
+  }, [fetchResumes, fetchUsage]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -435,10 +479,23 @@ export default function AIResumeBuilderPage() {
         body: form,
       });
       const json = await res.json().catch(() => ({}));
+      if (res.status === 402) {
+        const msg =
+          json?.error?.message ||
+          "Your current plan limit has been reached. Upgrade your plan to continue using AI Resume Builder and resume extraction.";
+        setQuotaBlockedMsg(msg);
+        void fetchUsage();
+        throw new Error(msg);
+      }
       if (!res.ok || !json?.data) {
         throw new Error(
           json?.error?.message || json?.detail || "Could not parse this file.",
         );
+      }
+      if (json?.usage) {
+        setResumeUsage(json.usage as ResumeUsageSummary);
+      } else {
+        void fetchUsage();
       }
       setParseResult(json.data as ParseResultPayload);
     } catch (err) {
@@ -771,11 +828,24 @@ export default function AIResumeBuilderPage() {
         resume_id: activeId || null,
       }),
     });
+    const authJson = (await authRes.json().catch(() => ({}))) as {
+      error?: { message?: string };
+      usage?: ResumeUsageSummary;
+    };
     if (!authRes.ok) {
-      const errJson = (await authRes.json().catch(() => ({}))) as { error?: { message?: string } };
-      throw new Error(
-        errJson.error?.message || "Your resume download limit has been reached. Please upgrade or contact support.",
-      );
+      const msg =
+        authJson.error?.message ||
+        "Your resume credit limit has been reached. Please upgrade or contact support.";
+      if (authRes.status === 402) {
+        setQuotaBlockedMsg(msg);
+        void fetchUsage();
+      }
+      throw new Error(msg);
+    }
+    if (authJson.usage) {
+      setResumeUsage(authJson.usage);
+    } else {
+      await fetchUsage();
     }
   };
 
@@ -1013,7 +1083,25 @@ export default function AIResumeBuilderPage() {
               size="sm"
               variant="secondary"
               onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
+              disabled={
+                uploading ||
+                Boolean(
+                  resumeUsage &&
+                    !resumeUsage.is_admin_unlimited &&
+                    !resumeUsage.is_free_mode &&
+                    (!(resumeUsage.allowed ?? (resumeUsage.source !== "none" && resumeUsage.source !== "disabled")) ||
+                      resumeUsage.resumes_remaining === 0),
+                )
+              }
+              title={
+                resumeUsage &&
+                !resumeUsage.is_admin_unlimited &&
+                !resumeUsage.is_free_mode &&
+                (!(resumeUsage.allowed ?? (resumeUsage.source !== "none" && resumeUsage.source !== "disabled")) ||
+                  resumeUsage.resumes_remaining === 0)
+                  ? "Plan limit reached — upgrade your plan to extract resumes"
+                  : "Upload PDF, DOCX, or image resume"
+              }
             >
               {uploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1114,6 +1202,68 @@ export default function AIResumeBuilderPage() {
             </Button>
           </div>
         </div>
+
+        {/* Plan & Quota Status Bar */}
+        {resumeUsage ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-[var(--ui-text-muted)]">
+              <Badge
+                tone={
+                  (resumeUsage.allowed ?? (resumeUsage.source !== "none" && resumeUsage.source !== "disabled")) ||
+                  resumeUsage.is_admin_unlimited
+                    ? "brand"
+                    : "danger"
+                }
+              >
+                {resumeUsage.is_admin_unlimited
+                  ? "Admin Unlimited"
+                  : resumeUsage.plan || "No Active Plan"}
+              </Badge>
+              <span>
+                Credits:{" "}
+                <strong className="text-[var(--ui-text)]">
+                  {resumeUsage.is_admin_unlimited || resumeUsage.resumes_limit == null
+                    ? "Unlimited"
+                    : resumeUsage.resumes_limit > 0
+                      ? `${resumeUsage.resumes_remaining ?? 0} / ${resumeUsage.resumes_limit} left`
+                      : `${resumeUsage.resumes_remaining ?? 0} left`}
+                </strong>
+              </span>
+              {resumeUsage.expires_at ? (
+                <span>
+                  · Expires {new Date(resumeUsage.expires_at).toLocaleDateString()}
+                </span>
+              ) : resumeUsage.resets_on ? (
+                <span>
+                  · Resets {new Date(resumeUsage.resets_on).toLocaleDateString()}
+                </span>
+              ) : null}
+            </div>
+            {!resumeUsage.is_admin_unlimited &&
+            !resumeUsage.is_free_mode &&
+            (!(resumeUsage.allowed ?? (resumeUsage.source !== "none" && resumeUsage.source !== "disabled")) ||
+              resumeUsage.resumes_remaining === 0) ? (
+              <a
+                href="/pricing"
+                className="inline-flex items-center gap-1 rounded-[var(--ui-radius-sm)] bg-[var(--ui-brand)] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+              >
+                Upgrade Plan
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+
+        {quotaBlockedMsg ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--ui-radius-sm)] border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+            <span>{quotaBlockedMsg}</span>
+            <a
+              href="/pricing"
+              className="inline-flex items-center rounded-[var(--ui-radius-sm)] bg-red-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+            >
+              View Plans &amp; Upgrade
+            </a>
+          </div>
+        ) : null}
 
         {/* Saved Resumes Drawer */}
         {showSavedDrawer && (

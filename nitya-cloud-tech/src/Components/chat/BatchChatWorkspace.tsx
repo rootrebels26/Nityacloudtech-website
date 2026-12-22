@@ -44,6 +44,7 @@ export type ChatRoomItem = {
   batch_name: string | null;
   is_locked: boolean;
   can_moderate: boolean;
+  is_admin?: boolean;
   unread: number;
   last_message: {
     id: number;
@@ -307,8 +308,43 @@ export function BatchChatWorkspace({
       method: "DELETE",
     });
     if (res.ok && activeRoom) {
-      toast({ tone: "success", title: "Message removed" });
+      setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+      setPinned((prev) => prev.filter((m) => m.id !== msg.id));
+      toast({ tone: "success", title: "Message deleted permanently" });
       await loadMessages(activeRoom.id, msgSearch);
+    }
+  };
+
+  const clearRoomMessages = async () => {
+    if (!activeRoom?.is_admin) return;
+    if (!window.confirm(`Permanently delete ALL messages in "${activeRoom.title}" for everyone?`)) {
+      return;
+    }
+    const res = await fetch(`/api/user/proxy/chat/rooms/${activeRoom.id}/messages`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setMessages([]);
+      setPinned([]);
+      toast({ tone: "success", title: "All chat messages deleted permanently" });
+      await loadRooms();
+    }
+  };
+
+  const deleteFullChat = async () => {
+    if (!activeRoom?.is_admin) return;
+    if (!window.confirm(`Completely delete the chat "${activeRoom.title}" and all its messages?`)) {
+      return;
+    }
+    const res = await fetch(`/api/user/proxy/chat/rooms/${activeRoom.id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setMessages([]);
+      setPinned([]);
+      setSelectedRoomId(null);
+      toast({ tone: "success", title: "Chat deleted permanently" });
+      await loadRooms();
     }
   };
 
@@ -335,7 +371,7 @@ export function BatchChatWorkspace({
         <div className="border-b border-[var(--ui-border)] p-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[var(--ui-text)]">
-              Batch group chats
+              Course group chats
             </h2>
             <button
               type="button"
@@ -354,7 +390,7 @@ export function BatchChatWorkspace({
             <Input
               value={roomSearch}
               onChange={(e) => setRoomSearch(e.target.value)}
-              placeholder="Search batch or course..."
+              placeholder="Search course..."
               className="h-8 pl-8 text-xs"
             />
           </div>
@@ -388,7 +424,7 @@ export function BatchChatWorkspace({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-semibold text-[var(--ui-text)]">
-                      {room.batch_name || room.title}
+                      {room.course_title || room.title}
                     </span>
                     {room.unread > 0 ? (
                       <Badge tone="info" className="px-1.5 py-0 text-[10px]">
@@ -417,10 +453,10 @@ export function BatchChatWorkspace({
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
             <MessageSquare className="h-10 w-10 text-[var(--ui-text-muted)] opacity-50" />
             <p className="mt-3 text-sm font-medium text-[var(--ui-text)]">
-              Select a batch group chat
+              Select a course group chat
             </p>
             <p className="mt-1 text-xs text-[var(--ui-text-muted)]">
-              Messages and shared attachments stay strictly isolated inside each batch.
+              Messages and shared attachments stay strictly isolated inside each course.
             </p>
           </div>
         ) : (
@@ -439,7 +475,7 @@ export function BatchChatWorkspace({
                   ) : null}
                 </div>
                 <p className="mt-0.5 text-[11px] text-[var(--ui-text-muted)]">
-                  Batch-scoped discussion · Verified file uploads &amp; role badges enforced by server
+                  Course-scoped discussion · Verified file uploads &amp; role badges enforced by server
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -470,6 +506,16 @@ export function BatchChatWorkspace({
                     {activeRoom.is_locked ? <Unlock size={12} /> : <Lock size={12} />}
                     {activeRoom.is_locked ? "Unlock" : "Lock"}
                   </Button>
+                ) : null}
+                {activeRoom.is_admin ? (
+                  <>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => void clearRoomMessages()}>
+                      <Trash2 size={12} /> Clear Messages
+                    </Button>
+                    <Button type="button" size="sm" variant="danger" onClick={() => void deleteFullChat()}>
+                      <Trash2 size={12} /> Delete Chat
+                    </Button>
+                  </>
                 ) : null}
               </div>
             </div>
@@ -763,7 +809,7 @@ export function BatchChatWorkspace({
                     <Input
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
-                      placeholder="Write a message to this batch… (or drop PDF/image above)"
+                      placeholder="Write a message to this course… (or drop PDF/image above)"
                       className="flex-1"
                     />
                     <Button type="submit" disabled={sending || uploading}>

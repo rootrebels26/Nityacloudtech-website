@@ -421,9 +421,15 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
             status="active",
             access_expires_at=expires_at,
         )
+        if course_obj and course_obj.seats_total is not None:
+            seat_res = db.execute(
+                update(Course)
+                .where(Course.id == course_obj.id, Course.seats_available > 0)
+                .values(seats_available=Course.seats_available - 1)
+            )
+            if seat_res.rowcount == 0:
+                raise Conflict(f"'{course_obj.title}' is full; no seats remaining.")
         db.add(enrollment)
-        if course_obj and course_obj.seats_available is not None and course_obj.seats_available > 0:
-            course_obj.seats_available = max(0, int(course_obj.seats_available) - 1)
         db.flush()
 
         # Notify student (if logged-in account) and active admins of the new enrollment

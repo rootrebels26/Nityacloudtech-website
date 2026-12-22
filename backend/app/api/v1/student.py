@@ -285,7 +285,7 @@ def course_room(
 
     # Newest-first page, then reversed for display; `has_more` drives the
     # "load older" button without a second query.
-    stmt = select(CourseMessage).where(CourseMessage.course_id == course.id)
+    stmt = select(CourseMessage).where(CourseMessage.course_id == course.id, CourseMessage.deleted_at.is_(None))
     if after_id:
         stmt = stmt.where(CourseMessage.id > after_id).order_by(CourseMessage.id.asc())
     elif before_id:
@@ -496,9 +496,9 @@ def delete_message(
             f"Messages can only be deleted within {EDIT_WINDOW_MINUTES} minutes."
         )
 
-    message.deleted_at = utcnow()
-    message.is_pinned = False
-    message.pinned_at = None
+    from app.services import chat_service
+
+    chat_service.permanently_delete_message(db, message)
     db.commit()
     return {"success": True, "deleted_id": message_id}
 
@@ -547,7 +547,7 @@ def list_messages(
     """Polling fallback when the WebSocket is unavailable, and load-older pages."""
     course, _ = access.find_room_course(db, user, slug)
 
-    stmt = select(CourseMessage).where(CourseMessage.course_id == course.id)
+    stmt = select(CourseMessage).where(CourseMessage.course_id == course.id, CourseMessage.deleted_at.is_(None))
     if after_id:
         stmt = stmt.where(CourseMessage.id > after_id).order_by(CourseMessage.id.asc())
     elif before_id:

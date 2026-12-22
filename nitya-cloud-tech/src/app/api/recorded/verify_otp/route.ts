@@ -64,12 +64,19 @@ export async function POST(req: Request) {
       );
     }
 
-    await db.execute(
+    const [updateResult] = await db.execute<import("mysql2").ResultSetHeader>(
       `UPDATE recorded_access_otps
        SET verified = 1
-       WHERE id = ?`,
+       WHERE id = ? AND verified = 0`,
       [otpRow.id]
     );
+
+    if (!updateResult.affectedRows) {
+      return NextResponse.json(
+        { success: false, message: "OTP has already been used." },
+        { status: 401 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

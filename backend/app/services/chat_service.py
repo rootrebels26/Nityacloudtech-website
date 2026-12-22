@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import UploadFile
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import delete, desc, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -233,7 +233,8 @@ def list_room_messages(
         else or_(
             CourseMessage.room_id == room.id,
             (CourseMessage.course_id == room.course_id) & (CourseMessage.room_id.is_(None)),
-        )
+        ),
+        CourseMessage.deleted_at.is_(None),
     ]
 
     stmt = select(CourseMessage).where(*base_filter)
@@ -452,6 +453,7 @@ def room_summary(db: Session, user: User, room: ChatRoom) -> dict:
         "batch_name": batch.name if batch else None,
         "is_locked": room.is_locked,
         "can_moderate": can_mod,
+        "is_admin": user.role_code in ("SUPER_ADMIN", "ADMIN"),
         "unread": int(unread or 0),
         "last_message": {
             "id": last_msg.id,
@@ -487,3 +489,59 @@ def authorize_attachment_download(db: Session, user: User, attachment_id: int) -
     if not os.path.isfile(att.storage_path):
         raise NotFound("Attachment file missing from storage.")
     return att
+
+
+def _unlink_attachments(attachments: list[ChatAttachment]) -> None:
+    root = _attachments_dir().resolve()
+    for att in attachments:
+        if not att.storage_path:
+            continue
+        p = Path(att.storage_path).resolve()
+        if root in p.parents or p.parent == root:
+            p.unlink(missing_ok=True)
+
+
+def permanently_delete_message(db: Session, msg: CourseMessage) -> None:
+    """Permanently delete a chat message and its attachments from the database."""
+    db.execute(
+        update(CourseMessage).where(CourseMessage.reply_to_id == msg.id).values(reply_to_id=None)
+    )
+    atts = db.execute(select(ChatAttachment).where(ChatAttachment.message_id == msg.id)).scalars().all()
+    _unlink_attachments(atts)
+    db.execute(delete(ChatAttachment).where(ChatAttachment.message_id == msg.id))
+    db.delete(msg)
+
+
+def permanently_clear_room_messages(db: Session, room: ChatRoom) -> int:
+    """Admin-only: permanently delete all messages & attachments in a chat room."""
+    msg_filter = (
+        (CourseMessage.room_id == room.id)
+        if room.batch_id is not None
+        else or_(
+            CourseMessage.room_id == room.id,
+            (CourseMessage.course_id == room.course_id) & (CourseMessage.room_id.is_(None)),
+        )
+    )
+    msg_ids = db.execute(select(CourseMessage.id).where(msg_filter)).scalars().all()
+    att_filter = (
+        or_(ChatAttachment.room_id == room.id, ChatAttachment.message_id.in_(msg_ids))
+        if msg_ids
+        else (ChatAttachment.room_id == room.id)
+    )
+    atts = db.execute(select(ChatAttachment).where(att_filter)).scalars().all()
+    _unlink_attachments(atts)
+    db.execute(delete(ChatAttachment).where(att_filter))
+    if msg_ids:
+        db.execute(
+            update(CourseMessage).where(CourseMessage.reply_to_id.in_(msg_ids)).values(reply_to_id=None)
+        )
+    res = db.execute(delete(CourseMessage).where(msg_filter))
+    db.execute(update(ChatRoomRead).where(ChatRoomRead.room_id == room.id).values(last_read_message_id=0))
+    return int(res.rowcount or 0)
+
+
+def permanently_delete_room(db: Session, room: ChatRoom) -> None:
+    """Admin-only: permanently delete a chat room along with all its messages & attachments."""
+    permanently_clear_room_messages(db, room)
+    db.execute(delete(ChatRoomRead).where(ChatRoomRead.room_id == room.id))
+    db.delete(room)

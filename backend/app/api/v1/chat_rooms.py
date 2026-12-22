@@ -13,11 +13,11 @@ from sqlalchemy.orm import Session
 
 from app.api.v1 import chat_ws
 from app.core.db import get_db, utcnow
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_admin
 from app.core.errors import Forbidden, NotFound
 from app.models.catalog import Course, CourseBatch
 from app.models.identity import User
-from app.models.room import AUTHOR_ADMIN, AUTHOR_INSTRUCTOR, CourseMessage
+from app.models.room import AUTHOR_ADMIN, AUTHOR_INSTRUCTOR, ChatRoom, CourseMessage
 from app.services import batch_access, chat_service
 
 router = APIRouter(prefix="/chat", tags=["Group Chat"])
@@ -209,13 +209,40 @@ def delete_room_message(
     if msg.author_user_id != user.id and not is_mod:
         raise Forbidden("You can only delete your own messages.")
 
-    msg.deleted_at = utcnow()
-    msg.is_pinned = False
-    if msg.author_user_id != user.id and is_mod:
-        msg.moderated_by_user_id = user.id
-        msg.moderation_reason = (reason or "Moderated by staff")[:255]
+    deleted_id = msg.id
+    chat_service.permanently_delete_message(db, msg)
     db.commit()
-    return {"success": True, "deleted_id": msg.id}
+    return {"success": True, "deleted_id": deleted_id}
+
+
+@router.delete("/rooms/{room_id}/messages")
+def admin_clear_room_messages(
+    room_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Admin-only: permanently delete all messages in a group chat for everyone."""
+    room = db.get(ChatRoom, room_id)
+    if room is None:
+        raise NotFound("Chat room not found.")
+    deleted_count = chat_service.permanently_clear_room_messages(db, room)
+    db.commit()
+    return {"success": True, "room_id": room_id, "deleted_count": deleted_count}
+
+
+@router.delete("/rooms/{room_id}")
+def admin_delete_room(
+    room_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Admin-only: completely delete a group chat room and all its messages."""
+    room = db.get(ChatRoom, room_id)
+    if room is None:
+        raise NotFound("Chat room not found.")
+    chat_service.permanently_delete_room(db, room)
+    db.commit()
+    return {"success": True, "deleted_room_id": room_id}
 
 
 @router.patch("/rooms/{room_id}/lock")

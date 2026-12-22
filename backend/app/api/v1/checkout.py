@@ -393,6 +393,11 @@ def _fulfil_from_webhook(
     if payment is None:
         return
 
+    paid_paise = entity.get("amount")
+    expected_paise = int(round(float(order.total_inr) * 100))
+    if paid_paise is not None and int(paid_paise) < expected_paise:
+        raise ValueError(f"Webhook amount mismatch: got {paid_paise}, expected {expected_paise}")
+
     payment.razorpay_payment_id = payment_id
     payment.status = "captured"
     payment.method = entity.get("method")
