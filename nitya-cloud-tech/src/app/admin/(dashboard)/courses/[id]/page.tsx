@@ -22,7 +22,8 @@ import { UdemyCoursePlayer, type UdemyLecture } from "@/Components/courses/Udemy
 import { adminRequest, inr, useAdminApi } from "@/lib/adminApi";
 
 type RoadmapPhase = {
-  phase: string;
+  phase?: string;
+  title?: string;
   topics: string[];
 };
 
@@ -46,7 +47,14 @@ type Course = {
   prerequisites?: string | null;
   duration?: string | null;
   validity_days?: number | null;
+  validity_months?: number | null;
   level?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  seats_total?: number | null;
+  seats_available?: number | null;
+  enrollment_open?: boolean;
+  zoom_meeting_link?: string | null;
   logo_key?: string | null;
   tags?: string[];
   learning_objectives?: string[];
@@ -122,12 +130,29 @@ export default function CourseRoomAdminPage() {
   const derivedCourse = {
     title: course?.title ?? "",
     slug: course?.slug ?? "",
+    type: course?.type ?? "live",
     logo_key: course?.logo_key ?? "",
     duration_label: course?.duration ?? "",
     validity_days:
       course?.validity_days !== null && course?.validity_days !== undefined
         ? String(course.validity_days)
         : "",
+    validity_months:
+      course?.validity_months !== null && course?.validity_months !== undefined
+        ? String(course.validity_months)
+        : "",
+    start_date: course?.start_date ?? "",
+    end_date: course?.end_date ?? "",
+    seats_total:
+      course?.seats_total !== null && course?.seats_total !== undefined
+        ? String(course.seats_total)
+        : "",
+    seats_available:
+      course?.seats_available !== null && course?.seats_available !== undefined
+        ? String(course.seats_available)
+        : "",
+    enrollment_open: course?.enrollment_open ?? true,
+    zoom_meeting_link: course?.zoom_meeting_link ?? "",
     level: course?.level ?? "",
     short_description: course?.short_description ?? "",
     description: course?.description ?? "",
@@ -152,12 +177,17 @@ export default function CourseRoomAdminPage() {
     setEditCourseDraft((prev) => updater(prev ?? derivedCourse));
   const [savingCourse, setSavingCourse] = useState(false);
 
-  // Learning Roadmap editing state
-  const derivedRoadmap: RoadmapPhase[] =
+  // Learning Roadmap / Program Structure editing state
+  const rawRoadmap =
     (course?.roadmap && course.roadmap.length > 0
       ? course.roadmap
       : course?.curriculum) ?? [];
-  const [roadmapDraft, setRoadmapDraft] = useState<RoadmapPhase[] | null>(null);
+  const derivedRoadmap: { phase: string; topics: string[] }[] = rawRoadmap.map((item) =>
+    typeof item === "string"
+      ? { phase: item, topics: [] }
+      : { phase: item.phase ?? item.title ?? "", topics: item.topics ?? [] },
+  );
+  const [roadmapDraft, setRoadmapDraft] = useState<{ phase: string; topics: string[] }[] | null>(null);
   const roadmapPhases = roadmapDraft ?? derivedRoadmap;
   const [savingRoadmap, setSavingRoadmap] = useState(false);
 
@@ -203,10 +233,19 @@ export default function CourseRoomAdminPage() {
     const res = await adminRequest(`courses/${courseId}`, "PATCH", {
       title: editCourse.title.trim(),
       slug: editCourse.slug.trim() || undefined,
+      type: editCourse.type,
       logo_key: editCourse.logo_key || undefined,
       duration_label: editCourse.duration_label.trim() || null,
       validity_days:
         editCourse.validity_days === "" ? 0 : Number(editCourse.validity_days),
+      validity_months:
+        editCourse.validity_months === "" ? 0 : Number(editCourse.validity_months),
+      start_date: editCourse.start_date || null,
+      end_date: editCourse.end_date || null,
+      seats_total: editCourse.seats_total === "" ? null : Number(editCourse.seats_total),
+      seats_available: editCourse.seats_available === "" ? null : Number(editCourse.seats_available),
+      enrollment_open: editCourse.enrollment_open,
+      zoom_meeting_link: editCourse.zoom_meeting_link.trim() || null,
       level: editCourse.level.trim() || null,
       short_description: editCourse.short_description.trim() || null,
       description: editCourse.description.trim() || null,
@@ -238,6 +277,7 @@ export default function CourseRoomAdminPage() {
     const cleaned = roadmapPhases
       .map((p) => ({
         phase: p.phase.trim(),
+        title: p.phase.trim(),
         topics: (p.topics ?? []).map((t) => t.trim()).filter(Boolean),
       }))
       .filter((p) => p.phase.length > 0);
@@ -493,70 +533,177 @@ export default function CourseRoomAdminPage() {
         />
         <form onSubmit={saveCourseMetadata} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Input
-              placeholder="Course title"
-              value={editCourse.title}
-              onChange={(e) => setEditCourse((s) => ({ ...s, title: e.target.value }))}
-              required
-            />
-            <Input
-              placeholder="Course slug"
-              value={editCourse.slug}
-              onChange={(e) => setEditCourse((s) => ({ ...s, slug: e.target.value }))}
-              required
-            />
-            <Input
-              placeholder="Duration (e.g. 6 Weeks Enterprise Training)"
-              value={editCourse.duration_label}
-              onChange={(e) => setEditCourse((s) => ({ ...s, duration_label: e.target.value }))}
-            />
-            <Input
-              type="number"
-              min={0}
-              max={3650}
-              placeholder="Access Validity (days, e.g. 180 = 6 mo, blank = lifetime)"
-              value={editCourse.validity_days}
-              onChange={(e) => setEditCourse((s) => ({ ...s, validity_days: e.target.value }))}
-            />
-            <Input
-              placeholder="Level (e.g. Intermediate)"
-              value={editCourse.level}
-              onChange={(e) => setEditCourse((s) => ({ ...s, level: e.target.value }))}
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Standard Price ₹"
-              value={editCourse.price_inr}
-              onChange={(e) => setEditCourse((s) => ({ ...s, price_inr: e.target.value }))}
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Discounted Price ₹ (optional)"
-              value={editCourse.discounted_price_inr}
-              onChange={(e) =>
-                setEditCourse((s) => ({ ...s, discounted_price_inr: e.target.value }))
-              }
-            />
-            <select
-              value={editCourse.status}
-              onChange={(e) => setEditCourse((s) => ({ ...s, status: e.target.value }))}
-              className={SELECT_CLS}
-            >
-              <option value="published">Status: Published</option>
-              <option value="draft">Status: Draft</option>
-              <option value="archived">Status: Archived</option>
-            </select>
-            <select
-              value={editCourse.visibility}
-              onChange={(e) => setEditCourse((s) => ({ ...s, visibility: e.target.value }))}
-              className={SELECT_CLS}
-            >
-              <option value="public">Visibility: Public</option>
-              <option value="unlisted">Visibility: Unlisted</option>
-              <option value="private">Visibility: Private</option>
-            </select>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Title *</span>
+              <Input
+                placeholder="Course title"
+                value={editCourse.title}
+                onChange={(e) => setEditCourse((s) => ({ ...s, title: e.target.value }))}
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Slug *</span>
+              <Input
+                placeholder="Course slug"
+                value={editCourse.slug}
+                onChange={(e) => setEditCourse((s) => ({ ...s, slug: e.target.value }))}
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Type</span>
+              <select
+                value={editCourse.type}
+                onChange={(e) => setEditCourse((s) => ({ ...s, type: e.target.value }))}
+                className={SELECT_CLS}
+              >
+                <option value="live">Live Cohort Programs</option>
+                <option value="self_paced">Self-Paced Course</option>
+                <option value="recorded">Recorded Course</option>
+                <option value="workshop">Workshop Course</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Duration Label</span>
+              <Input
+                placeholder="e.g. 6 Weeks Enterprise Training"
+                value={editCourse.duration_label}
+                onChange={(e) => setEditCourse((s) => ({ ...s, duration_label: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Validity (Calendar Months)</span>
+              <Input
+                type="number"
+                min={0}
+                max={120}
+                placeholder="e.g. 6 (0/blank = use days or lifetime)"
+                value={editCourse.validity_months}
+                onChange={(e) => setEditCourse((s) => ({ ...s, validity_months: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Validity (Custom Days)</span>
+              <Input
+                type="number"
+                min={0}
+                max={3650}
+                placeholder="e.g. 180 (blank = lifetime)"
+                value={editCourse.validity_days}
+                onChange={(e) => setEditCourse((s) => ({ ...s, validity_days: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Start Date (Workshop / Live)</span>
+              <Input
+                type="date"
+                aria-label="Start date"
+                value={editCourse.start_date}
+                onChange={(e) => setEditCourse((s) => ({ ...s, start_date: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">End Date (Workshop / Live)</span>
+              <Input
+                type="date"
+                aria-label="End date"
+                value={editCourse.end_date}
+                onChange={(e) => setEditCourse((s) => ({ ...s, end_date: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Total Seats (Workshop / Live)</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="Blank = unlimited"
+                value={editCourse.seats_total}
+                onChange={(e) => setEditCourse((s) => ({ ...s, seats_total: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Available Seats</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="Remaining seats"
+                value={editCourse.seats_available}
+                onChange={(e) => setEditCourse((s) => ({ ...s, seats_available: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Zoom / Live Meeting URL</span>
+              <Input
+                placeholder="https://zoom.us/j/..."
+                value={editCourse.zoom_meeting_link}
+                onChange={(e) => setEditCourse((s) => ({ ...s, zoom_meeting_link: e.target.value }))}
+              />
+            </label>
+            <label className="flex items-center gap-2 pt-6 text-xs text-[var(--ui-text-muted)]">
+              <input
+                type="checkbox"
+                checked={editCourse.enrollment_open}
+                onChange={(e) =>
+                  setEditCourse((s) => ({ ...s, enrollment_open: e.target.checked }))
+                }
+              />
+              Enrollment open
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Difficulty Level</span>
+              <Input
+                placeholder="e.g. Intermediate"
+                value={editCourse.level}
+                onChange={(e) => setEditCourse((s) => ({ ...s, level: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Standard Price (₹)</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="0"
+                value={editCourse.price_inr}
+                onChange={(e) => setEditCourse((s) => ({ ...s, price_inr: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Discounted Price (₹, optional)</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="Optional"
+                value={editCourse.discounted_price_inr}
+                onChange={(e) =>
+                  setEditCourse((s) => ({ ...s, discounted_price_inr: e.target.value }))
+                }
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Publication Status</span>
+              <select
+                value={editCourse.status}
+                onChange={(e) => setEditCourse((s) => ({ ...s, status: e.target.value }))}
+                className={SELECT_CLS}
+              >
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+                <option value="archived">Archived</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Visibility</span>
+              <select
+                value={editCourse.visibility}
+                onChange={(e) => setEditCourse((s) => ({ ...s, visibility: e.target.value }))}
+                className={SELECT_CLS}
+              >
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="private">Private</option>
+              </select>
+            </label>
           </div>
 
           <div className="rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3">
@@ -586,54 +733,75 @@ export default function CourseRoomAdminPage() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              placeholder="Short summary for course cards"
-              value={editCourse.short_description}
-              onChange={(e) => setEditCourse((s) => ({ ...s, short_description: e.target.value }))}
-            />
-            <Input
-              placeholder="Tags (comma-separated, e.g. fabric, spark, lakehouse)"
-              value={editCourse.tags}
-              onChange={(e) => setEditCourse((s) => ({ ...s, tags: e.target.value }))}
-            />
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Short Summary (Course Cards)</span>
+              <Input
+                placeholder="Short summary for course cards"
+                value={editCourse.short_description}
+                onChange={(e) => setEditCourse((s) => ({ ...s, short_description: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Tags (comma-separated)</span>
+              <Input
+                placeholder="e.g. fabric, spark, lakehouse"
+                value={editCourse.tags}
+                onChange={(e) => setEditCourse((s) => ({ ...s, tags: e.target.value }))}
+              />
+            </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Textarea
-              rows={3}
-              placeholder="Program overview (shown in Overview section)"
-              value={editCourse.overview}
-              onChange={(e) => setEditCourse((s) => ({ ...s, overview: e.target.value }))}
-            />
-            <Textarea
-              rows={3}
-              placeholder="Full description & prerequisites"
-              value={editCourse.description}
-              onChange={(e) => setEditCourse((s) => ({ ...s, description: e.target.value }))}
-            />
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Program Overview</span>
+              <Textarea
+                rows={3}
+                placeholder="Program overview (shown in Overview section)"
+                value={editCourse.overview}
+                onChange={(e) => setEditCourse((s) => ({ ...s, overview: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Full Description &amp; Prerequisites</span>
+              <Textarea
+                rows={3}
+                placeholder="Full description & prerequisites"
+                value={editCourse.description}
+                onChange={(e) => setEditCourse((s) => ({ ...s, description: e.target.value }))}
+              />
+            </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Textarea
-              rows={3}
-              placeholder="Highlights (one per line)"
-              value={editCourse.highlights}
-              onChange={(e) => setEditCourse((s) => ({ ...s, highlights: e.target.value }))}
-            />
-            <Textarea
-              rows={3}
-              placeholder="Career outcomes / target roles (one per line)"
-              value={editCourse.outcomes}
-              onChange={(e) => setEditCourse((s) => ({ ...s, outcomes: e.target.value }))}
-            />
-            <Textarea
-              rows={3}
-              placeholder="Learning objectives (one per line)"
-              value={editCourse.learning_objectives}
-              onChange={(e) =>
-                setEditCourse((s) => ({ ...s, learning_objectives: e.target.value }))
-              }
-            />
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Highlights (one per line)</span>
+              <Textarea
+                rows={3}
+                placeholder="Highlights (one per line)"
+                value={editCourse.highlights}
+                onChange={(e) => setEditCourse((s) => ({ ...s, highlights: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Career Outcomes (one per line)</span>
+              <Textarea
+                rows={3}
+                placeholder="Career outcomes / target roles (one per line)"
+                value={editCourse.outcomes}
+                onChange={(e) => setEditCourse((s) => ({ ...s, outcomes: e.target.value }))}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Learning Objectives (one per line)</span>
+              <Textarea
+                rows={3}
+                placeholder="Learning objectives (one per line)"
+                value={editCourse.learning_objectives}
+                onChange={(e) =>
+                  setEditCourse((s) => ({ ...s, learning_objectives: e.target.value }))
+                }
+              />
+            </label>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

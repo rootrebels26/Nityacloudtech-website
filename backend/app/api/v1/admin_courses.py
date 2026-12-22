@@ -80,7 +80,7 @@ class CourseUpsert(BaseModel):
     title: Optional[str] = Field(default=None, max_length=180)
     short_description: Optional[str] = Field(default=None, max_length=300)
     description: Optional[str] = None
-    type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
+    type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop|self_paced)$")
     category_id: Optional[int] = Field(default=None, ge=1)
     instructor_name: Optional[str] = Field(default=None, max_length=120)
     instructor_user_id: Optional[int] = Field(default=None, ge=1)
@@ -422,6 +422,15 @@ def update_course(
     if course is None:
         raise NotFound("Course not found.")
     before = {"title": course.title, "price": float(course.price_inr), "status": course.status}
+
+    if payload.type is not None and payload.type != course.type:
+        has_active = db.execute(
+            select(Enrollment.id)
+            .where(Enrollment.course_id == course.id, Enrollment.status == "active")
+            .limit(1)
+        ).scalar_one_or_none()
+        if has_active is not None:
+            raise ValidationError("Cannot change course type while active enrollments exist.")
 
     simple = (
         "slug", "title", "short_description", "description", "type", "category_id",
@@ -918,6 +927,148 @@ def delete_syllabus_item(
     return {"success": True}
 
 
+class MaterialPatchIn(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=180)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    is_public: Optional[bool] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=10000)
+
+
+@router.patch("/{course_id}/materials/{material_id}")
+def update_material(
+    course_id: int,
+    material_id: int,
+    payload: MaterialPatchIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    material = db.execute(
+        select(CourseMaterial).where(
+            CourseMaterial.id == material_id, CourseMaterial.course_id == course_id
+        )
+    ).scalar_one_or_none()
+    if material is None:
+        raise NotFound("Material not found.")
+    if payload.title is not None:
+        material.title = payload.title.strip()
+    if payload.description is not None:
+        material.description = payload.description.strip() or None
+    if payload.is_public is not None:
+        material.is_public = payload.is_public
+    if payload.sort_order is not None:
+        material.sort_order = payload.sort_order
+    _audit(
+        db,
+        admin,
+        request,
+        "material.update",
+        "course_material",
+        material.id,
+        after={"title": material.title, "is_public": material.is_public},
+    )
+    db.commit()
+    db.refresh(material)
+    return {
+        "id": material.id,
+        "title": material.title,
+        "description": material.description,
+        "kind": material.kind,
+        "is_public": material.is_public,
+        "sort_order": material.sort_order,
+    }
+
+
+class BunnyInitIn(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    collection_id: Optional[str] = Field(default=None, max_length=64)
+
+
+@router.post("/{course_id}/videos/bunny/init", status_code=201)
+def init_bunny_video_upload(
+    course_id: int,
+    payload: BunnyInitIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Create a Bunny Stream video slot when credentials are configured."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    body = {"title": payload.title.strip()}
+    if payload.collection_id:
+        body["collectionId"] = payload.collection_id.strip()
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos",
+                json=body,
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream rejected video creation.")
+    data = resp.json()
+    vid = data.get("guid") or data.get("id")
+    if not vid:
+        raise ProviderUnavailable("Bunny Stream returned no video ID.")
+    _audit(db, admin, request, "bunny_video.init", "course", course_id, after={"video_id": vid})
+    db.commit()
+    return {
+        "video_id": vid,
+        "library_id": lib_id,
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{vid}",
+        "upload_url": f"https://video.bunnycdn.com/library/{lib_id}/videos/{vid}",
+        "status": data.get("status", 0),
+    }
+
+
+@router.get("/{course_id}/videos/bunny/{video_id}")
+def get_bunny_video_status(
+    course_id: int,
+    video_id: str,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Fetch encoding/processing status from Bunny Stream."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.get(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos/{video_id.strip()}",
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code == 404:
+        raise NotFound("Bunny Stream video not found.")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream status check failed.")
+    data = resp.json()
+    return {
+        "video_id": data.get("guid") or video_id,
+        "title": data.get("title"),
+        "status": data.get("status"),
+        "encode_progress": data.get("encodeProgress"),
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{video_id.strip()}",
+    }
+
+
 @router.post("/{course_id}/materials", status_code=201)
 def upload_material(
     course_id: int,
@@ -1001,6 +1152,148 @@ def delete_material(
     _audit(db, admin, request, "material.delete", "course_material", material_id)
     db.commit()
     return {"success": True}
+
+
+class MaterialPatchIn(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=180)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    is_public: Optional[bool] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=10000)
+
+
+@router.patch("/{course_id}/materials/{material_id}")
+def update_material(
+    course_id: int,
+    material_id: int,
+    payload: MaterialPatchIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    material = db.execute(
+        select(CourseMaterial).where(
+            CourseMaterial.id == material_id, CourseMaterial.course_id == course_id
+        )
+    ).scalar_one_or_none()
+    if material is None:
+        raise NotFound("Material not found.")
+    if payload.title is not None:
+        material.title = payload.title.strip()
+    if payload.description is not None:
+        material.description = payload.description.strip() or None
+    if payload.is_public is not None:
+        material.is_public = payload.is_public
+    if payload.sort_order is not None:
+        material.sort_order = payload.sort_order
+    _audit(
+        db,
+        admin,
+        request,
+        "material.update",
+        "course_material",
+        material.id,
+        after={"title": material.title, "is_public": material.is_public},
+    )
+    db.commit()
+    db.refresh(material)
+    return {
+        "id": material.id,
+        "title": material.title,
+        "description": material.description,
+        "kind": material.kind,
+        "is_public": material.is_public,
+        "sort_order": material.sort_order,
+    }
+
+
+class BunnyInitIn(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    collection_id: Optional[str] = Field(default=None, max_length=64)
+
+
+@router.post("/{course_id}/videos/bunny/init", status_code=201)
+def init_bunny_video_upload(
+    course_id: int,
+    payload: BunnyInitIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Create a Bunny Stream video slot when credentials are configured."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    body = {"title": payload.title.strip()}
+    if payload.collection_id:
+        body["collectionId"] = payload.collection_id.strip()
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos",
+                json=body,
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream rejected video creation.")
+    data = resp.json()
+    vid = data.get("guid") or data.get("id")
+    if not vid:
+        raise ProviderUnavailable("Bunny Stream returned no video ID.")
+    _audit(db, admin, request, "bunny_video.init", "course", course_id, after={"video_id": vid})
+    db.commit()
+    return {
+        "video_id": vid,
+        "library_id": lib_id,
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{vid}",
+        "upload_url": f"https://video.bunnycdn.com/library/{lib_id}/videos/{vid}",
+        "status": data.get("status", 0),
+    }
+
+
+@router.get("/{course_id}/videos/bunny/{video_id}")
+def get_bunny_video_status(
+    course_id: int,
+    video_id: str,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Fetch encoding/processing status from Bunny Stream."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.get(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos/{video_id.strip()}",
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code == 404:
+        raise NotFound("Bunny Stream video not found.")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream status check failed.")
+    data = resp.json()
+    return {
+        "video_id": data.get("guid") or video_id,
+        "title": data.get("title"),
+        "status": data.get("status"),
+        "encode_progress": data.get("encodeProgress"),
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{video_id.strip()}",
+    }
 
 
 class MaterialLinkIn(BaseModel):
@@ -1248,6 +1541,148 @@ def delete_class(
     _audit(db, admin, request, "class.delete", "course_class", class_id)
     db.commit()
     return {"success": True}
+
+
+class MaterialPatchIn(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=180)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    is_public: Optional[bool] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=10000)
+
+
+@router.patch("/{course_id}/materials/{material_id}")
+def update_material(
+    course_id: int,
+    material_id: int,
+    payload: MaterialPatchIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    _manageable(db, admin, course_id)
+    material = db.execute(
+        select(CourseMaterial).where(
+            CourseMaterial.id == material_id, CourseMaterial.course_id == course_id
+        )
+    ).scalar_one_or_none()
+    if material is None:
+        raise NotFound("Material not found.")
+    if payload.title is not None:
+        material.title = payload.title.strip()
+    if payload.description is not None:
+        material.description = payload.description.strip() or None
+    if payload.is_public is not None:
+        material.is_public = payload.is_public
+    if payload.sort_order is not None:
+        material.sort_order = payload.sort_order
+    _audit(
+        db,
+        admin,
+        request,
+        "material.update",
+        "course_material",
+        material.id,
+        after={"title": material.title, "is_public": material.is_public},
+    )
+    db.commit()
+    db.refresh(material)
+    return {
+        "id": material.id,
+        "title": material.title,
+        "description": material.description,
+        "kind": material.kind,
+        "is_public": material.is_public,
+        "sort_order": material.sort_order,
+    }
+
+
+class BunnyInitIn(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    collection_id: Optional[str] = Field(default=None, max_length=64)
+
+
+@router.post("/{course_id}/videos/bunny/init", status_code=201)
+def init_bunny_video_upload(
+    course_id: int,
+    payload: BunnyInitIn,
+    request: Request,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Create a Bunny Stream video slot when credentials are configured."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    body = {"title": payload.title.strip()}
+    if payload.collection_id:
+        body["collectionId"] = payload.collection_id.strip()
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos",
+                json=body,
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream rejected video creation.")
+    data = resp.json()
+    vid = data.get("guid") or data.get("id")
+    if not vid:
+        raise ProviderUnavailable("Bunny Stream returned no video ID.")
+    _audit(db, admin, request, "bunny_video.init", "course", course_id, after={"video_id": vid})
+    db.commit()
+    return {
+        "video_id": vid,
+        "library_id": lib_id,
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{vid}",
+        "upload_url": f"https://video.bunnycdn.com/library/{lib_id}/videos/{vid}",
+        "status": data.get("status", 0),
+    }
+
+
+@router.get("/{course_id}/videos/bunny/{video_id}")
+def get_bunny_video_status(
+    course_id: int,
+    video_id: str,
+    admin: User = Depends(require_course_manager),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Fetch encoding/processing status from Bunny Stream."""
+    import httpx
+    from app.core.errors import ProviderUnavailable
+
+    _manageable(db, admin, course_id)
+    if not settings.BUNNY_STREAM_LIBRARY_ID or not settings.BUNNY_STREAM_API_KEY:
+        raise ProviderUnavailable("Bunny Stream credentials are not configured.")
+    lib_id = settings.BUNNY_STREAM_LIBRARY_ID.strip()
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.get(
+                f"https://video.bunnycdn.com/library/{lib_id}/videos/{video_id.strip()}",
+                headers={"AccessKey": settings.BUNNY_STREAM_API_KEY},
+            )
+    except httpx.HTTPError as exc:
+        raise ProviderUnavailable(f"Bunny Stream unreachable: {exc.__class__.__name__}")
+    if resp.status_code == 404:
+        raise NotFound("Bunny Stream video not found.")
+    if resp.status_code >= 400:
+        raise ProviderUnavailable("Bunny Stream status check failed.")
+    data = resp.json()
+    return {
+        "video_id": data.get("guid") or video_id,
+        "title": data.get("title"),
+        "status": data.get("status"),
+        "encode_progress": data.get("encodeProgress"),
+        "embed_url": f"https://iframe.mediadelivery.net/embed/{lib_id}/{video_id.strip()}",
+    }
 
 
 # ------------------------------------------------------------------ resources

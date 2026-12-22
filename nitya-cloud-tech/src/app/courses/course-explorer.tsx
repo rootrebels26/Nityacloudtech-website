@@ -31,13 +31,15 @@ const field =
 const PROGRAM_TYPE_LABELS: Record<string, string> = {
   live: "Live Cohort Programs",
   workshop: "Technical Workshops",
-  recorded: "Self-Paced Tracks",
+  recorded: "Recorded Courses",
+  self_paced: "Self-Paced Courses",
 };
 
 const PROGRAM_TYPE_BADGE: Record<string, { label: string; bg: string }> = {
   live: { label: "Live Cohort", bg: "bg-[#FFF7ED]" },
   workshop: { label: "Technical Workshop", bg: "bg-[#EEF2FF]" },
-  recorded: { label: "Self-Paced Track", bg: "bg-[#ECFDF5]" },
+  recorded: { label: "Recorded Course", bg: "bg-[#ECFDF5]" },
+  self_paced: { label: "Self-Paced Course", bg: "bg-[#ECFDF5]" },
 };
 
 export default function CourseExplorer({
@@ -108,7 +110,8 @@ export default function CourseExplorer({
             <option value="all">All Program Types</option>
             <option value="live">Live Cohort Programs</option>
             <option value="workshop">Technical Workshops</option>
-            <option value="recorded">Self-Paced Tracks</option>
+            <option value="recorded">Recorded Courses</option>
+            <option value="self_paced">Self-Paced Courses</option>
           </select>
 
           <select

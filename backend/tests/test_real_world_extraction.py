@@ -151,3 +151,97 @@ def test_high_confidence_deterministic_parse_skips_ai_calls(monkeypatch):
     )
     asyncio.run(parse_resume_document_pipeline(sample, {"page_count": 1, "layout": "single_column"}))
     assert calls == [], f"Expected 0 AI calls on high-confidence deterministic parse, got: {calls}"
+
+
+def test_two_page_senior_resume_many_companies_and_dual_project_links():
+    import fitz
+
+    doc = fitz.open()
+    p1 = doc.new_page()
+    p1_text = """Arjun Mehta
+VP of Engineering & Cloud Architecture
+arjun.mehta@enterprise.io | +1 415 555 0199 | San Francisco, CA
+https://linkedin.com/in/arjunmehta-vp | https://github.com/arjunmehta | https://arjunmehta.dev
+
+SUMMARY
+Technology executive with 16+ years scaling distributed platforms, cloud governance, and global engineering teams across 6 organizations.
+
+TECHNICAL SKILLS
+Cloud & Infra: AWS, Azure, Kubernetes, Terraform, Docker
+Languages: Python, Go, TypeScript, SQL
+
+EXPERIENCE
+VP of Engineering - Nimbus Cloud Inc
+Jan 2022 - Present
+- Scaled platform engineering from 35 to 140 engineers across 4 regions.
+
+Principal Architect - Vertex Systems
+Mar 2019 - Dec 2021
+- Designed multi-region event-driven billing processing $2B+ ARR.
+
+Staff Engineer - Orion Labs
+Jun 2016 - Feb 2019
+- Built zero-downtime Kafka ingestion pipelines handling 1.2M events/sec.
+
+Engineering Lead - DataForge Inc
+Jan 2014 - May 2016
+- Led core ETL runtime migration from Hadoop to Spark.
+"""
+    p1.insert_text((45, 50), p1_text, fontsize=10)
+
+    p2 = doc.new_page()
+    p2_text = """Co-Founder & CTO - PulseGrid
+Feb 2012 - Dec 2013
+- Architected real-time telemetry SaaS acquired in 2013.
+
+Senior Consultant - Apex Advisory
+Jul 2010 - Jan 2012
+- Delivered cloud readiness audits for Fortune 500 financial clients.
+
+PROJECTS
+CloudCost Guardian | Python, Terraform | https://github.com/arjunmehta/cloudcost-guardian | https://cloudcost.arjunmehta.dev
+- Automated AWS/Azure idle-resource detector cutting monthly cloud spend by 32%.
+
+Lakehouse Lineage Explorer | TypeScript, React, Go
+GitHub: github.com/arjunmehta/lakehouse-lineage
+Live Demo: lakehouse-lineage.vercel.app
+- Interactive column-level lineage graph for Delta Lake and Unity Catalog.
+
+OpenTelemetry Gateway | Go, Kubernetes | https://github.com/arjunmehta/otel-gw | https://otel-demo.netlify.app
+- High-throughput OTLP collector proxy with adaptive tail sampling.
+
+EDUCATION
+M.S. Computer Science - Stanford University - 2010
+"""
+    p2.insert_text((45, 50), p2_text, fontsize=10)
+    pdf_bytes = doc.tobytes()
+
+    res = extract_unified_resume("arjun_mehta_senior_2p.pdf", pdf_bytes)
+    profile = res["profile"]
+    studio = res["studio_data"]
+
+    assert res["pages"] == 2
+    assert profile["name"] == "Arjun Mehta"
+    assert "VP of Engineering" in profile["headline"]
+    assert "16+ years" in profile["summary"]
+    assert profile["contact"]["linkedin"] == "https://linkedin.com/in/arjunmehta-vp"
+    assert profile["contact"]["github"] == "https://github.com/arjunmehta"
+    assert "arjunmehta.dev" in profile["contact"]["website"]
+
+    # All 6 companies across both pages extracted with roles
+    assert len(profile["experience"]) == 6, f"Expected 6 roles, got: {profile['experience']}"
+    titles = [e["title"] for e in profile["experience"]]
+    assert any("VP of Engineering" in t for t in titles)
+    assert any("CTO" in t for t in titles)
+    assert any("Consultant" in t for t in titles)
+
+    # All 3 projects with BOTH GitHub URL and public website URL preserved
+    assert len(profile["projects"]) == 3
+    for proj in profile["projects"]:
+        assert proj["github_url"].startswith("https://github.com/arjunmehta/"), proj
+        assert proj["demo_url"].startswith("https://"), proj
+
+    # Resume Builder studio_data also carries both githubUrl & liveUrl
+    for sp in studio["projects"]:
+        assert sp.get("githubUrl"), sp
+        assert sp.get("liveUrl"), sp

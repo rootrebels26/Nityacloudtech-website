@@ -8,7 +8,7 @@ import CourseEnrollAction from "./CourseEnrollAction";
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 export const dynamic = "force-dynamic";
 
-type Item = { title?: string; topics?: string[] } | string;
+type Item = { title?: string; phase?: string; topics?: string[] } | string;
 type Course = {
   slug: string;
   title: string;
@@ -28,7 +28,7 @@ type Course = {
 };
 
 const inr = (v: number) => `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-const titleOf = (i: Item) => (typeof i === "string" ? i : i.title ?? "Module");
+const titleOf = (i: Item) => (typeof i === "string" ? i : i.title ?? i.phase ?? "Module");
 const topicsOf = (i: Item) => (typeof i === "string" ? [] : i.topics ?? []);
 
 async function load(slug: string, type: string): Promise<Course | null> {

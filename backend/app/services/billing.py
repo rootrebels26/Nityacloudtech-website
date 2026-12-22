@@ -167,8 +167,15 @@ def price_courses(db: Session, course_slugs: Sequence[str]) -> tuple[list[Course
         course = matches[0]
         if course.status != "published":
             raise ValidationError(f"Course '{ref}' is not open for enrollment.")
-        if not course.enrollment_open and course.type == "live":
+        if not course.enrollment_open and course.type in ("live", "workshop"):
             raise ValidationError(f"Enrollment for '{course.title}' is currently closed.")
+        now = utcnow()
+        if course.sale_starts_at and course.sale_starts_at > now:
+            raise ValidationError(f"Registration for '{course.title}' has not opened yet.")
+        if course.sale_ends_at and course.sale_ends_at < now:
+            raise ValidationError(f"Registration for '{course.title}' has closed.")
+        if course.seats_total is not None and (course.seats_available is None or course.seats_available <= 0):
+            raise ValidationError(f"'{course.title}' is full; no seats remaining.")
         price = money(course.charge_price)
         subtotal += price
         courses.append(course)
@@ -207,7 +214,19 @@ def create_pending_order(
     if course_slugs:
         courses, courses_total, _ = price_courses(db, course_slugs)
         subtotal += courses_total
+        now = utcnow()
         for course in courses:
+            if user is not None:
+                already_active = db.execute(
+                    select(Enrollment.id).where(
+                        Enrollment.user_id == user.id,
+                        Enrollment.course_id == course.id,
+                        Enrollment.status == "active",
+                        (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
+                    )
+                ).scalar_one_or_none()
+                if already_active is not None:
+                    raise ValidationError(f"You are already enrolled in '{course.title}'.")
             course_ids.append(course.id)
             items.append(
                 OrderItem(
@@ -403,6 +422,8 @@ def _grant_course_entitlements(db: Session, order: Order) -> None:
             access_expires_at=expires_at,
         )
         db.add(enrollment)
+        if course_obj and course_obj.seats_available is not None and course_obj.seats_available > 0:
+            course_obj.seats_available = max(0, int(course_obj.seats_available) - 1)
         db.flush()
 
         # Notify student (if logged-in account) and active admins of the new enrollment

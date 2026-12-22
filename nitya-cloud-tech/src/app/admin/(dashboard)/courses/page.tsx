@@ -25,6 +25,7 @@ type Course = {
   logo_key?: string | null;
   duration?: string | null;
   validity_days?: number | null;
+  validity_months?: number | null;
   level?: string | null;
   category_id?: number | null;
   is_featured?: boolean;
@@ -52,6 +53,7 @@ const BLANK = {
   logo_key: "fabric",
   duration_label: "",
   validity_days: "",
+  validity_months: "",
   level: "",
   category_id: "",
   price_inr: 0,
@@ -124,6 +126,7 @@ export default function AdminCoursesPage() {
       logo_key: form.logo_key || undefined,
       duration_label: form.duration_label.trim() || undefined,
       validity_days: form.validity_days === "" ? undefined : Number(form.validity_days),
+      validity_months: form.validity_months === "" ? undefined : Number(form.validity_months),
       level: form.level.trim() || undefined,
       category_id: form.category_id ? Number(form.category_id) : undefined,
       price_inr: Number(form.price_inr) || 0,
@@ -253,142 +256,195 @@ export default function AdminCoursesPage() {
         <CardHeader title="Create a course" />
         <form onSubmit={create} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <Input
-              placeholder="slug (e.g. fabric-bootcamp)"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              required
-            />
-            <Input
-              placeholder="Title"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Price ₹"
-              value={form.price_inr}
-              onChange={(e) => setForm({ ...form, price_inr: Number(e.target.value) })}
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Discounted ₹ (optional)"
-              value={form.discounted_price_inr}
-              onChange={(e) => setForm({ ...form, discounted_price_inr: e.target.value })}
-            />
-            <select
-              aria-label="Program Type"
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="live">Live Cohort Programs</option>
-              <option value="workshop">Technical Workshops</option>
-              <option value="recorded">Self-Paced Tracks</option>
-            </select>
-            <select
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="draft">draft</option>
-              <option value="published">published</option>
-            </select>
-            <select
-              value={form.category_id}
-              onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="">Category (optional)</option>
-              {(categories.data?.items ?? [])
-                .filter((c) => c.is_active)
-                .map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-            </select>
-            <select
-              value={form.visibility}
-              onChange={(e) => setForm({ ...form, visibility: e.target.value })}
-              className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-            >
-              <option value="public">Visibility: Public</option>
-              <option value="unlisted">Visibility: Unlisted</option>
-              <option value="private">Visibility: Private</option>
-            </select>
-            <Input
-              placeholder="Tags (comma-separated, e.g. devops, aws)"
-              value={form.tags}
-              onChange={(e) => setForm({ ...form, tags: e.target.value })}
-            />
-            <Input
-              placeholder="Duration (e.g. 6 Weeks Enterprise Training)"
-              value={form.duration_label}
-              onChange={(e) => setForm({ ...form, duration_label: e.target.value })}
-            />
-            <Input
-              placeholder="Level (e.g. Beginner to Pro)"
-              value={form.level}
-              onChange={(e) => setForm({ ...form, level: e.target.value })}
-            />
-            <div className="flex items-center gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1">
-                <TechLogo nameOrSlug={form.logo_key || form.slug || "fabric"} className="h-full w-full" />
-              </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Slug *</span>
+              <Input
+                placeholder="e.g. fabric-bootcamp"
+                value={form.slug}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Title *</span>
+              <Input
+                placeholder="e.g. Microsoft Fabric Bootcamp"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Price (₹)</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="0"
+                value={form.price_inr}
+                onChange={(e) => setForm({ ...form, price_inr: Number(e.target.value) })}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Discounted Price (₹, optional)</span>
+              <Input
+                type="number"
+                min={0}
+                placeholder="Leave blank if no discount"
+                value={form.discounted_price_inr}
+                onChange={(e) => setForm({ ...form, discounted_price_inr: e.target.value })}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Type</span>
               <select
-                aria-label="Course technical logo"
-                value={form.logo_key}
-                onChange={(e) => setForm({ ...form, logo_key: e.target.value })}
-                className="h-10 w-full bg-transparent text-sm text-[var(--ui-text)] outline-none"
+                aria-label="Program Type"
+                value={form.type}
+                onChange={(e) => setForm({ ...form, type: e.target.value })}
+                className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
               >
-                {TECH_LOGO_OPTIONS.map((opt) => (
-                  <option key={opt.key} value={opt.key}>
-                    Logo: {opt.label}
-                  </option>
-                ))}
+                <option value="live">Live Cohort Programs</option>
+                <option value="self_paced">Self-Paced Course</option>
+                <option value="recorded">Recorded Course</option>
+                <option value="workshop">Workshop Course</option>
               </select>
-            </div>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Publication Status</span>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+              >
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Category (optional)</span>
+              <select
+                value={form.category_id}
+                onChange={(e) => setForm({ ...form, category_id: e.target.value })}
+                className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">None</option>
+                {(categories.data?.items ?? [])
+                  .filter((c) => c.is_active)
+                  .map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Visibility</span>
+              <select
+                value={form.visibility}
+                onChange={(e) => setForm({ ...form, visibility: e.target.value })}
+                className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+              >
+                <option value="public">Public</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="private">Private</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Tags (comma-separated)</span>
+              <Input
+                placeholder="e.g. devops, aws, fabric"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Duration Label</span>
+              <Input
+                placeholder="e.g. 6 Weeks Enterprise Training"
+                value={form.duration_label}
+                onChange={(e) => setForm({ ...form, duration_label: e.target.value })}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Difficulty Level</span>
+              <Input
+                placeholder="e.g. Beginner to Pro"
+                value={form.level}
+                onChange={(e) => setForm({ ...form, level: e.target.value })}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Course Technical Logo</span>
+              <div className="flex items-center gap-2 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-1">
+                  <TechLogo nameOrSlug={form.logo_key || form.slug || "fabric"} className="h-full w-full" />
+                </div>
+                <select
+                  aria-label="Course technical logo"
+                  value={form.logo_key}
+                  onChange={(e) => setForm({ ...form, logo_key: e.target.value })}
+                  className="h-10 w-full bg-transparent text-sm text-[var(--ui-text)] outline-none"
+                >
+                  {TECH_LOGO_OPTIONS.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </label>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <select
-              value={
-                ["", "30", "90", "180", "365", "730"].includes(form.validity_days)
-                  ? form.validity_days
-                  : "custom"
-              }
-              onChange={(e) => {
-                const v = e.target.value;
-                setForm({ ...form, validity_days: v === "custom" ? "180" : v });
-              }}
-              aria-label="Course Access Validity"
-              className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-xs text-[var(--ui-text)]"
-            >
-              <option value="">Validity: Lifetime (No Expiry)</option>
-              <option value="30">Validity: 1 Month (30 days)</option>
-              <option value="90">Validity: 3 Months (90 days)</option>
-              <option value="180">Validity: 6 Months (180 days)</option>
-              <option value="365">Validity: 1 Year (365 days)</option>
-              <option value="730">Validity: 2 Years (730 days)</option>
-              <option value="custom">Validity: Custom days…</option>
-            </select>
-            <Input
-              type="number"
-              min={0}
-              max={3650}
-              placeholder="Validity in days (e.g. 180 = 6 months, blank = lifetime)"
-              value={form.validity_days}
-              onChange={(e) => setForm({ ...form, validity_days: e.target.value })}
-            />
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Access Validity (Calendar Months / Lifetime)</span>
+              <select
+                value={
+                  form.validity_months
+                    ? `m:${form.validity_months}`
+                    : form.validity_days === ""
+                      ? ""
+                      : "custom"
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v.startsWith("m:")) {
+                    setForm({ ...form, validity_months: v.slice(2), validity_days: "" });
+                  } else if (v === "") {
+                    setForm({ ...form, validity_months: "", validity_days: "" });
+                  } else {
+                    setForm({ ...form, validity_months: "", validity_days: "180" });
+                  }
+                }}
+                aria-label="Course Access Validity"
+                className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
+              >
+                <option value="">Lifetime (No Expiry)</option>
+                <option value="m:1">1 Calendar Month</option>
+                <option value="m:3">3 Calendar Months</option>
+                <option value="m:6">6 Calendar Months</option>
+                <option value="m:12">12 Calendar Months</option>
+                <option value="custom">Custom days…</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-[var(--ui-text-muted)]">Custom Validity (Days)</span>
+              <Input
+                type="number"
+                min={0}
+                max={3650}
+                placeholder="Blank if using calendar months or lifetime"
+                value={form.validity_days}
+                onChange={(e) => setForm({ ...form, validity_days: e.target.value, validity_months: "" })}
+              />
+            </label>
           </div>
-          <Input
-            placeholder="Short summary (shown on course cards)"
-            value={form.short_description}
-            onChange={(e) => setForm({ ...form, short_description: e.target.value })}
-          />
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[var(--ui-text-muted)]">Short Summary (shown on course cards)</span>
+            <Input
+              placeholder="One-line summary of what students will learn"
+              value={form.short_description}
+              onChange={(e) => setForm({ ...form, short_description: e.target.value })}
+            />
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-xs font-medium text-[var(--ui-text-muted)]">
               Syllabus PDF (optional):

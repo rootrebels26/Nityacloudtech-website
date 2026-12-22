@@ -40,7 +40,7 @@ class ExtractionValidator:
                 if not stripped or key_name in SKIP_GROUNDING_KEYS:
                     return val
                 # Normalized date YYYY / YYYY-MM or scheme-prefixed URL
-                if key_name == "url" or key_name == "link":
+                if key_name in ("url", "link", "github_url", "demo_url", "live_url", "githubUrl", "liveUrl", "website"):
                     bare = re.sub(r'^https?://', '', stripped, flags=re.IGNORECASE)
                     if _norm_for_grounding(bare) in norm_source or _norm_for_grounding(stripped) in norm_source:
                         return val

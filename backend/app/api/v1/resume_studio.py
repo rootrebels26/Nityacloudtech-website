@@ -233,6 +233,8 @@ async def parse_resume_studio(
                 **pr,
                 "id": pr.get("id") or f"proj_{i + 1}",
                 "name": pr.get("name") or pr.get("title") or "",
+                "githubUrl": pr.get("githubUrl") or pr.get("github_url") or "",
+                "liveUrl": pr.get("liveUrl") or pr.get("demo_url") or "",
                 "techStack": list(techs) if isinstance(techs, list) else [],
                 "technologies": list(techs) if isinstance(techs, list) else [],
                 "highlights": list(pr.get("highlights") or pr.get("bullets") or []),

@@ -11,7 +11,7 @@ COMPANY_SUFFIXES = re.compile(
     re.IGNORECASE,
 )
 TITLE_KEYWORDS = re.compile(
-    r'\b(engineer|developer|manager|analyst|designer|lead|intern|internship|consultant|architect|associate|director|head|executive|officer|scientist|specialist|coordinator|administrator|researcher|postdoctoral|professor|lecturer|fellow|instructor|nurse|physician|surgeon|therapist|pharmacist|attorney|counsel|auditor)\b',
+    r'\b(engineer|developer|manager|analyst|designer|lead|intern|internship|consultant|architect|associate|director|head|executive|officer|scientist|specialist|coordinator|administrator|researcher|postdoctoral|professor|lecturer|fellow|instructor|nurse|physician|surgeon|therapist|pharmacist|attorney|counsel|auditor|vp|vice\s+president|svp|evp|avp|cto|ceo|cfo|coo|ciso|cpo|cio|cmo|cro|chief|founder|co-founder|cofounder|partner|principal|staff|distinguished|president|chair|dean|provost|supervisor|superintendent|technician|strategist|planner|recruiter|trainer|educator|mentor|advisor|scrum\s+master|product\s+owner|evangelist|advocate|producer|editor|writer|journalist|accountant|controller|treasurer|broker|underwriter|actuary|trader|banker)\b',
     re.IGNORECASE,
 )
 DATE_RANGE_RE = re.compile(
@@ -105,7 +105,9 @@ def parse_header_section(text: str) -> Dict[str, Any]:
         if ("|" in cand or "•" in cand) and ("@" in cand or any(ch.isdigit() for ch in cand)):
             for seg in re.split(r'[|•]', cand):
                 seg = seg.strip()
-                if seg and "@" not in seg and "http" not in seg.lower() and not any(ch.isdigit() for ch in seg):
+                if seg and "@" not in seg and "http" not in seg.lower() and "/" not in seg and not re.search(r'\.(?:com|org|net|io|dev|in|fr|uk|de|edu)\b', seg, re.I) and not any(ch.isdigit() for ch in seg):
+                    if "," in seg and re.match(r'^[A-Z][a-zA-Z. -]{1,25},\s*[A-Z]', seg):
+                        continue
                     seg_tokens = [t for t in seg.split() if any(c.isalpha() for c in t)]
                     if 1 <= len(seg_tokens) <= 4 and len(seg) <= 45 and not TITLE_KEYWORDS.search(seg):
                         full_name = seg
@@ -360,10 +362,16 @@ def parse_experience_section(text: str) -> Dict[str, Any]:
             e_obj, is_curr, _, _ = normalize_date_token(d2.group(2))
             rem2 = (nxt[:d2.start()] + " " + nxt[d2.end():]).strip(" |–—-,()")
 
-            company, title, conf, prev_order = _disambiguate_company_title(cleaned, rem2 or cleaned, prev_order)
             if not rem2:
-                company = cleaned
-                title = None
+                parts2 = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', cleaned) if p.strip()]
+                if len(parts2) >= 2:
+                    company, title, conf, prev_order = _disambiguate_company_title(parts2[0], parts2[1], prev_order)
+                else:
+                    company = cleaned
+                    title = None
+                    conf = "medium"
+            else:
+                company, title, conf, prev_order = _disambiguate_company_title(cleaned, rem2, prev_order)
             last_company = company or last_company
             current = {
                 "company": company,
@@ -432,7 +440,7 @@ def parse_education_section(text: str) -> Dict[str, Any]:
     entries: List[Dict[str, Any]] = []
 
     edu_deg_re = re.compile(
-        r'(?:\b(?:b\.?tech|m\.?tech|b\.?e\.?|m\.?e\.?|b\.?s\.?c?|m\.?s\.?c?|b\.?a\.?|m\.?a\.?|bba|mba|ph\.?d|class\s+(?:x|xii|10|12)|higher\s+secondary|secondary|ssc|hsc|cbse)\b|\b(?:bachelor|master|diploma|associate))',
+        r'(?:\b(?:b\.?tech|m\.?tech|b\.?eng|m\.?eng|b\.?e\.?|m\.?e\.?|b\.?s\.?c?|m\.?s\.?c?|b\.?a\.?|m\.?a\.?|b\.?com|m\.?com|bba|mba|pgdm|ll\.?b|ll\.?m|m\.?d\.?|d\.?phil|ph\.?d|class\s+(?:x|xii|10|12)|higher\s+secondary|secondary|ssc|hsc|cbse)\b|\b(?:bachelor|master|diploma|associate))',
         re.IGNORECASE,
     )
     inst_re = re.compile(
@@ -686,13 +694,34 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
                     current["start_date"] = current["start_date"] or cleaned
             continue
 
-        # Extract URLs if present
-        urls = URL_REGEX.findall(cleaned)
-        link = urls[0].rstrip(".,;)") if urls else None
-        if not link:
-            m_gh = re.search(r'\b((?:github\.com|gitlab\.com)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)', cleaned, re.IGNORECASE)
-            if m_gh:
-                link = "https://" + m_gh.group(1)
+        # Extract ALL URLs (GitHub/GitLab/Bitbucket + public websites/live demos)
+        found_urls: List[str] = [u.rstrip(".,;)") for u in URL_REGEX.findall(cleaned)]
+        for m_repo in re.finditer(
+            r'\b((?:github\.com|gitlab\.com|bitbucket\.org)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?)\b',
+            cleaned,
+            re.IGNORECASE,
+        ):
+            full_repo = "https://" + m_repo.group(1).rstrip(".,;)")
+            if not any(full_repo.lower() == x.lower() or m_repo.group(1).lower() in x.lower() for x in found_urls):
+                found_urls.append(full_repo)
+        for m_web in re.finditer(
+            r'\b([A-Za-z0-9_.-]+\.(?:vercel\.app|netlify\.app|herokuapp\.com|pages\.dev|onrender\.com|web\.app|firebaseapp\.com|streamlit\.app|fly\.dev)(?:/[^\s,)]*)?)\b',
+            cleaned,
+            re.IGNORECASE,
+        ):
+            full_web = "https://" + m_web.group(1).rstrip(".,;)")
+            if not any(full_web.lower() == x.lower() or m_web.group(1).lower() in x.lower() for x in found_urls):
+                found_urls.append(full_web)
+
+        gh_url = next(
+            (u for u in found_urls if any(h in u.lower() for h in ("github.com", "gitlab.com", "bitbucket.org"))),
+            None,
+        )
+        demo_url = next(
+            (u for u in found_urls if not any(h in u.lower() for h in ("github.com", "gitlab.com", "bitbucket.org"))),
+            None,
+        )
+        link = found_urls[0] if found_urls else None
 
         # New project header: first line, numbered header ("2. Foo"), "Name | Stack | Link", or short non-sentence non-action-verb title
         has_pipe = "|" in cleaned
@@ -702,8 +731,17 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             cleaned,
             re.IGNORECASE,
         ))
+        is_link_line = bool(
+            re.match(
+                r'^(?:github|gitlab|bitbucket|repo|repository|live(?:\s+demo|\s+url|\s+link)?|demo|website|public\s+(?:url|link)|url|link)\s*[:\-–|]',
+                cleaned,
+                re.IGNORECASE,
+            )
+            or cleaned.lower().startswith(("http://", "https://", "github.com/", "gitlab.com/", "bitbucket.org/"))
+        )
         looks_like_header = (
             not is_bullet
+            and not is_link_line
             and len(cleaned) < 95
             and len(cleaned.split()) <= 12
             and bool(cleaned)
@@ -711,7 +749,7 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             and not cleaned.endswith((".", "!", "?", ","))
             and not starts_action_verb
         )
-        if not current or has_pipe or bool(m_numbered) or looks_like_header:
+        if not current or (not is_link_line and (has_pipe or bool(m_numbered) or looks_like_header)):
             if current:
                 projects.append(current)
 
@@ -719,16 +757,16 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
             cleaned_header = m_numbered.group(2).strip() if m_numbered else cleaned
             parts = [p.strip() for p in cleaned_header.split("|") if p.strip()]
             name = parts[0]
-            # Strip URL and any leftover empty parentheses/brackets from name
-            if link:
-                name = name.replace(link, "").replace(link.replace("https://", ""), "").strip(" -–|:")
+            # Strip URLs and any leftover empty parentheses/brackets from name
+            for u in found_urls:
+                name = name.replace(u, "").replace(u.replace("https://", ""), "").strip(" -–|:")
             name = re.sub(r'\(\s*\)|\[\s*\]', '', name).strip(" -–|:")
             tech_stack: List[str] = []
             desc: Optional[str] = None
 
             if len(parts) >= 2:
                 for p in parts[1:]:
-                    if link and (p in link or link in p or "github.com" in p.lower() or p.startswith("http")):
+                    if any(p in u or u in p for u in found_urls) or "github.com" in p.lower() or p.startswith("http"):
                         continue
                     # Comma-separated or short pipe-separated tech tokens
                     if ("," in p and len(p) < 100) or (len(p.split()) <= 4 and not p.endswith(".")):
@@ -745,6 +783,8 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
                 "description": desc,
                 "tech_stack": tech_stack,
                 "link": link,
+                "github_url": gh_url,
+                "demo_url": demo_url,
                 "start_date": None,
                 "end_date": None,
                 "bullets": [],
@@ -753,7 +793,22 @@ def parse_projects_section(text: str) -> Dict[str, Any]:
         else:
             if link and not current["link"]:
                 current["link"] = link
-            current["bullets"].append(cleaned)
+            if gh_url and not current.get("github_url"):
+                current["github_url"] = gh_url
+            if demo_url and not current.get("demo_url"):
+                current["demo_url"] = demo_url
+            # Don't duplicate pure link-only lines like "GitHub: https://..." into bullets
+            stripped_link_line = cleaned
+            for u in found_urls:
+                stripped_link_line = stripped_link_line.replace(u, "").replace(u.replace("https://", ""), "")
+            stripped_link_line = re.sub(
+                r'^(?:github|repo|repository|live\s*demo|demo|website|url|link)\s*[:\-–|]*\s*$',
+                '',
+                stripped_link_line.strip(" -–|:•"),
+                flags=re.IGNORECASE,
+            ).strip()
+            if stripped_link_line:
+                current["bullets"].append(cleaned)
 
     if current:
         projects.append(current)

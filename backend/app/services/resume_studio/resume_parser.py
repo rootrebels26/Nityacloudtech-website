@@ -803,8 +803,12 @@ def assemble_resume_from_sections(
                 if not isinstance(proj, dict):
                     continue
                 link = str(proj.get("link") or "").strip()
-                gh_url = link if "github.com" in link.lower() else ""
-                live_url = link if link and "github.com" not in link.lower() else ""
+                gh_url = str(proj.get("github_url") or "").strip() or (
+                    link if any(h in link.lower() for h in ("github.com", "gitlab.com", "bitbucket.org")) else ""
+                )
+                live_url = str(proj.get("demo_url") or "").strip() or (
+                    link if link and not any(h in link.lower() for h in ("github.com", "gitlab.com", "bitbucket.org")) else ""
+                )
                 project_items.append(Project(
                     id=str(proj.get("id") or f"proj_{len(project_items)+1}"),
                     name=str(proj.get("name") or "").strip(),

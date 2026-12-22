@@ -11,12 +11,12 @@ export const metadata = {
     "Explore Nitya CloudTech training programs in data engineering, analytics, cloud, AI and application development.",
 };
 
-export const revalidate = 120; // cached catalogue, refreshed every 2 min
+export const dynamic = "force-dynamic";
 
 async function loadCourses(): Promise<{ items: PublicCourse[]; error: boolean }> {
   try {
     const response = await fetch(`${BACKEND_URL}/api/v1/public/courses`, {
-      next: { revalidate: 120 },
+      cache: "no-store",
       signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return { items: [], error: true };
@@ -38,7 +38,7 @@ export default async function CoursesPage({
   ]);
   const rawType = (resolvedParams?.type || "all").toLowerCase();
   const initialType =
-    rawType === "live" || rawType === "workshop" || rawType === "recorded"
+    rawType === "live" || rawType === "workshop" || rawType === "recorded" || rawType === "self_paced"
       ? rawType
       : "all";
 

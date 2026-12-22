@@ -152,7 +152,11 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
 
     def _add(item: dict, idx_num: int) -> None:
         title = str(item.get("name") or item.get("title") or "").strip()
-        if not title:
+        if not title or re.match(
+            r"^(?:github|gitlab|bitbucket|repo|repository|live(?:\s+demo|\s+url|\s+link)?|demo|website|public\s+(?:url|link)|url|link)\s*[:\-–|]|^(?:https?://|github\.com/)",
+            title,
+            re.IGNORECASE,
+        ):
             return
         key = _norm_key(title)
         if not key:
@@ -687,9 +691,14 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
         ):
             raw_name = name_hint
 
+        raw_headline = str(pinfo.get("professionalTitle") or pinfo.get("headline") or simple_parsed.get("headline") or "").strip()
+        if raw_headline and raw_name and raw_headline.lower() == raw_name.lower():
+            alt_hl = str(simple_parsed.get("headline") or "").strip()
+            raw_headline = alt_hl if (alt_hl and alt_hl.lower() != raw_name.lower()) else ""
+
         profile = {
             "name": raw_name,
-            "headline": pinfo.get("professionalTitle") or pinfo.get("headline") or simple_parsed.get("headline") or "",
+            "headline": raw_headline,
             "summary": studio_dump.get("summary") or simple_parsed.get("summary") or "",
             "contact": contact,
             "experience": experience,
