@@ -22,6 +22,5 @@ export const ROLE_LABEL: Record<string, string> = {
   SUPER_ADMIN: "Super admin",
   ADMIN: "Admin",
   INSTRUCTOR: "Instructor",
-  STAFF: "Staff",
   USER: "Student",
 };

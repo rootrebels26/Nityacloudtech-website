@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import {
   ExternalLink,
   KeyRound,
-  Plus,
   RotateCcw,
   ShieldAlert,
   UserCheck,
@@ -82,14 +81,6 @@ type CourseOpt = { id: number; title: string; type: string };
 type BatchOpt = { id: number; course_id: number; name: string };
 type PlanOpt = { id: number; name: string };
 
-const BLANK = {
-  full_name: "",
-  email: "",
-  password: "",
-  role: "INSTRUCTOR",
-  must_change_password: true,
-};
-
 export default function AdminUsersPage() {
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState("");
@@ -118,8 +109,6 @@ export default function AdminUsersPage() {
   const batches = useAdminApi<{ items: BatchOpt[] }>("courses/batches");
   const plans = useAdminApi<{ items: PlanOpt[] }>("plans");
 
-  const [form, setForm] = useState({ ...BLANK });
-  const [busy, setBusy] = useState(false);
   const [resetBanner, setResetBanner] = useState<{ email: string; temp: string } | null>(null);
 
   const [selected, setSelected] = useState<UserDetail | null>(null);
@@ -129,20 +118,6 @@ export default function AdminUsersPage() {
   const [grantPlanId, setGrantPlanId] = useState("");
 
   const batchesList = batches.data?.items ?? [];
-
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    const result = await adminRequest("users", "POST", form);
-    setBusy(false);
-    if (!result.ok) {
-      toast({ tone: "error", title: "Account creation failed", description: result.message });
-      return;
-    }
-    toast({ tone: "success", title: `${form.role} account created` });
-    setForm({ ...BLANK });
-    await reload();
-  };
 
   const toggle = async (person: Person) => {
     const res = await adminRequest(`users/${person.id}`, "PATCH", {
@@ -262,49 +237,6 @@ export default function AdminUsersPage() {
           <span className="font-mono font-semibold">{resetBanner.temp}</span> — Copy now; shown once.
         </Alert>
       ) : null}
-
-      {/* Create user / instructor */}
-      <Card>
-        <CardHeader
-          title="Create Student, Instructor or Staff Account"
-          description="Instructors must be created by an Administrator (no public instructor signup)."
-        />
-        <form onSubmit={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Input
-            placeholder="Full name"
-            value={form.full_name}
-            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-            required
-          />
-          <Input
-            type="email"
-            placeholder="Email address"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            required
-          />
-          <Input
-            type="password"
-            placeholder="Temporary password (8+ chars)"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            minLength={8}
-            required
-          />
-          <select
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-            className="h-10 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-          >
-            <option value="INSTRUCTOR">Instructor</option>
-            <option value="USER">Student</option>
-            <option value="STAFF">Staff</option>
-          </select>
-          <Button type="submit" size="sm" loading={busy}>
-            <Plus size={14} /> Create account
-          </Button>
-        </form>
-      </Card>
 
       {/* Search & Filter Bar */}
       <Card>
@@ -480,7 +412,7 @@ export default function AdminUsersPage() {
                           colSpan={6}
                           className="px-4 py-8 text-center text-[var(--ui-text-subtle)]"
                         >
-                          No matching students or staff found.
+                          No matching students found.
                         </td>
                       </tr>
                     ) : null}
