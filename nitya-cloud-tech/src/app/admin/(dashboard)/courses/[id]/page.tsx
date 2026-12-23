@@ -130,7 +130,7 @@ export default function CourseRoomAdminPage() {
   const derivedCourse = {
     title: course?.title ?? "",
     slug: course?.slug ?? "",
-    type: course?.type ?? "live",
+    type: course?.type || "live",
     logo_key: course?.logo_key ?? "",
     duration_label: course?.duration ?? "",
     validity_days:
@@ -167,8 +167,8 @@ export default function CourseRoomAdminPage() {
       course?.discounted_price_inr !== null && course?.discounted_price_inr !== undefined
         ? String(course.discounted_price_inr)
         : "",
-    status: course?.status ?? "published",
-    visibility: course?.visibility ?? "public",
+    status: course?.status || "published",
+    visibility: course?.visibility || "public",
     is_featured: Boolean(course?.is_featured),
   };
   const [editCourseDraft, setEditCourseDraft] = useState<typeof derivedCourse | null>(null);
