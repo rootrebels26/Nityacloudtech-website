@@ -230,6 +230,30 @@ export default function CourseRoomAdminPage() {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    const parseNum = (raw: string) => {
+      const cleaned = raw.replace(/[,\s₹]/g, "").trim();
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : NaN;
+    };
+    const parsedPrice = parseNum(editCourse.price_inr);
+    const parsedDiscount = parseNum(editCourse.discounted_price_inr);
+    if (parsedPrice === null || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      setSavingCourse(false);
+      toast({ tone: "error", title: "Invalid standard price", description: "Enter a valid non-negative number." });
+      return;
+    }
+    if (parsedDiscount !== null && (Number.isNaN(parsedDiscount) || parsedDiscount < 0)) {
+      setSavingCourse(false);
+      toast({ tone: "error", title: "Invalid discounted price", description: "Enter a valid non-negative number or leave blank." });
+      return;
+    }
+    if (parsedDiscount !== null && parsedDiscount > parsedPrice) {
+      setSavingCourse(false);
+      toast({ tone: "error", title: "Invalid pricing", description: "Discounted price cannot exceed standard price." });
+      return;
+    }
+
     const res = await adminRequest(`courses/${courseId}`, "PATCH", {
       title: editCourse.title.trim(),
       slug: editCourse.slug.trim() || undefined,
@@ -255,9 +279,8 @@ export default function CourseRoomAdminPage() {
       highlights: lines(editCourse.highlights),
       outcomes: lines(editCourse.outcomes),
       learning_objectives: lines(editCourse.learning_objectives),
-      price_inr: Number(editCourse.price_inr) || 0,
-      discounted_price_inr:
-        editCourse.discounted_price_inr === "" ? null : Number(editCourse.discounted_price_inr),
+      price_inr: parsedPrice,
+      discounted_price_inr: parsedDiscount,
       status: editCourse.status,
       visibility: editCourse.visibility,
       is_featured: editCourse.is_featured,

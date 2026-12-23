@@ -103,11 +103,18 @@ export async function adminRequest(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    const errObj = (data as {
+      error?: { message?: string; details?: { fields?: { loc?: string; msg?: string }[] } };
+    })?.error;
+    const firstField = errObj?.details?.fields?.[0];
+    const baseMsg = errObj?.message || "Request failed.";
+    const message = firstField?.loc
+      ? `${baseMsg} (${firstField.loc}: ${firstField.msg || "invalid"})`
+      : baseMsg;
     return {
       ok: false,
       data,
-      message:
-        (data as { error?: { message?: string } })?.error?.message || "Request failed.",
+      message,
     };
   }
   ADMIN_CACHE.clear();

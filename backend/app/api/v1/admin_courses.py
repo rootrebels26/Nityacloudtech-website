@@ -453,6 +453,13 @@ def update_course(
         if has_active is not None:
             raise ValidationError("Cannot change course type while active enrollments exist.")
 
+    nullable_simple = {
+        "short_description", "description", "category_id", "instructor_name",
+        "duration_label", "level", "overview", "prerequisites",
+        "thumbnail_path", "logo_key", "whatsapp_link", "batch_whatsapp_link", "zoom_meeting_link",
+        "start_date", "end_date", "sale_starts_at", "sale_ends_at",
+        "seats_total", "seats_available", "seo_title", "seo_description",
+    }
     simple = (
         "slug", "title", "short_description", "description", "type", "category_id",
         "instructor_name", "duration_label", "level", "overview", "prerequisites",
@@ -465,10 +472,21 @@ def update_course(
         value = getattr(payload, field, None)
         if value is not None:
             setattr(course, field, value)
+        elif field in nullable_simple and field in payload.model_fields_set:
+            setattr(course, field, None)
     if payload.price_inr is not None:
         course.price_inr = Decimal(str(payload.price_inr))
-    if payload.discounted_price_inr is not None:
-        course.discounted_price_inr = Decimal(str(payload.discounted_price_inr))
+    if "discounted_price_inr" in payload.model_fields_set:
+        if payload.discounted_price_inr is None or payload.discounted_price_inr <= 0:
+            course.discounted_price_inr = None
+        else:
+            course.discounted_price_inr = Decimal(str(payload.discounted_price_inr))
+    if (
+        course.discounted_price_inr is not None
+        and course.price_inr is not None
+        and course.discounted_price_inr > course.price_inr
+    ):
+        raise ValidationError("Discounted price cannot exceed standard price.")
     if payload.validity_days is not None:
         course.validity_days = payload.validity_days if payload.validity_days > 0 else None
     if payload.validity_months is not None:
