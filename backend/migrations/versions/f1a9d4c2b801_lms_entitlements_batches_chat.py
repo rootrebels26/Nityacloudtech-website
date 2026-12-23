@@ -181,7 +181,8 @@ def upgrade() -> None:
 
     with op.batch_alter_table("course_messages") as batch:
         batch.add_column(sa.Column("room_id", sa.Integer(), nullable=True))
-        batch.add_column(sa.Column("batch_id", sa.Integer(), nullable=True))
+        if "batch_id" not in {c["name"] for c in sa.inspect(op.get_bind()).get_columns("course_messages")}:
+            batch.add_column(sa.Column("batch_id", sa.Integer(), nullable=True))
         batch.add_column(sa.Column("reply_to_id", sa.Integer(), nullable=True))
         batch.add_column(
             sa.Column("message_type", sa.String(length=24), nullable=False, server_default="text")

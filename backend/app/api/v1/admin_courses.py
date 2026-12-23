@@ -26,7 +26,7 @@ from app.core.deps import (
     require_staff,
 )
 from app.core.errors import Forbidden, NotFound, ValidationError
-from app.models.catalog import Course, CourseCategory, CourseMaterial, CourseSyllabusItem
+from app.models.catalog import Course, CourseBatch, CourseCategory, CourseMaterial, CourseSyllabusItem
 from app.models.commerce import Enrollment
 from app.models.identity import User
 from app.models.room import (
@@ -219,6 +219,27 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
             }
         )
     return payload
+
+
+@router.get("/batches")
+def list_batches_for_admin(
+    admin: User = Depends(require_course_manager), db: Session = Depends(get_db)
+) -> dict:
+    """List batches visible to the current admin or instructor for dropdown filters."""
+    stmt = select(CourseBatch).order_by(CourseBatch.course_id, CourseBatch.id)
+    if not is_platform_admin(admin):
+        stmt = stmt.where(CourseBatch.instructor_user_id == admin.id)
+    rows = db.execute(stmt).scalars().all()
+    return {
+        "items": [
+            {
+                "id": b.id,
+                "course_id": b.course_id,
+                "name": b.name,
+            }
+            for b in rows
+        ]
+    }
 
 
 @router.get("/categories")
