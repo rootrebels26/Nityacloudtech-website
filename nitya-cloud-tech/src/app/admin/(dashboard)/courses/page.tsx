@@ -303,7 +303,6 @@ export default function AdminCoursesPage() {
                 className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
               >
                 <option value="live">Live Cohort Programs</option>
-                <option value="self_paced">Self-Paced Course</option>
                 <option value="recorded">Recorded Course</option>
                 <option value="workshop">Workshop Course</option>
               </select>

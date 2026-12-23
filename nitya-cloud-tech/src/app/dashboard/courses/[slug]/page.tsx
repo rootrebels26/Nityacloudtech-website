@@ -275,7 +275,7 @@ export default function CourseRoomPage() {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--ui-text-muted)]">
           <span>
-            {room.course.type} · {room.course.duration || "self-paced"}
+            {room.course.type} · {room.course.duration || "Online"}
           </span>
           {room.course.instructor_name ? (
             <span className="inline-flex items-center gap-1">
@@ -315,28 +315,31 @@ export default function CourseRoomPage() {
       ) : null}
 
       {(() => {
-        const udemyLectures: UdemyLecture[] = [
-          ...(room.course_materials ?? [])
-            .filter((m) => m.kind === "recording" && Boolean(safeHref(m.external_url)))
-            .map((m) => ({
-              id: `mat-${m.id}`,
-              title: m.title,
-              url: safeHref(m.external_url)!,
-              description: m.description,
-              section: "Course Video",
-            })),
-          ...room.classes.flatMap((c) =>
-            (c.resources ?? [])
-              .filter((r) => r.type === "recording" && Boolean(safeHref(r.url)))
-              .map((r) => ({
-                id: `res-${r.id}`,
-                title: r.title,
-                url: safeHref(r.url)!,
-                description: r.description || c.description,
-                section: c.title,
-              })),
-          ),
-        ];
+        const isRecorded = room.course.type === "recorded";
+        const udemyLectures: UdemyLecture[] = isRecorded
+          ? [
+              ...(room.course_materials ?? [])
+                .filter((m) => m.kind === "recording" && Boolean(safeHref(m.external_url)))
+                .map((m) => ({
+                  id: `mat-${m.id}`,
+                  title: m.title,
+                  url: safeHref(m.external_url)!,
+                  description: m.description,
+                  section: "Course Video",
+                })),
+              ...room.classes.flatMap((c) =>
+                (c.resources ?? [])
+                  .filter((r) => r.type === "recording" && Boolean(safeHref(r.url)))
+                  .map((r) => ({
+                    id: `res-${r.id}`,
+                    title: r.title,
+                    url: safeHref(r.url)!,
+                    description: r.description || c.description,
+                    section: c.title,
+                  })),
+              ),
+            ]
+          : [];
 
         const notesMaterials = (room.course_materials ?? []).filter(
           (m) => m.kind !== "recording",
@@ -344,30 +347,146 @@ export default function CourseRoomPage() {
 
         return (
           <>
-            {udemyLectures.length > 0 ? (
-              <UdemyCoursePlayer
-                courseTitle={room.course.title}
-                lectures={udemyLectures}
-                chatHref="/dashboard/chat"
-              />
-            ) : (
-              <Card className="py-12">
-                <div className="mx-auto max-w-md text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-[var(--ui-brand)]">
-                    <PlayCircle size={22} />
+            {isRecorded ? (
+              udemyLectures.length > 0 ? (
+                <UdemyCoursePlayer
+                  courseTitle={room.course.title}
+                  lectures={udemyLectures}
+                  chatHref="/dashboard/chat"
+                />
+              ) : (
+                <Card className="py-12">
+                  <div className="mx-auto max-w-md text-center">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-[var(--ui-brand)]">
+                      <PlayCircle size={22} />
+                    </div>
+                    <h2 className="text-base font-semibold text-[var(--ui-text)]">
+                      Lectures uploading soon...
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--ui-text-muted)]">
+                      {room.course.instructor_name
+                        ? `${room.course.instructor_name} is preparing the video lectures for ${room.course.title}.`
+                        : `Your instructor is preparing the video lectures for ${room.course.title}.`}{" "}
+                      Uploaded lectures and notes will appear right here.
+                    </p>
                   </div>
-                  <h2 className="text-base font-semibold text-[var(--ui-text)]">
-                    Lectures uploading soon...
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--ui-text-muted)]">
-                    {room.course.instructor_name
-                      ? `${room.course.instructor_name} is preparing the video lectures for ${room.course.title}.`
-                      : `Your instructor is preparing the video lectures for ${room.course.title}.`}{" "}
-                    Uploaded lectures and notes will appear right here.
+                </Card>
+              )
+            ) : null}
+
+            <Card>
+              <CardHeader
+                title="Course Group Chat"
+                description={
+                  isRecorded
+                    ? "Discuss recorded lectures, ask questions, and connect with your instructor and peers."
+                    : "Group chat for this program — connect with your instructor, ask doubts, and get batch updates."
+                }
+                actions={
+                  <Link
+                    href="/dashboard/chat"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ui-brand)] hover:underline"
+                  >
+                    Open Full Group Chat →
+                  </Link>
+                }
+              />
+              <div className="space-y-3">
+                {hasMoreOlder ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void loadOlder()}
+                    disabled={loadingOlder}
+                  >
+                    {loadingOlder ? "Loading older messages..." : "Load older messages"}
+                  </Button>
+                ) : null}
+
+                {chat.length === 0 ? (
+                  <p className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-4 text-xs text-[var(--ui-text-muted)]">
+                    No messages yet. Start the conversation with your batch!
                   </p>
-                </div>
-              </Card>
-            )}
+                ) : (
+                  <ul className="max-h-96 space-y-2 overflow-y-auto pr-1">
+                    {chat.map((msg) => (
+                      <li
+                        key={msg.id}
+                        className="rounded-[var(--ui-radius-sm)] border border-[var(--ui-border)] bg-[var(--ui-surface-muted)] p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ui-text-muted)]">
+                          <span className="font-semibold text-[var(--ui-text)]">
+                            {msg.author}{" "}
+                            <span className="font-normal uppercase text-[var(--ui-text-subtle)]">
+                              ({msg.role})
+                            </span>
+                          </span>
+                          <span>
+                            {new Date(msg.created_at).toLocaleString("en-IN")}
+                            {msg.edited_at ? " · edited" : ""}
+                          </span>
+                        </div>
+                        {editing?.id === msg.id ? (
+                          <div className="mt-2 flex gap-2">
+                            <Input
+                              value={editing.body}
+                              onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+                              className="flex-1"
+                            />
+                            <Button type="button" size="sm" onClick={() => void saveEdit()}>
+                              Save
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setEditing(null)}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--ui-text)]">
+                            {msg.body}
+                          </p>
+                        )}
+                        {msg.is_mine && !msg.is_deleted && editing?.id !== msg.id ? (
+                          <div className="mt-1.5 flex gap-3 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => setEditing({ id: msg.id, body: msg.body })}
+                              className="text-[var(--ui-brand)] hover:underline"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void remove(msg.id)}
+                              className="text-red-500 hover:underline"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <form onSubmit={send} className="flex gap-2 pt-1">
+                  <Input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Write a message to the group..."
+                    className="flex-1"
+                  />
+                  <Button type="submit" disabled={sending || !draft.trim()}>
+                    <Send size={14} /> {sending ? "Sending..." : "Send"}
+                  </Button>
+                </form>
+              </div>
+            </Card>
 
             {notesMaterials.length > 0 ? (
               <Card>

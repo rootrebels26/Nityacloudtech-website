@@ -130,7 +130,7 @@ export default function CourseRoomAdminPage() {
   const derivedCourse = {
     title: course?.title ?? "",
     slug: course?.slug ?? "",
-    type: course?.type || "live",
+    type: course?.type === "self_paced" ? "recorded" : (course?.type || "live"),
     logo_key: course?.logo_key ?? "",
     duration_label: course?.duration ?? "",
     validity_days:
@@ -508,39 +508,49 @@ export default function CourseRoomAdminPage() {
         ) : null}
       </header>
 
-      {/* Udemy-Style Video Player Preview (identical to Student Portal) */}
-      {(() => {
-        const lectures: UdemyLecture[] = [
-          ...(course?.materials ?? [])
-            .filter((m) => m.kind === "recording" && m.external_url)
-            .map((m) => ({
-              id: `mat-${m.id}`,
-              title: m.title,
-              url: m.external_url!,
-              description: m.description,
-              section: "Course Video",
-            })),
-          ...classes.flatMap((c) =>
-            (c.resources ?? [])
-              .filter((r) => r.type === "recording" && r.url)
-              .map((r) => ({
-                id: `res-${r.id}`,
-                title: r.title,
-                url: r.url!,
-                description: r.description || c.description,
-                section: c.title,
+      {/* Udemy-Style Video Player Preview (Recorded Courses only; Live/Workshop use Group Chat) */}
+      {course?.type === "recorded" ? (
+        (() => {
+          const lectures: UdemyLecture[] = [
+            ...(course?.materials ?? [])
+              .filter((m) => m.kind === "recording" && m.external_url)
+              .map((m) => ({
+                id: `mat-${m.id}`,
+                title: m.title,
+                url: m.external_url!,
+                description: m.description,
+                section: "Course Video",
               })),
-          ),
-        ];
-        return (
-          <UdemyCoursePlayer
-            courseTitle={course?.title || "Course Videos"}
-            lectures={lectures}
-            chatHref={isInstructor ? "/instructor/chat" : "/admin/chat"}
-            emptyMessage="Add a video link & description below to preview it here in Udemy-style view."
-          />
-        );
-      })()}
+            ...classes.flatMap((c) =>
+              (c.resources ?? [])
+                .filter((r) => r.type === "recording" && r.url)
+                .map((r) => ({
+                  id: `res-${r.id}`,
+                  title: r.title,
+                  url: r.url!,
+                  description: r.description || c.description,
+                  section: c.title,
+                })),
+            ),
+          ];
+          return (
+            <UdemyCoursePlayer
+              courseTitle={course?.title || "Course Videos"}
+              lectures={lectures}
+              chatHref={isInstructor ? "/instructor/chat" : "/admin/chat"}
+              emptyMessage="Add a video link & description below to preview it here in Udemy-style view."
+            />
+          );
+        })()
+      ) : course ? (
+        <Card>
+          <p className="text-xs text-[var(--ui-text-muted)]">
+            <strong className="text-[var(--ui-text)]">Group Chat Mode:</strong> Students enrolled in{" "}
+            <span className="uppercase">{course.type}</span> courses access Group Chat only. LMS
+            video lectures are exclusively enabled for Recorded Courses.
+          </p>
+        </Card>
+      ) : null}
 
       {!isInstructor ? (
       <>
@@ -582,7 +592,6 @@ export default function CourseRoomAdminPage() {
                 className={SELECT_CLS}
               >
                 <option value="live">Live Cohort Programs</option>
-                <option value="self_paced">Self-Paced Course</option>
                 <option value="recorded">Recorded Course</option>
                 <option value="workshop">Workshop Course</option>
               </select>

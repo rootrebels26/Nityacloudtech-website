@@ -41,6 +41,7 @@ type AssignedCourse = {
   id: number;
   slug: string;
   title: string;
+  type?: string;
   logo_key?: string | null;
   status: string;
   enrolled_students?: number;
@@ -60,7 +61,7 @@ export default function InstructorUploadLecturePage() {
   const [pinLecture, setPinLecture] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const courses = data?.items ?? [];
+  const courses = (data?.items ?? []).filter((c) => c.type === "recorded");
   const activeCourse =
     courses.find((c) => c.id === selectedCourseId) ?? courses[0] ?? null;
 

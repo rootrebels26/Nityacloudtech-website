@@ -315,10 +315,14 @@ def course_room(
     msg_reads = _batch_read_counts(db, course.id, messages)
     pin_reads = _batch_read_counts(db, course.id, pinned)
 
+    is_recorded = course.type == "recorded"
+
     course_materials = []
     for mat in sorted(
         course.materials, key=lambda x: (not bool(x.is_pinned), x.sort_order, x.id)
     ):
+        if mat.kind == "recording" and not is_recorded:
+            continue
         ext = _safe_external_url(mat.external_url)
         download_url = (
             f"/api/v1/courses/{course.slug}/materials/{mat.id}?type={course.type}"
@@ -338,20 +342,29 @@ def course_room(
             }
         )
 
+    serialized_classes = []
+    for row in classes:
+        cp = class_payload(row, include_links=True, include_resources=True, student_view=True)
+        if not is_recorded and isinstance(cp.get("resources"), list):
+            cp["resources"] = [r for r in cp["resources"] if r.get("type") != "recording"]
+        serialized_classes.append(cp)
+
     return {
         "course": {
             "slug": course.slug,
             "title": course.title,
-            "type": course.type,
+            "type": "recorded" if course.type == "self_paced" else course.type,
             "duration": course.duration_label,
             "thumbnail": course.thumbnail_path,
             "overview": course.overview,
             "curriculum": course.curriculum_json or [],
+            "lms_video_enabled": is_recorded,
+            "group_chat_enabled": True,
             "instructor_name": course.instructor_name
             or (instructor_user.full_name if instructor_user else "Nitya CloudTech Faculty"),
         },
         "access": {
-            "recording_drive_link": access.drive_link_for(course),
+            "recording_drive_link": access.drive_link_for(course) if is_recorded else None,
             "whatsapp_link": access.whatsapp_link_for(db, course, enrollment)
             if enrollment is not None
             else (course.batch_whatsapp_link or course.whatsapp_link),
@@ -359,12 +372,7 @@ def course_room(
             "sharing_note": SHARING_NOTE,
         },
         "course_materials": course_materials,
-        "classes": [
-            class_payload(
-                row, include_links=True, include_resources=True, student_view=True
-            )
-            for row in classes
-        ],
+        "classes": serialized_classes,
         "messages": [
             _message_dict(db, m, viewer_id=user.id, read_counts=msg_reads) for m in messages
         ],

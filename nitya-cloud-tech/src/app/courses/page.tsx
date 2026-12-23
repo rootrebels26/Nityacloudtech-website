@@ -38,7 +38,7 @@ export default async function CoursesPage({
   ]);
   const rawType = (resolvedParams?.type || "all").toLowerCase();
   const initialType =
-    rawType === "live" || rawType === "workshop" || rawType === "recorded" || rawType === "self_paced"
+    rawType === "live" || rawType === "workshop" || rawType === "recorded"
       ? rawType
       : "all";
 

@@ -80,7 +80,7 @@ class CourseUpsert(BaseModel):
     title: Optional[str] = Field(default=None, max_length=180)
     short_description: Optional[str] = Field(default=None, max_length=300)
     description: Optional[str] = None
-    type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop|self_paced)$")
+    type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
     category_id: Optional[int] = Field(default=None, ge=1)
     instructor_name: Optional[str] = Field(default=None, max_length=120)
     instructor_user_id: Optional[int] = Field(default=None, ge=1)
@@ -148,7 +148,7 @@ def course_dict(course: Course, include_private: bool = False) -> dict:
         "id": course.id,
         "slug": course.slug,
         "title": course.title,
-        "type": course.type,
+        "type": "recorded" if course.type == "self_paced" else course.type,
         "short_description": course.short_description,
         "duration": course.duration_label,
         "validity_days": course.validity_days,

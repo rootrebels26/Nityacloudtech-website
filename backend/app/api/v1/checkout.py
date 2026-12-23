@@ -49,7 +49,7 @@ class GuestInfo(BaseModel):
 class OrderCreateRequest(BaseModel):
     course_slugs: List[str] = Field(default_factory=list)
     # Optional disambiguator: the legacy data reuses some slugs across types
-    course_type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop|self_paced)$")
+    course_type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
     plan_slug: Optional[str] = None
     coupon_code: Optional[str] = Field(default=None, max_length=40)
     customer: Optional[GuestInfo] = None
@@ -65,7 +65,7 @@ class VerifyRequest(BaseModel):
 class PlanCouponPreviewRequest(BaseModel):
     plan_slug: Optional[str] = Field(default=None, max_length=80)
     course_slug: Optional[str] = Field(default=None, max_length=120)
-    course_type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop|self_paced)$")
+    course_type: Optional[str] = Field(default=None, pattern="^(live|recorded|workshop)$")
     coupon_code: str = Field(min_length=1, max_length=40)
 
 
