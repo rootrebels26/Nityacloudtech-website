@@ -69,6 +69,8 @@ class Order(Base):
         String(24), default="not_required", nullable=False
     )
     expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    confirmation_email_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    confirmation_email_error: Mapped[Optional[str]] = mapped_column(String(255))
     legacy_registration_id: Mapped[Optional[int]] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime)

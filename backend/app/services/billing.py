@@ -389,7 +389,9 @@ def complete_free_order(db: Session, *, order_ref: str, user: Optional[User] = N
     _grant_plan_entitlement(db, order)
     _issue_invoice(db, order)
     db.commit()
-    if order.user_id is None and order.guest_customer_id is not None:
+    if order.user_id is not None:
+        send_order_confirmation_email(db, order)
+    elif order.guest_customer_id is not None:
         from app.services.guest_activation import issue_guest_activation
 
         issue_guest_activation(db, order, send_mail=True)
@@ -693,9 +695,64 @@ def fulfil_order(
             raise
         return existing
 
-    if order.user_id is None and order.guest_customer_id is not None:
+    if order.user_id is not None:
+        send_order_confirmation_email(db, order)
+    elif order.guest_customer_id is not None:
         from app.services.guest_activation import issue_guest_activation
 
         issue_guest_activation(db, order, send_mail=True)
     db.refresh(order)
     return order
+
+
+def send_order_confirmation_email(db: Session, order: Order, *, force: bool = False) -> bool:
+    """Send post-payment confirmation email safely without ever rolling back enrollment."""
+    if order.user_id is None:
+        return False
+    if not force and order.confirmation_email_sent_at is not None:
+        return True
+
+    student = db.get(User, order.user_id)
+    if student is None or not student.email:
+        return False
+
+    from app.core.config import settings
+    from app.services.email import send_course_enrollment_confirmation_email
+
+    payment_row = db.execute(
+        select(Payment)
+        .where(Payment.order_id == order.id)
+        .order_by(Payment.id.desc())
+    ).scalars().first()
+    payment_ref = (
+        payment_row.razorpay_payment_id
+        if payment_row and payment_row.razorpay_payment_id
+        else order.order_ref
+    )
+    titles = [item.title_snapshot for item in order.items]
+    course_label = ", ".join(titles) if titles else "Nitya CloudTech Course"
+    login_url = f"{settings.FRONTEND_URL.rstrip('/')}/login"
+
+    try:
+        res = send_course_enrollment_confirmation_email(
+            student.email,
+            student.full_name,
+            course_label,
+            order.order_ref,
+            payment_ref,
+            float(order.total_inr),
+            login_url,
+        )
+        if res.sent:
+            order.confirmation_email_sent_at = utcnow()
+            order.confirmation_email_error = None
+            db.commit()
+            return True
+        order.confirmation_email_error = res.reason[:250]
+        db.commit()
+        return False
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Confirmation email failed for %s (%s)", order.order_ref, exc.__class__.__name__)
+        order.confirmation_email_error = exc.__class__.__name__[:250]
+        db.commit()
+        return False

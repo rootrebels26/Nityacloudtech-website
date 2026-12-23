@@ -8,6 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -46,6 +47,10 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class CheckEmailRequest(BaseModel):
+    email: EmailStr
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -118,6 +123,22 @@ def _profile(db: Session, user: User) -> dict:
     }
 
 
+@router.post("/check-email")
+def check_email(
+    payload: CheckEmailRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Check whether a student account already exists for checkout (no OTP/email sent)."""
+    key = throttle_key("check_email", client_ip(request))
+    check_and_hit(db, "check_email", key, limit=40, window_minutes=5, block_minutes=5)
+    email = payload.email.strip().lower()
+    existing = db.execute(
+        select(User.id).where(User.email == email, User.deleted_at.is_(None))
+    ).scalar_one_or_none()
+    return {"exists": existing is not None}
+
+
 @router.post("/register", status_code=201)
 def register(
     payload: RegisterRequest,
@@ -142,7 +163,11 @@ def register(
         is_active=True,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise Conflict("An account with this email already exists.")
     db.refresh(user)
 
     access, refresh, expires_in = _issue_tokens(db, user, request)

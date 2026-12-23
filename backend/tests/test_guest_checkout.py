@@ -97,7 +97,7 @@ def test_guest_order_creation_validation_and_no_premature_enrollment(client, db,
 
 
 def test_guest_payment_verify_and_new_account_activation_flow(client, db, monkeypatch):
-    _make_course(db, slug="gc-act", title="GC Activation Course", price=4000)
+    course = _make_course(db, slug="gc-act", title="GC Activation Course", price=4000)
     monkeypatch.setattr(settings, "RAZORPAY_KEY_ID", "rzp_test_key")
     monkeypatch.setattr(settings, "RAZORPAY_KEY_SECRET", "rzp_test_secret")
     monkeypatch.setattr(
@@ -140,7 +140,7 @@ def test_guest_payment_verify_and_new_account_activation_flow(client, db, monkey
         },
     )
     assert bad_ver.status_code == 400
-    assert db.query(Enrollment).count() == 0
+    assert db.query(Enrollment).filter(Enrollment.course_id == course.id).count() == 0
 
     # Valid signature succeeds and issues activation token
     sig = _rzp_sig(order["razorpay_order_id"], "pay_valid_1", "rzp_test_secret")

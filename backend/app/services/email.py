@@ -94,6 +94,53 @@ def send_password_reset_email(to_email: str, full_name: str, reset_url: str) -> 
     return send_email(to_email, subject, html_body, text_body)
 
 
+def send_course_enrollment_confirmation_email(
+    to_email: str,
+    full_name: str,
+    course_title: str,
+    order_ref: str,
+    payment_ref: str,
+    amount_inr: float,
+    login_url: str,
+) -> EmailResult:
+    safe_name = html.escape(full_name or "Student")
+    safe_course = html.escape(course_title)
+    safe_order = html.escape(order_ref)
+    safe_payment = html.escape(payment_ref)
+    safe_login = html.escape(login_url, quote=True)
+    subject = f"Enrollment Confirmed: {course_title} ({order_ref})"
+    text_body = (
+        f"Hi {full_name or 'Student'},\n\n"
+        f"Your payment of Rs.{amount_inr:,.2f} has been confirmed.\n"
+        f"Course: {course_title}\n"
+        f"Order Reference: {order_ref}\n"
+        f"Payment Reference: {payment_ref}\n\n"
+        "How to access your course:\n"
+        f"1. Sign in to your student dashboard: {login_url}\n"
+        "2. Open 'My Courses' to access your course room, group chat, and materials.\n"
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Payment &amp; Enrollment Confirmed</h2>"
+        f"<p style='margin:0 0 12px;'>Hi {safe_name},</p>"
+        f"<p style='margin:0 0 14px;line-height:1.5;'>Thank you for enrolling in "
+        f"<strong>{safe_course}</strong>. Your payment of <strong>&#8377;{amount_inr:,.2f}</strong> "
+        "is verified and your course access is now active.</p>"
+        "<div style='background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:0 0 16px;font-size:13px;'>"
+        f"<div><strong>Order Reference:</strong> <code>{safe_order}</code></div>"
+        f"<div><strong>Payment Reference:</strong> <code>{safe_payment}</code></div>"
+        "</div>"
+        "<p style='margin:0 0 16px;line-height:1.5;'><strong>Course Access Instructions:</strong><br/>"
+        "Sign in with your email and password, then open <strong>My Courses</strong> in your dashboard.</p>"
+        f"<p style='margin:0 0 20px;'><a href='{safe_login}' "
+        "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
+        "padding:10px 18px;border-radius:8px;font-weight:600;'>Open Student Dashboard</a></p>"
+        "</div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
 def send_guest_activation_email(
     to_email: str,
     full_name: str,
@@ -131,6 +178,53 @@ def send_guest_activation_email(
     return send_email(to_email, subject, html_body, text_body)
 
 
+def send_course_enrollment_confirmation_email(
+    to_email: str,
+    full_name: str,
+    course_title: str,
+    order_ref: str,
+    payment_ref: str,
+    amount_inr: float,
+    login_url: str,
+) -> EmailResult:
+    safe_name = html.escape(full_name or "Student")
+    safe_course = html.escape(course_title)
+    safe_order = html.escape(order_ref)
+    safe_payment = html.escape(payment_ref)
+    safe_login = html.escape(login_url, quote=True)
+    subject = f"Enrollment Confirmed: {course_title} ({order_ref})"
+    text_body = (
+        f"Hi {full_name or 'Student'},\n\n"
+        f"Your payment of Rs.{amount_inr:,.2f} has been confirmed.\n"
+        f"Course: {course_title}\n"
+        f"Order Reference: {order_ref}\n"
+        f"Payment Reference: {payment_ref}\n\n"
+        "How to access your course:\n"
+        f"1. Sign in to your student dashboard: {login_url}\n"
+        "2. Open 'My Courses' to access your course room, group chat, and materials.\n"
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Payment &amp; Enrollment Confirmed</h2>"
+        f"<p style='margin:0 0 12px;'>Hi {safe_name},</p>"
+        f"<p style='margin:0 0 14px;line-height:1.5;'>Thank you for enrolling in "
+        f"<strong>{safe_course}</strong>. Your payment of <strong>&#8377;{amount_inr:,.2f}</strong> "
+        "is verified and your course access is now active.</p>"
+        "<div style='background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:0 0 16px;font-size:13px;'>"
+        f"<div><strong>Order Reference:</strong> <code>{safe_order}</code></div>"
+        f"<div><strong>Payment Reference:</strong> <code>{safe_payment}</code></div>"
+        "</div>"
+        "<p style='margin:0 0 16px;line-height:1.5;'><strong>Course Access Instructions:</strong><br/>"
+        "Sign in with your email and password, then open <strong>My Courses</strong> in your dashboard.</p>"
+        f"<p style='margin:0 0 20px;'><a href='{safe_login}' "
+        "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
+        "padding:10px 18px;border-radius:8px;font-weight:600;'>Open Student Dashboard</a></p>"
+        "</div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
 def send_guest_existing_link_email(
     to_email: str,
     full_name: str,
@@ -161,6 +255,53 @@ def send_guest_existing_link_email(
         f"<p style='margin:0 0 20px;'><a href='{safe_url}' "
         "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
         "padding:10px 18px;border-radius:8px;font-weight:600;'>Verify &amp; Link Course</a></p>"
+        "</div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
+def send_course_enrollment_confirmation_email(
+    to_email: str,
+    full_name: str,
+    course_title: str,
+    order_ref: str,
+    payment_ref: str,
+    amount_inr: float,
+    login_url: str,
+) -> EmailResult:
+    safe_name = html.escape(full_name or "Student")
+    safe_course = html.escape(course_title)
+    safe_order = html.escape(order_ref)
+    safe_payment = html.escape(payment_ref)
+    safe_login = html.escape(login_url, quote=True)
+    subject = f"Enrollment Confirmed: {course_title} ({order_ref})"
+    text_body = (
+        f"Hi {full_name or 'Student'},\n\n"
+        f"Your payment of Rs.{amount_inr:,.2f} has been confirmed.\n"
+        f"Course: {course_title}\n"
+        f"Order Reference: {order_ref}\n"
+        f"Payment Reference: {payment_ref}\n\n"
+        "How to access your course:\n"
+        f"1. Sign in to your student dashboard: {login_url}\n"
+        "2. Open 'My Courses' to access your course room, group chat, and materials.\n"
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Payment &amp; Enrollment Confirmed</h2>"
+        f"<p style='margin:0 0 12px;'>Hi {safe_name},</p>"
+        f"<p style='margin:0 0 14px;line-height:1.5;'>Thank you for enrolling in "
+        f"<strong>{safe_course}</strong>. Your payment of <strong>&#8377;{amount_inr:,.2f}</strong> "
+        "is verified and your course access is now active.</p>"
+        "<div style='background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:0 0 16px;font-size:13px;'>"
+        f"<div><strong>Order Reference:</strong> <code>{safe_order}</code></div>"
+        f"<div><strong>Payment Reference:</strong> <code>{safe_payment}</code></div>"
+        "</div>"
+        "<p style='margin:0 0 16px;line-height:1.5;'><strong>Course Access Instructions:</strong><br/>"
+        "Sign in with your email and password, then open <strong>My Courses</strong> in your dashboard.</p>"
+        f"<p style='margin:0 0 20px;'><a href='{safe_login}' "
+        "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
+        "padding:10px 18px;border-radius:8px;font-weight:600;'>Open Student Dashboard</a></p>"
         "</div>"
     )
     return send_email(to_email, subject, html_body, text_body)

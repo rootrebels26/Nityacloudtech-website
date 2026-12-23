@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.db import get_db, utcnow
-from app.core.deps import client_ip, get_optional_user
+from app.core.deps import client_ip, get_current_user, get_optional_user
 from app.core.errors import PaymentNotVerified, ValidationError
 from app.core.security import check_and_hit, decrypt_field, razorpay_webhook_is_valid, throttle_key
 from app.models.commerce import (
@@ -253,6 +253,7 @@ def verify_payment(
         "paid_at": order.paid_at.isoformat() + "Z" if order.paid_at else None,
         "requires_activation": order.user_id is None,
         "account_linking_status": order.account_linking_status,
+        "confirmation_email_sent": order.confirmation_email_sent_at is not None,
         "whatsapp_links": _whatsapp_links(db, order.id),
         "enrolled_courses": [
             {"slug": enrollment.course.slug, "title": enrollment.course.title}
@@ -281,7 +282,40 @@ def complete_free_coupon_order(
         "paid_at": order.paid_at.isoformat() + "Z" if order.paid_at else None,
         "requires_activation": order.user_id is None,
         "account_linking_status": order.account_linking_status,
+        "confirmation_email_sent": order.confirmation_email_sent_at is not None,
         "whatsapp_links": _whatsapp_links(db, order.id),
+    }
+
+
+@router.post("/orders/{order_ref}/resend-confirmation")
+def resend_order_confirmation(
+    order_ref: str,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Safely retry sending the post-payment confirmation email for a paid order."""
+    from app.models.commerce import ORDER_PAID
+    from app.services.billing import send_order_confirmation_email
+
+    check_and_hit(
+        db,
+        "order_resend_conf",
+        throttle_key("order_resend_conf", client_ip(request), str(user.id)),
+        limit=5,
+        window_minutes=5,
+        block_minutes=5,
+    )
+    order = db.execute(select(Order).where(Order.order_ref == order_ref)).scalar_one_or_none()
+    if order is None or order.user_id != user.id:
+        raise ValidationError("Order not found for your account.")
+    if order.status != ORDER_PAID:
+        raise ValidationError("Confirmation email is only available after payment is verified.")
+    sent = send_order_confirmation_email(db, order, force=True)
+    return {
+        "sent": sent,
+        "order_ref": order.order_ref,
+        "error": None if sent else (order.confirmation_email_error or "smtp_error"),
     }
 
 
@@ -429,7 +463,11 @@ def _fulfil_from_webhook(
     _issue_invoice(db, order)
     _mark_coupon_used(db, order)
     db.commit()
-    if order.user_id is None and order.guest_customer_id is not None:
+    if order.user_id is not None:
+        from app.services.billing import send_order_confirmation_email
+
+        send_order_confirmation_email(db, order)
+    elif order.guest_customer_id is not None:
         from app.services.guest_activation import issue_guest_activation
 
         issue_guest_activation(db, order, send_mail=True)
