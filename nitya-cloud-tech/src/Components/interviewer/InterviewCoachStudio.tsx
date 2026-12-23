@@ -474,22 +474,13 @@ export default function InterviewCoachStudio({
   });
 
   const loadBootstrap = useCallback(async () => {
-    const [usageRes, resumeRes, allRes, tplRes] = await Promise.all([
+    const [usageRes, allRes, tplRes] = await Promise.all([
       callApi<Record<string, Usage>>("usage", "GET"),
-      callApi<{ items: ResumeSummary[] }>("resumes", "GET"),
       callApi<{ items: SessionSummaryItem[] }>("interviews?limit=50", "GET"),
       callApi<{ items: InterviewTemplateItem[] }>("interviews/templates", "GET"),
     ]);
     if (usageRes.data) setUsage(usageRes.data.INTERVIEW_COACH ?? null);
     if (tplRes.data?.items) setTemplates(tplRes.data.items);
-    if (resumeRes.data?.items) {
-      setResumes(resumeRes.data.items);
-      if (resumeRes.data.items.length > 0) {
-        setSetup((prev) =>
-          prev.resume_id ? prev : { ...prev, resume_id: String(resumeRes.data!.items[0].id) },
-        );
-      }
-    }
     if (allRes.data?.items) {
       setActiveSessions(allRes.data.items.filter((s) => s.status === "active"));
       setAllSessions(allRes.data.items);
@@ -500,21 +491,12 @@ export default function InterviewCoachStudio({
     let active = true;
     void Promise.all([
       callApi<Record<string, Usage>>("usage", "GET"),
-      callApi<{ items: ResumeSummary[] }>("resumes", "GET"),
       callApi<{ items: SessionSummaryItem[] }>("interviews?limit=50", "GET"),
       callApi<{ items: InterviewTemplateItem[] }>("interviews/templates", "GET"),
-    ]).then(([usageRes, resumeRes, allRes, tplRes]) => {
+    ]).then(([usageRes, allRes, tplRes]) => {
       if (!active) return;
       if (usageRes.data) setUsage(usageRes.data.INTERVIEW_COACH ?? null);
       if (tplRes.data?.items) setTemplates(tplRes.data.items);
-      if (resumeRes.data?.items) {
-        setResumes(resumeRes.data.items);
-        if (resumeRes.data.items.length > 0) {
-          setSetup((prev) =>
-            prev.resume_id ? prev : { ...prev, resume_id: String(resumeRes.data!.items[0].id) },
-          );
-        }
-      }
       if (allRes.data?.items) {
         setActiveSessions(allRes.data.items.filter((s) => s.status === "active"));
         setAllSessions(allRes.data.items);
@@ -1555,24 +1537,6 @@ export default function InterviewCoachStudio({
                     />
                   </label>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-[var(--ui-text-muted)]">
-                      Or select a previously uploaded resume
-                    </label>
-                    <select
-                      value={setup.resume_id}
-                      onChange={(e) => setSetup({ ...setup, resume_id: e.target.value })}
-                      className="h-10 w-full rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-3 text-sm text-[var(--ui-text)]"
-                    >
-                      <option value="">No resume attached (role-based questions)</option>
-                      {resumes.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.title} {r.target_role ? `(${r.target_role})` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
                   {resumeInsights ? (
                     <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs">
                       <div className="flex items-center justify-between gap-2">
@@ -1610,12 +1574,17 @@ export default function InterviewCoachStudio({
                       variant="secondary"
                       onClick={() => {
                         setSetup((prev) => ({ ...prev, resume_id: "" }));
+                        setResumeInsights(null);
                         setSetupStep("setup");
                       }}
                     >
                       Skip without resume
                     </Button>
-                    <Button type="button" onClick={() => setSetupStep("setup")}>
+                    <Button
+                      type="button"
+                      disabled={!setup.resume_id}
+                      onClick={() => setSetupStep("setup")}
+                    >
                       Continue to Role Setup →
                     </Button>
                   </div>

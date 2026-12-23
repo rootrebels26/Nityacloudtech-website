@@ -362,14 +362,26 @@ def parse_experience_section(text: str) -> Dict[str, Any]:
             e_obj, is_curr, _, _ = normalize_date_token(d2.group(2))
             rem2 = (nxt[:d2.start()] + " " + nxt[d2.end():]).strip(" |–—-,()")
 
+            parts2 = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', cleaned) if p.strip()]
+            rem2_looks_like_loc = bool(
+                rem2
+                and (
+                    "," in rem2
+                    or rem2.lower() in {"remote", "hybrid", "onsite", "india", "usa", "uk"}
+                    or (not TITLE_KEYWORDS.search(rem2) and not COMPANY_SUFFIXES.search(rem2))
+                )
+            )
+            location2: Optional[str] = None
             if not rem2:
-                parts2 = [p.strip() for p in re.split(r'\s*[|–—]\s*|\s+-\s+', cleaned) if p.strip()]
                 if len(parts2) >= 2:
                     company, title, conf, prev_order = _disambiguate_company_title(parts2[0], parts2[1], prev_order)
                 else:
                     company = cleaned
                     title = None
                     conf = "medium"
+            elif len(parts2) >= 2 and rem2_looks_like_loc:
+                company, title, conf, prev_order = _disambiguate_company_title(parts2[0], parts2[1], prev_order)
+                location2 = rem2
             else:
                 company, title, conf, prev_order = _disambiguate_company_title(cleaned, rem2, prev_order)
             last_company = company or last_company
@@ -377,7 +389,7 @@ def parse_experience_section(text: str) -> Dict[str, Any]:
                 "company": company,
                 "title": title,
                 "employment_type": _extract_employment_type(f"{cleaned} {rem2}"),
-                "location": None,
+                "location": location2,
                 "start_date": s_obj,
                 "end_date": None if is_curr else e_obj,
                 "is_current": is_curr,

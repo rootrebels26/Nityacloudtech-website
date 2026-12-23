@@ -236,11 +236,18 @@ def _merge_projects(studio_projects: List[dict], simple_projects: List[dict]) ->
 
 def _needs_llm_enrichment(profile: Dict[str, Any], raw_text: str) -> bool:
     low = (raw_text or "").lower()
-    if not profile.get("name") and not profile.get("skills"):
+    if not profile.get("name") or not profile.get("skills"):
+        return True
+    if not profile.get("headline") and len([l for l in (raw_text or "").splitlines() if l.strip()]) >= 3:
         return True
     if not profile.get("projects") and any(k in low for k in ("project", "built ", "developed ", "github.com")):
         return True
-    if not profile.get("experience") and any(k in low for k in ("work experience", "employment", "worked at")):
+    exp_list = profile.get("experience") or []
+    if not exp_list and any(k in low for k in ("work experience", "professional experience", "employment", "worked at")):
+        return True
+    if any(not e.get("title") or not e.get("company") for e in exp_list):
+        return True
+    if not profile.get("education") and any(k in low for k in ("education", "university", "college", "b.tech", "m.sc", "bachelor", "master")):
         return True
     if any(not p.get("technologies") and not p.get("description") for p in (profile.get("projects") or [])):
         return True
@@ -282,25 +289,45 @@ def _chunk_coverage(text: str, chunk_size: int = 4500, overlap: int = 300, max_c
     }
 
 
+def _is_grounded_in_text(value: str, raw_low: str) -> bool:
+    tokens = [t for t in re.findall(r"[a-z0-9]{2,}", (value or "").lower())]
+    return bool(tokens) and any(t in raw_low for t in tokens)
+
+
 def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Dict[str, Any], bool]:
     """Use configured Gemma LLM with overlapping chunking to fill missing depth, strictly grounded in raw_text."""
     if not settings.ai_configured or not _needs_llm_enrichment(profile, raw_text):
         return profile, False
 
     system = (
-        "You are a precise resume information extractor. Extract ONLY facts explicitly present in the resume text. "
-        "NEVER invent employers, dates, CGPA, metrics, or technologies not written in the text. "
-        "Return a single JSON object: "
-        '{"name": "...", "headline": "...", "summary": "...", "skills": ["..."], '
-        '"projects": [{"name": "...", "role": "...", "description": "...", "technologies": ["..."], "metrics": ["..."]}]}.'
+        "You are a universal layout-aware resume information extractor. Extract ONLY facts explicitly present in the resume text. "
+        "NEVER invent employers, dates, CGPA, metrics, URLs, or technologies not written in the text. "
+        "Handle any resume format (single-column, two-column, pipe-separated, table-based, OCR). "
+        "Return a single valid JSON object matching this schema:\n"
+        '{"name": "", "headline": "", "summary": "", '
+        '"contact": {"email": "", "phone": "", "location": "", "linkedin": "", "github": "", "website": ""}, '
+        '"skill_groups": [{"category": "", "items": [""]}], "skills": [""], '
+        '"experience": [{"title": "", "company": "", "location": "", "start_date": "", "end_date": "", "bullets": [""]}], '
+        '"education": [{"institution": "", "degree": "", "field_of_study": "", "year": "", "gpa": ""}], '
+        '"projects": [{"name": "", "role": "", "description": "", "technologies": [""], "metrics": [""], "github_url": "", "live_url": ""}], '
+        '"certifications": [""], "languages": [{"name": "", "proficiency": ""}]}'
     )
     chunks = _chunk_resume_text(raw_text, chunk_size=4500, overlap=300, max_chunks=8)
-    combined_data: Dict[str, Any] = {"skills": [], "projects": []}
+    combined_data: Dict[str, Any] = {
+        "contact": {},
+        "skill_groups": [],
+        "skills": [],
+        "experience": [],
+        "education": [],
+        "projects": [],
+        "certifications": [],
+        "languages": [],
+    }
     any_ok = False
     for idx, ch in enumerate(chunks, start=1):
         user = f"Resume Text (part {idx}/{len(chunks)}):\n{ch}"
         try:
-            res = get_provider().complete(system, user, temperature=0.10, max_tokens=550, json_mode=True)
+            res = get_provider().complete(system, user, temperature=0.05, max_tokens=1400, json_mode=True)
             part = extract_json(res.text)
         except (AIProviderError, Exception):
             break
@@ -310,10 +337,13 @@ def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Di
         for k in ("name", "headline", "summary"):
             if not combined_data.get(k) and isinstance(part.get(k), str) and part[k].strip():
                 combined_data[k] = part[k].strip()
-        if isinstance(part.get("skills"), list):
-            combined_data["skills"].extend(part["skills"])
-        if isinstance(part.get("projects"), list):
-            combined_data["projects"].extend(part["projects"])
+        if isinstance(part.get("contact"), dict):
+            for ck, cv in part["contact"].items():
+                if not combined_data["contact"].get(ck) and isinstance(cv, str) and cv.strip():
+                    combined_data["contact"][ck] = cv.strip()
+        for list_key in ("skill_groups", "skills", "experience", "education", "projects", "certifications", "languages"):
+            if isinstance(part.get(list_key), list):
+                combined_data[list_key].extend(part[list_key])
 
     if not any_ok:
         return profile, False
@@ -329,13 +359,20 @@ def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Di
 
     if not enriched.get("headline") and isinstance(data.get("headline"), str):
         cand_hl = data["headline"].strip()
-        if cand_hl:
+        if cand_hl and _is_grounded_in_text(cand_hl, raw_low):
             enriched["headline"] = cand_hl[:160]
 
     if not enriched.get("summary") and isinstance(data.get("summary"), str):
         cand_sum = data["summary"].strip()
-        if cand_sum:
+        if cand_sum and _is_grounded_in_text(cand_sum, raw_low):
             enriched["summary"] = cand_sum[:800]
+
+    # Ground-checked contact merge
+    ec = enriched.setdefault("contact", {})
+    for ck in ("email", "phone", "location", "linkedin", "github", "website"):
+        cv = str((data.get("contact") or {}).get(ck) or "").strip()
+        if not ec.get(ck) and cv and _is_grounded_in_text(cv, raw_low):
+            ec[ck] = cv[:255]
 
     # Ground-checked skills merge
     seen_sk = {s.lower() for s in (enriched.get("skills") or [])}
@@ -344,6 +381,67 @@ def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Di
         if sv and sv.lower() not in seen_sk and sv.lower() in raw_low:
             seen_sk.add(sv.lower())
             enriched.setdefault("skills", []).append(sv)
+    for sg in (data.get("skill_groups") or []):
+        if isinstance(sg, dict):
+            for s in (sg.get("items") or []):
+                sv = str(s).strip()
+                if sv and sv.lower() not in seen_sk and sv.lower() in raw_low:
+                    seen_sk.add(sv.lower())
+                    enriched.setdefault("skills", []).append(sv)
+
+    # Ground-checked experience repair & merge
+    llm_exp = []
+    for e in (data.get("experience") or []):
+        if not isinstance(e, dict):
+            continue
+        title = str(e.get("title") or "").strip()
+        company = str(e.get("company") or "").strip()
+        if (title and not _is_grounded_in_text(title, raw_low)) or (company and not _is_grounded_in_text(company, raw_low)):
+            continue
+        if not title and not company:
+            continue
+        bullets = [str(b).strip() for b in (e.get("bullets") or []) if str(b).strip() and _is_grounded_in_text(str(b), raw_low)]
+        llm_exp.append({
+            "title": title[:160],
+            "company": company[:160],
+            "location": str(e.get("location") or "").strip()[:120],
+            "start_date": str(e.get("start_date") or "").strip()[:40],
+            "end_date": str(e.get("end_date") or "").strip()[:40],
+            "bullets": bullets,
+        })
+    existing_exp = enriched.get("experience") or []
+    if not existing_exp and llm_exp:
+        enriched["experience"] = llm_exp
+    elif existing_exp and llm_exp:
+        for idx, ex in enumerate(existing_exp):
+            if idx < len(llm_exp):
+                if not ex.get("title") and llm_exp[idx].get("title"):
+                    ex["title"] = llm_exp[idx]["title"]
+                if not ex.get("company") and llm_exp[idx].get("company"):
+                    ex["company"] = llm_exp[idx]["company"]
+                if not ex.get("location") and llm_exp[idx].get("location"):
+                    ex["location"] = llm_exp[idx]["location"]
+                if not ex.get("bullets") and llm_exp[idx].get("bullets"):
+                    ex["bullets"] = llm_exp[idx]["bullets"]
+
+    # Ground-checked education merge
+    if not (enriched.get("education") or []):
+        llm_edu = []
+        for ed in (data.get("education") or []):
+            if not isinstance(ed, dict):
+                continue
+            inst = str(ed.get("institution") or "").strip()
+            deg = str(ed.get("degree") or "").strip()
+            if (inst and _is_grounded_in_text(inst, raw_low)) or (deg and _is_grounded_in_text(deg, raw_low)):
+                llm_edu.append({
+                    "institution": inst[:180],
+                    "degree": deg[:160],
+                    "field_of_study": str(ed.get("field_of_study") or "").strip()[:120],
+                    "year": str(ed.get("year") or "").strip()[:40],
+                    "gpa": str(ed.get("gpa") or "").strip()[:30],
+                })
+        if llm_edu:
+            enriched["education"] = llm_edu
 
     # Ground-checked projects merge (reject any hallucinated project not grounded in raw_text)
     llm_projects: List[dict] = []
@@ -362,12 +460,16 @@ def _enrich_profile_with_llm(profile: Dict[str, Any], raw_text: str) -> tuple[Di
             if str(t).strip() and str(t).strip().lower() in raw_low
         ]
         desc = str(p.get("description") or "").strip()
+        gh = str(p.get("github_url") or "").strip()
+        lv = str(p.get("live_url") or "").strip()
         llm_projects.append({
             "name": pname[:160],
             "role": str(p.get("role") or "").strip()[:120],
             "description": desc[:400],
             "technologies": grounded_techs,
             "bullets": [desc] if desc else [],
+            "github_url": gh if gh and gh.lower() in raw_low else "",
+            "live_url": lv if lv and lv.lower() in raw_low else "",
             "metrics": [
                 str(m).strip()
                 for m in (p.get("metrics") or [])
@@ -676,6 +778,7 @@ async def extract_unified_resume_async(filename: str, content: bytes) -> Dict[st
             experience.append({
                 "title": exp.get("position") or "",
                 "company": exp.get("company") or "",
+                "location": exp.get("location") or "",
                 "start_date": exp.get("startDate") or "",
                 "end_date": exp.get("endDate") or "",
                 "bullets": list(exp.get("responsibilities") or []) + list(exp.get("achievements") or []),
