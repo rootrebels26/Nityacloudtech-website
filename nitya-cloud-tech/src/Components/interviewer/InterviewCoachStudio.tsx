@@ -2098,7 +2098,7 @@ export default function InterviewCoachStudio({
                     }
                     className={
                       cameraPipMinimized
-                        ? "pointer-events-none fixed bottom-4 right-4 z-30 h-14 w-14 overflow-hidden rounded-full opacity-95 shadow-lg"
+                        ? "pointer-events-none fixed bottom-0 right-0 -z-10 h-px w-px overflow-hidden opacity-0"
                         : `fixed z-40 flex max-w-[calc(100vw-24px)] max-h-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-[#FFFFFF]/15 bg-[#14151B] shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${isDraggingCamera ? "ring-2 ring-[var(--ui-brand)] shadow-indigo-500/25" : ""
                         }`
                     }
