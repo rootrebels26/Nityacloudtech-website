@@ -41,7 +41,7 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: "/admin/courses", label: "Courses & Syllabus", icon: BookOpen },
       { href: "/admin/instructors", label: "Instructors", icon: GraduationCap },
-      { href: "/admin/users", label: "Students & Users", icon: Users },
+      { href: "/admin/users", label: "Students", icon: Users },
       { href: "/admin/enrollments", label: "Enrollments", icon: Award },
       { href: "/admin/chat", label: "All Group Chats", icon: MessageSquare },
     ],

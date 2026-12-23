@@ -92,7 +92,6 @@ const BLANK = {
 
 export default function AdminUsersPage() {
   const { toast } = useToast();
-  const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [courseFilter, setCourseFilter] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
@@ -105,14 +104,14 @@ export default function AdminUsersPage() {
     const p = new URLSearchParams();
     p.set("limit", String(pageSize));
     p.set("offset", String(page * pageSize));
-    if (roleFilter) p.set("role", roleFilter);
+    p.set("role", "USER");
     if (statusFilter) p.set("status", statusFilter);
     if (courseFilter) p.set("course_id", courseFilter);
     if (batchFilter) p.set("batch_id", batchFilter);
     if (trialFilter) p.set("trial_active", trialFilter);
     if (search.trim()) p.set("q", search.trim());
     return p.toString();
-  }, [roleFilter, statusFilter, courseFilter, batchFilter, trialFilter, search, page]);
+  }, [statusFilter, courseFilter, batchFilter, trialFilter, search, page]);
 
   const { data, error, loading, reload } = useAdminApi<UsersRes>(`users?${query}`, [query]);
   const courses = useAdminApi<{ items: CourseOpt[] }>("courses");
@@ -239,7 +238,6 @@ export default function AdminUsersPage() {
   };
 
   const resetFilters = () => {
-    setRoleFilter("");
     setStatusFilter("");
     setCourseFilter("");
     setBatchFilter("");
@@ -252,10 +250,10 @@ export default function AdminUsersPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-[var(--ui-text)]">
-          Students, Instructors &amp; Directory ({data?.total ?? 0})
+          Students ({data?.total ?? 0})
         </h1>
         <p className="mt-1 text-sm text-[var(--ui-text-muted)]">
-          Search students, inspect enrollments &amp; AI balances, open full 10-tab profiles, or create instructor accounts.
+          Search students, inspect enrollments &amp; AI balances, or open full 10-tab student profiles.
         </p>
       </header>
 
@@ -310,7 +308,7 @@ export default function AdminUsersPage() {
 
       {/* Search & Filter Bar */}
       <Card>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Input
             placeholder="Search ID, name, email, phone…"
             value={search}
@@ -319,20 +317,6 @@ export default function AdminUsersPage() {
               setPage(0);
             }}
           />
-          <select
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value);
-              setPage(0);
-            }}
-            className="h-9 rounded-[var(--ui-radius-sm)] border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] px-2.5 text-xs text-[var(--ui-text)]"
-          >
-            <option value="">All roles</option>
-            <option value="USER">Students</option>
-            <option value="INSTRUCTOR">Instructors</option>
-            <option value="ADMIN">Admins</option>
-            <option value="STAFF">Staff</option>
-          </select>
           <select
             value={statusFilter}
             onChange={(e) => {
@@ -396,7 +380,7 @@ export default function AdminUsersPage() {
                 <table className="min-w-full text-xs">
                   <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left uppercase text-[var(--ui-text-subtle)]">
                     <tr>
-                      <th className="px-4 py-3">Student / User</th>
+                      <th className="px-4 py-3">Student</th>
                       <th className="px-4 py-3">Courses &amp; Batch</th>
                       <th className="px-4 py-3">AI Balances</th>
                       <th className="px-4 py-3">Paid</th>
