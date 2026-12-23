@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, BookOpen, PlayCircle } from "lucide-react";
+import { ArrowRight, BookOpen, MessageSquare, PlayCircle } from "lucide-react";
 
 import { TechLogo } from "@/Components/TechLogos";
 import {
@@ -102,10 +102,14 @@ export default function MyCoursesPage() {
                       </p>
                     </div>
                   </div>
-                  {course.has_recording ? (
-                    <Badge tone="success">Lectures Ready</Badge>
+                  {course.type === "recorded" ? (
+                    course.has_recording ? (
+                      <Badge tone="success">Lectures Ready</Badge>
+                    ) : (
+                      <Badge tone="neutral">Soon</Badge>
+                    )
                   ) : (
-                    <Badge tone="neutral">Soon</Badge>
+                    <Badge tone="brand">Group Chat</Badge>
                   )}
                 </div>
                 {course.access_expires_at ? (
@@ -119,7 +123,15 @@ export default function MyCoursesPage() {
                   href={`/dashboard/courses/${course.slug}`}
                   className={buttonClasses({ size: "sm" })}
                 >
-                  <PlayCircle size={14} /> View Lectures <ArrowRight size={14} />
+                  {course.type === "recorded" ? (
+                    <>
+                      <PlayCircle size={14} /> View Lectures <ArrowRight size={14} />
+                    </>
+                  ) : (
+                    <>
+                      <MessageSquare size={14} /> View Group <ArrowRight size={14} />
+                    </>
+                  )}
                 </Link>
               </div>
             </Card>
