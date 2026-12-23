@@ -227,6 +227,33 @@ def create_pending_order(
                 ).scalar_one_or_none()
                 if already_active is not None:
                     raise ValidationError(f"You are already enrolled in '{course.title}'.")
+            elif guest and guest.get("email"):
+                guest_email = str(guest["email"]).strip().lower()
+                existing_user_enr = db.execute(
+                    select(Enrollment.id)
+                    .join(User, User.id == Enrollment.user_id)
+                    .where(
+                        User.email == guest_email,
+                        User.deleted_at.is_(None),
+                        Enrollment.course_id == course.id,
+                        Enrollment.status == "active",
+                        (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
+                    )
+                ).scalar_one_or_none()
+                existing_guest_enr = db.execute(
+                    select(Enrollment.id)
+                    .join(GuestCustomer, GuestCustomer.id == Enrollment.guest_customer_id)
+                    .where(
+                        GuestCustomer.email == guest_email,
+                        Enrollment.course_id == course.id,
+                        Enrollment.status == "active",
+                        (Enrollment.access_expires_at.is_(None)) | (Enrollment.access_expires_at > now),
+                    )
+                ).scalar_one_or_none()
+                if existing_user_enr is not None or existing_guest_enr is not None:
+                    raise ValidationError(
+                        f"This email already has an active enrollment in '{course.title}'. Please sign in to access it."
+                    )
             course_ids.append(course.id)
             items.append(
                 OrderItem(
@@ -274,7 +301,6 @@ def create_pending_order(
     if user is None:
         if not guest or not guest.get("email"):
             raise ValidationError("Name, email and phone are required to complete the purchase.")
-        from app.models.commerce import GuestCustomer
 
         email = str(guest["email"]).strip().lower()
         guest_customer = db.execute(
@@ -304,6 +330,8 @@ def create_pending_order(
         currency="INR",
         coupon_id=coupon.id if coupon else None,
         source="web_user" if user else "web_guest",
+        account_linking_status="not_required" if user else "pending_payment",
+        expires_at=utcnow() + timedelta(minutes=30),
     )
     for item in items:
         order.items.append(item)
@@ -331,6 +359,13 @@ def complete_free_order(db: Session, *, order_ref: str, user: Optional[User] = N
         raise ValidationError("This order belongs to a different account.")
     if order.status == ORDER_PAID:
         return order
+    if order.expires_at and order.expires_at < utcnow():
+        raise ValidationError("This checkout session has expired. Please start a new checkout.")
+    for item in order.items:
+        if item.item_type == "course" and item.course_id:
+            course_obj = db.get(Course, item.course_id)
+            if course_obj is None or course_obj.status != "published":
+                raise ValidationError("This course is no longer available for enrollment.")
     if order.total_inr > 0:
         raise ValidationError("This order has a non-zero balance and requires payment.")
 
@@ -354,6 +389,10 @@ def complete_free_order(db: Session, *, order_ref: str, user: Optional[User] = N
     _grant_plan_entitlement(db, order)
     _issue_invoice(db, order)
     db.commit()
+    if order.user_id is None and order.guest_customer_id is not None:
+        from app.services.guest_activation import issue_guest_activation
+
+        issue_guest_activation(db, order, send_mail=True)
     db.refresh(order)
     return order
 
@@ -597,6 +636,13 @@ def fulfil_order(
         raise NotFound("Order not found.")
     if order.status == ORDER_PAID:
         return order  # idempotent replay: nothing more to do
+    if order.expires_at and order.expires_at < utcnow():
+        raise ValidationError("This checkout session has expired. Please start a new checkout.")
+    for item in order.items:
+        if item.item_type == "course" and item.course_id:
+            course_obj = db.get(Course, item.course_id)
+            if course_obj is None or course_obj.status != "published":
+                raise ValidationError("This course is no longer available for enrollment.")
 
     payment = db.execute(
         select(Payment).where(Payment.order_id == order.id).order_by(Payment.id.desc())
@@ -647,5 +693,9 @@ def fulfil_order(
             raise
         return existing
 
+    if order.user_id is None and order.guest_customer_id is not None:
+        from app.services.guest_activation import issue_guest_activation
+
+        issue_guest_activation(db, order, send_mail=True)
     db.refresh(order)
     return order

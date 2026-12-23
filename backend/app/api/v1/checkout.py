@@ -251,6 +251,8 @@ def verify_payment(
         "status": order.status,
         "total": float(order.total_inr),
         "paid_at": order.paid_at.isoformat() + "Z" if order.paid_at else None,
+        "requires_activation": order.user_id is None,
+        "account_linking_status": order.account_linking_status,
         "whatsapp_links": _whatsapp_links(db, order.id),
         "enrolled_courses": [
             {"slug": enrollment.course.slug, "title": enrollment.course.title}
@@ -277,6 +279,8 @@ def complete_free_coupon_order(
         "source": order.source,
         "total": float(order.total_inr),
         "paid_at": order.paid_at.isoformat() + "Z" if order.paid_at else None,
+        "requires_activation": order.user_id is None,
+        "account_linking_status": order.account_linking_status,
         "whatsapp_links": _whatsapp_links(db, order.id),
     }
 
@@ -368,6 +372,20 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)) -> d
                     return {"status": "error", "event_id": event_id}
                 event.processed_at = utcnow()
                 db.commit()
+    elif event_type == "payment.failed":
+        payment_entity = payload.get("payload", {}).get("payment", {}).get("entity", {}) or {}
+        gateway_order_id = payment_entity.get("order_id")
+        if gateway_order_id:
+            payment = db.execute(
+                select(Payment).where(Payment.razorpay_order_id == gateway_order_id)
+            ).scalar_one_or_none()
+            if payment is not None and payment.status != "captured":
+                payment.status = "failed"
+                order_row = db.get(Order, payment.order_id)
+                if order_row is not None and order_row.status == "pending":
+                    order_row.status = "failed"
+                event.processed_at = utcnow()
+                db.commit()
 
     return {"status": "ok", "event_id": event_id}
 
@@ -411,6 +429,100 @@ def _fulfil_from_webhook(
     _issue_invoice(db, order)
     _mark_coupon_used(db, order)
     db.commit()
+    if order.user_id is None and order.guest_customer_id is not None:
+        from app.services.guest_activation import issue_guest_activation
+
+        issue_guest_activation(db, order, send_mail=True)
+
+
+class ActivateGuestRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    password: str = Field(min_length=8, max_length=128)
+    full_name: Optional[str] = Field(default=None, max_length=120)
+
+
+class LinkExistingRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    password: Optional[str] = Field(default=None, min_length=1, max_length=128)
+
+
+class ResendActivationRequest(BaseModel):
+    email: EmailStr
+    order_ref: str = Field(min_length=4, max_length=24)
+
+
+@router.get("/guest-checkout/activation-info")
+def guest_activation_info(token: str, db: Session = Depends(get_db)) -> dict:
+    from app.services.guest_activation import get_activation_info
+
+    return get_activation_info(db, token)
+
+
+@router.post("/guest-checkout/activate")
+def guest_activate_account(
+    payload: ActivateGuestRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.services.guest_activation import activate_new_guest_account
+
+    check_and_hit(
+        db,
+        "guest_activate",
+        throttle_key("guest_activate", client_ip(request)),
+        limit=15,
+        window_minutes=5,
+        block_minutes=10,
+    )
+    return activate_new_guest_account(
+        db, payload.token, payload.password, full_name=payload.full_name
+    )
+
+
+@router.post("/guest-checkout/link-existing")
+def guest_link_existing(
+    payload: LinkExistingRequest,
+    request: Request,
+    user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.services.guest_activation import link_existing_account
+
+    check_and_hit(
+        db,
+        "guest_link",
+        throttle_key("guest_link", client_ip(request)),
+        limit=15,
+        window_minutes=5,
+        block_minutes=10,
+    )
+    return link_existing_account(
+        db,
+        payload.token,
+        authenticated_user=user,
+        password=payload.password,
+    )
+
+
+@router.post("/guest-checkout/resend-activation")
+def guest_resend_activation(
+    payload: ResendActivationRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.services.guest_activation import resend_guest_activation
+
+    check_and_hit(
+        db,
+        "guest_resend",
+        throttle_key("guest_resend", client_ip(request), str(payload.email).lower()),
+        limit=5,
+        window_minutes=5,
+        block_minutes=10,
+    )
+    return resend_guest_activation(
+        db, email=str(payload.email), order_ref=payload.order_ref
+    )
 
 
 def hashlib_sha(body: bytes) -> str:

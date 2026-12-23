@@ -9,6 +9,7 @@ import {
   BookOpen,
   CheckCircle,
   Loader2,
+  Mail,
   Sparkles,
   Tag,
   X,
@@ -42,6 +43,12 @@ function CoursePurchaseContent() {
     email: string;
     phone: string;
   } | null>(null);
+
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
   const [course, setCourse] = useState<CourseInfo | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
 
@@ -53,53 +60,68 @@ function CoursePurchaseContent() {
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [redirecting, setRedirecting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [guestSuccess, setGuestSuccess] = useState<{
+    orderRef: string;
+    email: string;
+    linkingStatus: string;
+    total: number;
+  } | null>(null);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   useEffect(() => {
     let active = true;
-    const nextUrl = `/courses/${encodeURIComponent(slug)}/purchase?type=${encodeURIComponent(courseType)}`;
-
     Promise.all([
-      fetch("/api/session", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/user/proxy/enrollments", { cache: "no-store" }).catch(() => null),
+      fetch("/api/session", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(`/api/public-course?slug=${encodeURIComponent(slug)}&type=${encodeURIComponent(courseType)}`, {
         cache: "no-store",
       }).catch(() => null),
     ])
-      .then(async ([sess, enrRes, courseRes]) => {
+      .then(async ([sess, courseRes]) => {
         if (!active) return;
-        const user = (sess as { success?: boolean; user?: { email?: string; full_name?: string; phone?: string } } | null)?.user;
-        if (!user?.email) {
-          router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
-          return;
-        }
+        const user = (sess as {
+          success?: boolean;
+          user?: { email?: string; full_name?: string; phone?: string };
+        } | null)?.user;
 
-        if (enrRes?.ok) {
-          const enrJson = (await enrRes.json().catch(() => ({}))) as {
-            items?: Array<{ slug?: string; course_slug?: string }>;
-          };
-          const alreadyEnrolled = (enrJson.items ?? []).some(
-            (item) => (item.slug || item.course_slug) === slug,
-          );
-          if (alreadyEnrolled) {
-            router.replace(`/dashboard/courses/${encodeURIComponent(slug)}`);
-            return;
+        if (user?.email) {
+          const enrRes = await fetch("/api/user/proxy/enrollments", { cache: "no-store" }).catch(() => null);
+          if (enrRes?.ok) {
+            const enrJson = (await enrRes.json().catch(() => ({}))) as {
+              items?: Array<{ slug?: string; course_slug?: string }>;
+            };
+            const alreadyEnrolled = (enrJson.items ?? []).some(
+              (item) => (item.slug || item.course_slug) === slug,
+            );
+            if (alreadyEnrolled) {
+              router.replace(`/dashboard/courses/${encodeURIComponent(slug)}`);
+              return;
+            }
           }
+          setStudent({
+            name: (user.full_name || user.email.split("@")[0] || "Student").trim(),
+            email: user.email,
+            phone: (user.phone || "").trim(),
+          });
         }
-
-        setStudent({
-          name: (user.full_name || user.email.split("@")[0] || "Student").trim(),
-          email: user.email,
-          phone: (user.phone || "").trim(),
-        });
 
         if (courseRes?.ok) {
           const cBody = (await courseRes.json().catch(() => null)) as
             | CourseInfo
             | { item?: CourseInfo }
             | null;
-          const resolved = cBody && "item" in cBody && cBody.item ? cBody.item : (cBody as CourseInfo | null);
+          const resolved =
+            cBody && "item" in cBody && cBody.item ? cBody.item : (cBody as CourseInfo | null);
           if (resolved?.slug) setCourse(resolved);
           else setPageError("Course not found.");
         } else {
@@ -117,6 +139,7 @@ function CoursePurchaseContent() {
 
   const baseAmount = course ? Number(course.charge_price) : 0;
   const finalAmount = Math.max(0, baseAmount - discountAmount);
+  const apiBase = student ? "/api/user/proxy" : "/api/public/checkout";
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim().toUpperCase();
@@ -130,7 +153,7 @@ function CoursePurchaseContent() {
     setApplyingCoupon(true);
     setCouponMessage("");
     try {
-      const res = await fetch("/api/user/proxy/orders/preview-coupon", {
+      const res = await fetch(`${apiBase}/orders/preview-coupon`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -174,17 +197,48 @@ function CoursePurchaseContent() {
   };
 
   const handlePurchase = async () => {
-    if (!course || !student) return;
+    if (!course) return;
     setError(null);
+
+    const activeName = student ? student.name : guestName.trim();
+    const activeEmail = student ? student.email : guestEmail.trim().toLowerCase();
+    const activePhone = student ? student.phone : guestPhone.trim();
+
+    if (!student) {
+      if (activeName.length < 2) {
+        setError("Please enter your full name.");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(activeEmail)) {
+        setError("Please enter a valid email address.");
+        return;
+      }
+      if (activePhone.length < 6) {
+        setError("Please enter a valid mobile number.");
+        return;
+      }
+      if (!acceptedTerms) {
+        setError("Please accept the Terms & Conditions and Privacy Policy to continue.");
+        return;
+      }
+    }
+
     setBusy(true);
     try {
-      const orderRes = await fetch("/api/user/proxy/orders", {
+      const orderRes = await fetch(`${apiBase}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           course_slugs: [course.slug],
           course_type: course.type,
           coupon_code: appliedCoupon || undefined,
+          customer: student
+            ? undefined
+            : {
+                full_name: activeName,
+                email: activeEmail,
+                phone: activePhone,
+              },
         }),
       });
       const order = (await orderRes.json().catch(() => ({}))) as {
@@ -203,18 +257,31 @@ function CoursePurchaseContent() {
       }
 
       if (order.free_checkout) {
-        setRedirecting(true);
+        setVerifying(true);
         const freeRes = await fetch(
-          `/api/user/proxy/orders/${encodeURIComponent(order.order_ref)}/complete-free`,
+          `${apiBase}/orders/${encodeURIComponent(order.order_ref)}/complete-free`,
           { method: "POST" },
         );
+        const freeJson = (await freeRes.json().catch(() => ({}))) as {
+          account_linking_status?: string;
+          error?: { message?: string };
+        };
+        setVerifying(false);
         if (!freeRes.ok) {
-          setRedirecting(false);
-          setError("Could not complete free enrollment. Please try again.");
+          setError(freeJson.error?.message || "Could not complete free enrollment.");
           setBusy(false);
           return;
         }
-        router.replace(`/dashboard/courses/${encodeURIComponent(course.slug)}`);
+        if (student) {
+          router.replace(`/dashboard/courses/${encodeURIComponent(course.slug)}`);
+        } else {
+          setGuestSuccess({
+            orderRef: order.order_ref,
+            email: activeEmail,
+            linkingStatus: freeJson.account_linking_status || "pending_activation",
+            total: 0,
+          });
+        }
         return;
       }
 
@@ -237,9 +304,9 @@ function CoursePurchaseContent() {
         description: course.title,
         order_id: order.razorpay_order_id,
         prefill: {
-          name: student.name,
-          email: student.email,
-          contact: student.phone || undefined,
+          name: activeName,
+          email: activeEmail,
+          contact: activePhone || undefined,
         },
         theme: { color: "#6D28D9" },
         handler: async (resp: {
@@ -247,9 +314,9 @@ function CoursePurchaseContent() {
           razorpay_order_id: string;
           razorpay_signature: string;
         }) => {
-          setRedirecting(true);
+          setVerifying(true);
           try {
-            const verifyRes = await fetch("/api/user/proxy/payments/verify", {
+            const verifyRes = await fetch(`${apiBase}/payments/verify`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -259,15 +326,31 @@ function CoursePurchaseContent() {
                 razorpay_signature: resp.razorpay_signature,
               }),
             });
+            const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
+              account_linking_status?: string;
+              error?: { message?: string };
+            };
+            setVerifying(false);
             if (!verifyRes.ok) {
-              setRedirecting(false);
-              setError("Payment verification failed. Contact support with your payment ID.");
+              setError(
+                verifyJson.error?.message ||
+                  "Payment verification failed. Contact support with your payment ID.",
+              );
               return;
             }
-            router.replace(`/dashboard/courses/${encodeURIComponent(course.slug)}`);
+            if (student) {
+              router.replace(`/dashboard/courses/${encodeURIComponent(course.slug)}`);
+            } else {
+              setGuestSuccess({
+                orderRef: order.order_ref!,
+                email: activeEmail,
+                linkingStatus: verifyJson.account_linking_status || "pending_activation",
+                total: finalAmount,
+              });
+            }
           } catch {
-            setRedirecting(false);
-            setError("Payment succeeded, but confirmation failed. Check My Courses.");
+            setVerifying(false);
+            setError("Payment succeeded, but confirmation failed. Use your order reference to recover access.");
           }
         },
       });
@@ -279,16 +362,46 @@ function CoursePurchaseContent() {
     }
   };
 
+  const handleResendActivation = async () => {
+    if (!guestSuccess || resendBusy || cooldown > 0) return;
+    setResendBusy(true);
+    setResendMsg(null);
+    try {
+      const res = await fetch("/api/public/checkout/guest-checkout/resend-activation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: guestSuccess.email,
+          order_ref: guestSuccess.orderRef,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        error?: { message?: string };
+      };
+      if (!res.ok) {
+        setResendMsg(json.error?.message || "Please wait before requesting again.");
+      } else {
+        setResendMsg(json.message || "Activation email sent.");
+        setCooldown(60);
+      }
+    } finally {
+      setResendBusy(false);
+    }
+  };
+
+  const nextUrl = `/courses/${encodeURIComponent(slug)}/purchase?type=${encodeURIComponent(courseType)}`;
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FAF8FF] px-6 py-16 text-[#111111] y2k-artboard-grid">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
 
-      {redirecting && (
+      {verifying && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#FAF8FF]/95 backdrop-blur-sm">
           <div className="y2k-card flex flex-col items-center gap-4 px-10 py-8 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-[#6D28D9]" />
             <p className="font-jakarta text-lg font-extrabold text-[#111111]">
-              Unlocking your course room...
+              Verifying payment &amp; preparing your access...
             </p>
           </div>
         </div>
@@ -317,15 +430,19 @@ function CoursePurchaseContent() {
           </div>
 
           <h1 className="font-jakarta mb-2 text-center text-3xl font-extrabold text-[#111111]">
-            Complete Course Enrollment
+            {guestSuccess ? "Payment Confirmed!" : "Complete Course Enrollment"}
           </h1>
           <p className="mb-7 text-center text-sm text-[#4A4A5A]">
-            Your registered account details are loaded automatically. Apply a coupon code if available.
+            {guestSuccess
+              ? "Your payment has been verified securely."
+              : student
+                ? "Your registered account details are loaded automatically."
+                : "Enroll directly as a guest — no account required before payment."}
           </p>
 
           {loadingPage ? (
             <div className="rounded-xl border border-[#111111]/20 bg-[#FAF8FF] p-6 text-center text-sm text-[#4A4A5A]">
-              Checking enrollment status...
+              Loading course checkout...
             </div>
           ) : pageError || !course ? (
             <div className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] p-5 text-center text-sm text-[#991B1B]">
@@ -334,126 +451,229 @@ function CoursePurchaseContent() {
                 Browse courses
               </Link>
             </div>
+          ) : guestSuccess ? (
+            <div className="space-y-5">
+              <div className="rounded-xl border-[1.5px] border-[#16A34A] bg-[#DCFCE7] p-5 text-sm text-[#166534]">
+                <div className="flex items-center gap-2 font-bold">
+                  <CheckCircle size={18} />
+                  <span>Enrollment verified for {course.title}</span>
+                </div>
+                <p className="mt-2 text-xs">
+                  Order Reference: <span className="font-mono font-bold">{guestSuccess.orderRef}</span> · Amount Paid:{" "}
+                  <span className="font-bold">₹{guestSuccess.total.toLocaleString("en-IN")}</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-5 space-y-3 text-sm">
+                <div className="flex items-center gap-2 font-bold text-[#111111]">
+                  <Mail size={16} className="text-[#6D28D9]" />
+                  <span>
+                    {guestSuccess.linkingStatus === "pending_existing_link"
+                      ? "Link Purchase to Your Existing Account"
+                      : "Activate Your Student Account"}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#4A4A5A]">
+                  {guestSuccess.linkingStatus === "pending_existing_link"
+                    ? `We sent a verification link to ${guestSuccess.email}. Open it to verify your existing account and unlock this course in your dashboard.`
+                    : `We sent a single-use activation link to ${guestSuccess.email}. Open the link within 24 hours to set your password and access your student dashboard.`}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleResendActivation()}
+                    disabled={resendBusy || cooldown > 0}
+                    className="rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-2 text-xs font-bold text-[#111111] hover:bg-[#EDE9FE] disabled:opacity-50"
+                  >
+                    {resendBusy
+                      ? "Sending..."
+                      : cooldown > 0
+                        ? `Resend in ${cooldown}s`
+                        : "Resend Activation Email"}
+                  </button>
+                  <Link
+                    href="/login"
+                    className="text-xs font-bold text-[#6D28D9] hover:underline"
+                  >
+                    Already activated? Sign in →
+                  </Link>
+                </div>
+                {resendMsg ? (
+                  <p className="text-xs font-medium text-[#15803D]">{resendMsg}</p>
+                ) : null}
+              </div>
+            </div>
           ) : (
             <div className="space-y-5">
-              {student && (
+              {student ? (
                 <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
-                        Registered Student Details
-                      </p>
-                      <p className="mt-1 text-base font-bold text-[#111111]">{student.name}</p>
-                      <p className="text-sm text-[#4A4A5A]">
-                        {student.email}
-                        {student.phone ? ` · ${student.phone}` : ""}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#16A34A] bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">
-                      <CheckCircle size={13} />
-                      Verified Account
-                    </span>
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase text-[#15803D]">
+                    <CheckCircle size={14} />
+                    Signed in as
                   </div>
+                  <p className="mt-1 text-sm font-bold text-[#111111]">{student.name}</p>
+                  <p className="text-xs text-[#4A4A5A]">
+                    {student.email}
+                    {student.phone ? ` · ${student.phone}` : ""}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3 rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#111111]">
+                      Student Contact Details
+                    </p>
+                    <Link
+                      href={`/login?next=${encodeURIComponent(nextUrl)}`}
+                      className="text-xs font-bold text-[#6D28D9] hover:underline"
+                    >
+                      Existing student? Sign in
+                    </Link>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder="Full Name *"
+                      className="rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-2.5 text-sm text-[#111111] outline-none focus:border-[#6D28D9]"
+                      required
+                    />
+                    <input
+                      type="tel"
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder="Mobile Number *"
+                      className="rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-2.5 text-sm text-[#111111] outline-none focus:border-[#6D28D9]"
+                      required
+                    />
+                  </div>
+                  <input
+                    type="email"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    placeholder="Email Address (for activation & receipt) *"
+                    className="w-full rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-2.5 text-sm text-[#111111] outline-none focus:border-[#6D28D9]"
+                    required
+                  />
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] px-4 py-3.5">
-                <div className="flex items-center gap-3">
-                  <BookOpen className="h-5 w-5 text-[#6D28D9]" />
+              <div className="rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] p-5">
+                <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="font-semibold text-[#111111]">{course.title}</div>
+                    <span className="font-y2k-mono inline-flex items-center gap-1.5 rounded-full border border-[#111111] bg-[#EDE9FE] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#5B21B6]">
+                      <BookOpen size={11} />
+                      {course.type}
+                    </span>
+                    <h2 className="font-jakarta mt-2 text-lg font-extrabold text-[#111111]">
+                      {course.title}
+                    </h2>
                     {course.duration && (
-                      <div className="text-xs text-[#4A4A5A]">{course.duration}</div>
+                      <p className="text-xs text-[#4A4A5A]">{course.duration}</p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="font-jakarta text-2xl font-extrabold text-[#111111]">
+                      ₹{finalAmount.toLocaleString("en-IN")}
+                    </p>
+                    {discountAmount > 0 && (
+                      <p className="text-xs text-[#6B7280] line-through">
+                        ₹{baseAmount.toLocaleString("en-IN")}
+                      </p>
                     )}
                   </div>
                 </div>
-                <div className="font-jakarta text-lg font-extrabold text-[#111111]">
-                  ₹{baseAmount.toLocaleString("en-IN")}
-                </div>
               </div>
 
-              <div className="space-y-2">
+              <div>
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#111111]">
+                  <Tag size={12} /> Coupon Code (Optional)
+                </label>
                 <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Tag className="absolute left-4 top-1/2 -translate-y-1/2 text-[#6D28D9]" size={18} />
-                    <input
-                      type="text"
-                      placeholder="Enter Coupon Code"
-                      value={couponInput}
-                      disabled={!!appliedCoupon}
-                      onChange={(e) => {
-                        setCouponInput(e.target.value);
-                        setCouponMessage("");
-                      }}
-                      className="w-full rounded-xl border-[1.5px] border-[#111111] bg-[#FAF8FF] py-3.5 pl-12 pr-4 uppercase text-[#111111] outline-none placeholder:normal-case placeholder:text-[#6B6B7A] focus:ring-2 focus:ring-[#C9B3FF] disabled:opacity-60"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Enter coupon code"
+                    disabled={Boolean(appliedCoupon)}
+                    className="flex-1 rounded-xl border-[1.5px] border-[#111111] bg-white px-4 py-2.5 text-sm font-semibold uppercase text-[#111111] outline-none focus:border-[#6D28D9] disabled:opacity-60"
+                  />
                   {appliedCoupon ? (
                     <button
                       type="button"
                       onClick={handleRemoveCoupon}
-                      className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-5 font-bold text-[#991B1B]"
+                      className="rounded-xl border-[1.5px] border-[#111111] bg-[#FEE2E2] px-4 py-2.5 text-xs font-bold text-[#991B1B]"
                     >
                       Remove
                     </button>
                   ) : (
                     <button
                       type="button"
-                      onClick={handleApplyCoupon}
+                      onClick={() => void handleApplyCoupon()}
                       disabled={applyingCoupon}
-                      className="y2k-btn-secondary px-6 text-sm disabled:opacity-60"
+                      className="rounded-xl border-[1.5px] border-[#111111] bg-[#EDE9FE] px-5 py-2.5 text-xs font-bold text-[#5B21B6] hover:bg-[#DDD6FE]"
                     >
                       {applyingCoupon ? "Checking..." : "Apply"}
                     </button>
                   )}
                 </div>
-
                 {couponMessage && (
                   <p
-                    className={`flex items-center gap-1.5 text-sm font-medium ${
-                      couponStatus === "success" ? "text-[#16A34A]" : "text-[#DC2626]"
+                    className={`mt-1.5 text-xs font-medium ${
+                      couponStatus === "success" ? "text-[#15803D]" : "text-[#DC2626]"
                     }`}
                   >
-                    {couponStatus === "success" && <CheckCircle size={16} />}
                     {couponMessage}
                   </p>
                 )}
               </div>
 
-              {appliedCoupon && (
-                <div className="flex items-center justify-between rounded-xl border border-[#16A34A] bg-[#DCFCE7] px-4 py-3 text-sm font-semibold text-[#166534]">
-                  <span>Discount Applied ({appliedCoupon}):</span>
-                  <span className="font-bold">-₹{discountAmount.toLocaleString("en-IN")}</span>
-                </div>
+              {!student && (
+                <label className="flex items-start gap-2.5 text-xs text-[#4A4A5A]">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#6D28D9]"
+                  />
+                  <span>
+                    I accept the{" "}
+                    <Link href="/terms" target="_blank" className="font-bold text-[#6D28D9] underline">
+                      Terms &amp; Conditions
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy-policy" target="_blank" className="font-bold text-[#6D28D9] underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
               )}
 
               {error && (
-                <div className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#991B1B]">
+                <div className="rounded-xl border border-[#DC2626] bg-[#FEE2E2] px-4 py-3 text-xs font-semibold text-[#991B1B]">
                   {error}
                 </div>
               )}
 
-              <motion.button
+              <button
                 type="button"
-                onClick={handlePurchase}
-                disabled={busy || redirecting}
-                className="y2k-btn-accent flex w-full items-center justify-center gap-3 py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
+                disabled={busy}
+                onClick={() => void handlePurchase()}
+                className="y2k-btn-accent flex w-full items-center justify-center gap-2 px-6 py-4 text-base font-extrabold disabled:opacity-60"
               >
                 {busy ? (
-                  "Processing..."
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span>Preparing checkout...</span>
+                  </>
                 ) : finalAmount === 0 ? (
                   <span>Enroll Free Now</span>
                 ) : (
-                  <>
-                    <span>Pay ₹{finalAmount.toLocaleString("en-IN")}</span>
-                    {appliedCoupon && (
-                      <span className="text-sm line-through text-[#111111]/60">
-                        ₹{baseAmount.toLocaleString("en-IN")}
-                      </span>
-                    )}
-                  </>
+                  <span>Pay ₹{finalAmount.toLocaleString("en-IN")} &amp; Enroll</span>
                 )}
-              </motion.button>
+              </button>
             </div>
           )}
         </div>

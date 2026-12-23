@@ -92,3 +92,75 @@ def send_password_reset_email(to_email: str, full_name: str, reset_url: str) -> 
         "you can ignore this message.</p></div>"
     )
     return send_email(to_email, subject, html_body, text_body)
+
+
+def send_guest_activation_email(
+    to_email: str,
+    full_name: str,
+    order_ref: str,
+    course_title: str,
+    activation_url: str,
+) -> EmailResult:
+    safe_name = html.escape(full_name or "there")
+    safe_ref = html.escape(order_ref)
+    safe_course = html.escape(course_title)
+    safe_url = html.escape(activation_url, quote=True)
+    subject = f"Activate your Nitya CloudTech account ({order_ref})"
+    text_body = (
+        f"Hi {full_name or 'there'},\n\n"
+        f"Thank you for purchasing {course_title} (Order {order_ref}).\n"
+        f"Open this link within 24 hours to set your password and access your student dashboard:\n"
+        f"{activation_url}\n\n"
+        "This link can only be used once."
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Activate your student account</h2>"
+        f"<p style='margin:0 0 12px;'>Hi {safe_name},</p>"
+        f"<p style='margin:0 0 16px;line-height:1.5;'>Your payment for <strong>{safe_course}</strong> "
+        f"(Order <code>{safe_ref}</code>) is verified.</p>"
+        "<p style='margin:0 0 18px;line-height:1.5;'>Click below within 24 hours to set your password "
+        "and unlock your course dashboard:</p>"
+        f"<p style='margin:0 0 20px;'><a href='{safe_url}' "
+        "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
+        "padding:10px 18px;border-radius:8px;font-weight:600;'>Activate Account</a></p>"
+        "<p style='margin:0;font-size:12px;color:#475569;'>Single-use link. Never share it with anyone.</p>"
+        "</div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
+def send_guest_existing_link_email(
+    to_email: str,
+    full_name: str,
+    order_ref: str,
+    course_title: str,
+    link_url: str,
+) -> EmailResult:
+    safe_name = html.escape(full_name or "there")
+    safe_ref = html.escape(order_ref)
+    safe_course = html.escape(course_title)
+    safe_url = html.escape(link_url, quote=True)
+    subject = f"Link your purchase {order_ref} to your Nitya CloudTech account"
+    text_body = (
+        f"Hi {full_name or 'there'},\n\n"
+        f"Your payment for {course_title} (Order {order_ref}) is verified.\n"
+        "Because an account already exists with this email, verify ownership by signing in or "
+        f"entering your password here within 24 hours:\n{link_url}\n"
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Link purchase to your account</h2>"
+        f"<p style='margin:0 0 12px;'>Hi {safe_name},</p>"
+        f"<p style='margin:0 0 16px;line-height:1.5;'>Your payment for <strong>{safe_course}</strong> "
+        f"(Order <code>{safe_ref}</code>) is verified.</p>"
+        "<p style='margin:0 0 18px;line-height:1.5;'>An account already exists with this email. "
+        "Verify your account to attach this course to your dashboard:</p>"
+        f"<p style='margin:0 0 20px;'><a href='{safe_url}' "
+        "style='display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;"
+        "padding:10px 18px;border-radius:8px;font-weight:600;'>Verify &amp; Link Course</a></p>"
+        "</div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)

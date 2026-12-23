@@ -65,6 +65,10 @@ class Order(Base):
     coupon_id: Mapped[Optional[int]] = mapped_column(ForeignKey("coupons.id", ondelete="SET NULL"))
     source: Mapped[str] = mapped_column(String(16), default="web_guest", nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(String(255))
+    account_linking_status: Mapped[str] = mapped_column(
+        String(24), default="not_required", nullable=False
+    )
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     legacy_registration_id: Mapped[Optional[int]] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
@@ -76,6 +80,28 @@ class Order(Base):
         back_populates="order", cascade="all, delete-orphan", lazy="selectin"
     )
     guest: Mapped[Optional[GuestCustomer]] = relationship(lazy="joined")
+
+
+class GuestActivationToken(Base):
+    """Single-use, expiring, SHA-256-hashed token for post-purchase guest activation or existing-account linking."""
+
+    __tablename__ = "guest_activation_tokens"
+    __table_args__ = (
+        Index("ix_guest_act_order", "order_id"),
+        Index("ix_guest_act_email", "email"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    guest_customer_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("guest_customers.id", ondelete="CASCADE")
+    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    purpose: Mapped[str] = mapped_column(String(24), default="activate_new", nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    used_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
 class OrderItem(Base):

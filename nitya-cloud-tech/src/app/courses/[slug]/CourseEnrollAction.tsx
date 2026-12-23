@@ -101,7 +101,7 @@ export default function CourseEnrollAction({
   return (
     <>
       <Link
-        href={`/login?next=${encodeURIComponent(purchaseHref)}`}
+        href={purchaseHref}
         className="y2k-btn-accent mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm"
       >
         <span>Enrol now</span>
