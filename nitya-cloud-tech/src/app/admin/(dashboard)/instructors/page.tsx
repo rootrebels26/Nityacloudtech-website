@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, GraduationCap, Plus, ShieldOff, Trash2, UserCheck } from "lucide-react";
+import { GraduationCap, Plus, ShieldOff, Trash2, UserCheck } from "lucide-react";
 
 import {
   Badge,
@@ -236,51 +236,81 @@ export default function AdminInstructorsPage() {
           <EmptyState icon={<GraduationCap size={20} />} title="No instructors created yet" />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {instructors.map((inst) => (
-            <Card key={inst.id} className="space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-[var(--ui-text)]">
-                      {inst.full_name}
-                    </h2>
-                    <Badge tone={inst.is_active ? "success" : "danger"}>
-                      {inst.is_active ? "Active" : "Suspended"}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-[var(--ui-text-muted)]">
-                    {inst.email} {inst.phone ? `· ${inst.phone}` : ""}
-                  </p>
-                  {inst.expertise ? (
-                    <p className="mt-1 text-xs font-medium text-[var(--ui-accent)]">
-                      {inst.expertise}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => void toggleStatus(inst)}>
-                    {inst.is_active ? <ShieldOff size={12} /> : <UserCheck size={12} />}
-                    {inst.is_active ? "Suspend" : "Reactivate"}
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={() => void deleteInstructor(inst)}>
-                    <Trash2 size={12} /> Delete
-                  </Button>
-                </div>
-              </div>
-              {inst.bio ? (
-                <p className="text-xs text-[var(--ui-text-muted)]">{inst.bio}</p>
-              ) : null}
-              <div className="flex flex-wrap gap-3 text-xs text-[var(--ui-text-muted)] border-t border-[var(--ui-border)] pt-2">
-                <span className="flex items-center gap-1">
-                  <CheckCircle2 size={12} /> {inst.assigned_courses.length} courses
-                </span>
-                <span>{inst.students_count} active learners</span>
-                <span>{inst.classes_count} scheduled classes</span>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <Card padded={false}>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-xs">
+              <thead className="border-b border-[var(--ui-border)] bg-[var(--ui-surface-muted)] text-left uppercase text-[var(--ui-text-subtle)]">
+                <tr>
+                  <th className="px-4 py-3">Instructor Name</th>
+                  <th className="px-4 py-3">Email Address</th>
+                  <th className="px-4 py-3">Taken Course</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--ui-border)]">
+                {instructors.map((inst) => (
+                  <tr key={inst.id} className="hover:bg-[var(--ui-surface-muted)]/60">
+                    <td className="px-4 py-3 align-top">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-[var(--ui-text)]">
+                          {inst.full_name}
+                        </span>
+                        <Badge tone={inst.is_active ? "success" : "danger"}>
+                          {inst.is_active ? "Active" : "Suspended"}
+                        </Badge>
+                      </div>
+                      {inst.expertise ? (
+                        <p className="mt-1 text-[11px] text-[var(--ui-accent)]">
+                          {inst.expertise}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 align-top text-[var(--ui-text-muted)]">
+                      <p>{inst.email}</p>
+                      {inst.phone ? (
+                        <p className="mt-0.5 text-[11px] text-[var(--ui-text-subtle)]">
+                          {inst.phone}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3 align-top">
+                      {inst.assigned_courses.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {inst.assigned_courses.map((c) => (
+                            <Badge key={c.id} tone="neutral">
+                              {c.title}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[var(--ui-text-subtle)]">No courses assigned</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 align-top text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void toggleStatus(inst)}
+                        >
+                          {inst.is_active ? <ShieldOff size={12} /> : <UserCheck size={12} />}
+                          {inst.is_active ? "Suspend" : "Reactivate"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => void deleteInstructor(inst)}
+                        >
+                          <Trash2 size={12} /> Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       )}
     </div>
   );
