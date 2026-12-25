@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlalchemy import delete  # noqa: E402
 
 from app.core.db import SessionLocal  # noqa: E402
-from app.models.catalog import COURSE_LIVE, COURSE_RECORDED, Course, CourseVideo  # noqa: E402
+from app.models.catalog import COURSE_LIVE, COURSE_RECORDED, COURSE_WORKSHOP, Course, CourseVideo  # noqa: E402
 
 COURSES = [
     # ------------------------------------------------------------------
@@ -319,7 +319,7 @@ COURSES = [
         "price_inr": Decimal("11000.00"),
         "discounted_price_inr": Decimal("8000.00"),
         "thumbnail_path": "/recorded_images/microsoft-fabric.jpg",
-        "syllabus_path": "syllabi/data-engineer.pdf",
+        "syllabus_path": None,
         "whatsapp_link": "https://chat.whatsapp.com/Gp5U2hCRD8H4oQKIyRMkEZ",
         "curriculum_json": [
             "Introduction to Microsoft Fabric",
@@ -345,7 +345,7 @@ COURSES = [
         "price_inr": Decimal("9999.00"),
         "discounted_price_inr": Decimal("7000.00"),
         "thumbnail_path": "/recorded_images/power-bi.webp",
-        "syllabus_path": "syllabi/data-analyst.pdf",
+        "syllabus_path": None,
         "whatsapp_link": "https://chat.whatsapp.com/COOep5ckZQ3CclyEFHSBI5",
         "curriculum_json": [
             "Power BI Basics",
@@ -365,13 +365,118 @@ COURSES = [
         "price_inr": Decimal("6999.00"),
         "discounted_price_inr": Decimal("5999.00"),
         "thumbnail_path": "/recorded_images/data-analyst.webp",
-        "syllabus_path": "syllabi/data-analyst.pdf",
+        "syllabus_path": None,
         "whatsapp_link": "https://chat.whatsapp.com/B8WCwuvthSM2E39zqlq6GL",
         "curriculum_json": [
             "SQL Basics",
             "Joins & Filtering",
             "Advanced Queries",
             "Real-world Use Cases",
+        ],
+    },
+
+    # ------------------------------------------------------------------
+    # WORKSHOPS / BOOTCAMPS (5) from NityaCloudTech2/src/app/workshops/data/workshopData.ts
+    # ------------------------------------------------------------------
+    {
+        "type": COURSE_WORKSHOP,
+        "slug": "ai-ml",
+        "title": "AI & Machine Learning Workshop",
+        "duration_label": "1 Day",
+        "level": "Beginner to Intermediate",
+        "short_description": "Learn fundamentals of AI, ML models, and real-world applications with hands-on sessions.",
+        "overview": "Learn fundamentals of AI, ML models, and real-world applications with hands-on sessions.",
+        "price_inr": Decimal("0.00"),
+        "discounted_price_inr": None,
+        "thumbnail_path": "/workshop_images/ai-ml.png",
+        "syllabus_path": None,
+        "whatsapp_link": "https://chat.whatsapp.com/E0fzoaeilSqJmtxmENEZR8",
+        "features_json": [
+            "Introduction to AI & Machine Learning",
+            "Hands-on ML Model Demonstration",
+            "Real-World AI Applications",
+        ],
+    },
+    {
+        "type": COURSE_WORKSHOP,
+        "slug": "data-science",
+        "title": "Data Science Bootcamp",
+        "duration_label": "1 Day",
+        "level": "Beginner",
+        "short_description": "Explore data analysis, visualization, and basic machine learning techniques.",
+        "overview": "Explore data analysis, visualization, and basic machine learning techniques.",
+        "price_inr": Decimal("49.00"),
+        "discounted_price_inr": None,
+        "thumbnail_path": "/workshop_images/data-science.png",
+        "syllabus_path": None,
+        "whatsapp_link": "https://chat.whatsapp.com/BE5whTZ21NZ7qPwSuYmcx8",
+        "features_json": [
+            "Data Analysis Fundamentals",
+            "Data Visualization Techniques",
+            "Machine Learning Basics",
+            "Hands-on Practical Exercises",
+        ],
+    },
+    {
+        "type": COURSE_WORKSHOP,
+        "slug": "microsoft-fabric",
+        "title": "Microsoft Fabric Workshop",
+        "duration_label": "30 min",
+        "level": "Intermediate",
+        "short_description": "Hands-on training on Microsoft Fabric, data pipelines, and cloud analytics.",
+        "overview": "Hands-on training on Microsoft Fabric, data pipelines, and cloud analytics.",
+        "price_inr": Decimal("49.00"),
+        "discounted_price_inr": None,
+        "thumbnail_path": "/workshop_images/ms-dataengineer.jpeg",
+        "syllabus_path": None,
+        "whatsapp_link": "https://chat.whatsapp.com/E17tLbNL8BuKyfXKfdwqJe",
+        "features_json": [
+            "Industry-Level Fabric Project Demo",
+            "Azure Vs Microsoft Fabric",
+            "DP-700 Certification Guidance",
+            "Career & Interview Insights",
+        ],
+    },
+    {
+        "type": COURSE_WORKSHOP,
+        "slug": "data-analyst",
+        "title": "Data Analyst / Power-Bi Workshop",
+        "duration_label": "15 Day",
+        "level": "Beginner",
+        "short_description": "Understand the fundamentals of data analysis, including Power BI, SQL, and visualization techniques. Learn how to extract insights from real-world data.",
+        "overview": "Understand the fundamentals of data analysis, including Power BI, SQL, and visualization techniques.",
+        "price_inr": Decimal("0.00"),
+        "discounted_price_inr": None,
+        "thumbnail_path": "/workshop_images/data-analysts.png",
+        "syllabus_path": None,
+        "whatsapp_link": "https://chat.whatsapp.com/GxZiWUY54xaIfFG3o5AUen?s=cl&p=i&ilr=4",
+        "features_json": [
+            "Excel for Data Analysis",
+            "SQL Fundamentals",
+            "Power BI Dashboard Creation",
+            "Business Analytics Concepts",
+            "Real Dataset Practice",
+            "Industry Expert Guidance",
+        ],
+    },
+    {
+        "type": COURSE_WORKSHOP,
+        "slug": "python-programming",
+        "title": "Python Programming Workshop",
+        "duration_label": "1 Day",
+        "level": "Beginner",
+        "short_description": "Start your programming journey with Python. Learn syntax, logic building, and real-world applications with hands-on exercises and mini projects.",
+        "overview": "Start your programming journey with Python. Learn syntax, logic building, and real-world applications with hands-on exercises and mini projects.",
+        "price_inr": Decimal("49.00"),
+        "discounted_price_inr": None,
+        "thumbnail_path": "/workshop_images/python.png",
+        "syllabus_path": None,
+        "whatsapp_link": "https://chat.whatsapp.com/IhcdDy51ecu6cG0Ecpu0Ls",
+        "features_json": [
+            "Python Fundamentals",
+            "Logic Building & Problem Solving",
+            "Hands-on Coding Exercises",
+            "Mini Project Development",
         ],
     },
 ]
@@ -401,7 +506,7 @@ def main() -> None:
                     )
                 )
         db.commit()
-        print(f"Synced {len(COURSES)} courses (10 live, 3 recorded/self-paced; 0 bootcamps/workshops).")
+        print(f"Synced {len(COURSES)} courses (10 live, 3 recorded, 5 workshops/bootcamps).")
     finally:
         db.close()
 
