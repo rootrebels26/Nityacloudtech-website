@@ -936,8 +936,72 @@ h1, h2, h3, h4, .font-display {
   background: #ffffff;
 }
 
+.font-jakarta {
+  font-family: "Plus Jakarta Sans", "Sora", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.font-display {
+  font-family: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-hand {
+  font-family: "Edu VIC WA NT Hand", cursive;
+  word-spacing: 0.2em;
+  letter-spacing: 0.015em;
+}
+
+.font-editorial {
+  font-family: "Edu VIC WA NT Hand", "Instrument Serif", Georgia, serif;
+  word-spacing: 0.2em;
+  letter-spacing: 0.015em;
+}
+
+.hero-accent {
+  font-family: "Edu VIC WA NT Hand", "Sora", cursive;
+  font-weight: 600;
+  word-spacing: 0.18em;
+  letter-spacing: 0.01em;
+}
+
+.font-y2k-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+}
+
+.marketing-surface h1,
+.marketing-surface h2 {
+  font-family: "Edu VIC WA NT Hand", "Sora", "Plus Jakarta Sans", cursive;
+  letter-spacing: 0.01em;
+  word-spacing: 0.18em;
+  line-height: 1.2;
+}
+
+.marketing-surface:not(:has(.product-scope)) {
+  font-family: "Edu VIC WA NT Hand", "Inter", cursive;
+  word-spacing: 0.2em;
+  letter-spacing: 0.015em;
+}
+
+.marketing-surface:not(:has(.product-scope)) :is(h1, h2, h3, h4, h5, h6, p, a, button, span, li, label, input, textarea, select, td, th, dt, dd):not(.font-mono):not(.font-y2k-mono):not(.resume-a4-page):not(.resume-a4-page *) {
+  font-family: "Edu VIC WA NT Hand", "Plus Jakarta Sans", cursive;
+  word-spacing: 0.2em;
+}
+
+.marketing-surface:not(:has(.product-scope)) :is(.tracking-tight, .tracking-tighter, .font-jakarta, .font-display):not(.font-mono):not(.font-y2k-mono) {
+  letter-spacing: 0.012em !important;
+  word-spacing: 0.2em !important;
+}
+
+.marketing-surface:not(:has(.product-scope)) :is(input, textarea)::placeholder {
+  word-spacing: 0.2em;
+  letter-spacing: 0.015em;
+}
+
 .y2k-artboard-grid {
-  background-color: #ffffff;
+  background-color: transparent !important;
 }
 
 .y2k-sticker-shadow {
@@ -945,18 +1009,21 @@ h1, h2, h3, h4, .font-display {
 }
 
 .y2k-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  background-color: #ffffff;
+  border: 1px solid rgba(124, 114, 255, 0.22);
+  border-radius: 20px;
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: #111827;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 20px 50px -24px rgba(32, 38, 88, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
 }
 
 .y2k-card:hover {
-  transform: translateY(-2px);
-  border-color: #cbd5e1;
-  box-shadow: 0 14px 32px rgba(32, 38, 88, 0.08);
+  transform: translateY(-3px);
+  background-color: rgba(255, 255, 255, 0.88);
+  border-color: rgba(109, 40, 217, 0.36);
+  box-shadow: 0 26px 60px -24px rgba(79, 109, 245, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .y2k-card-lavender {
@@ -978,8 +1045,9 @@ h1, h2, h3, h4, .font-display {
   background-color: #ffffff !important;
   color: #111111 !important;
 }
-[data-theme="dark"] .y2k-artboard-grid {
-  background-color: #faf8ff !important;
+[data-theme="dark"] .font-jakarta {
+  font-family: "Plus Jakarta Sans", "Sora", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .y2k-btn-primary {

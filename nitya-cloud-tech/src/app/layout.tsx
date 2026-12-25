@@ -79,7 +79,7 @@ export default function RootLayout({
         <link
           rel="stylesheet"
           crossOrigin="anonymous"
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Sora:wght@400;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Edu+VIC+WA+NT+Hand:wght@400..700&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Sora:wght@400;600;700&display=swap"
         />
       </head>
       <body className="font-sans antialiased">

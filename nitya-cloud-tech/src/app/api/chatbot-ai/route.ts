@@ -41,7 +41,7 @@ export async function POST(req: Request) {
         selected_interest: selectedInterest || undefined,
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(25_000),
     });
 
     if (upstream.ok) {
@@ -49,21 +49,45 @@ export async function POST(req: Request) {
         success?: boolean;
         answer?: string;
       };
-      return NextResponse.json({
-        success: Boolean(data.success),
-        answer:
-          data.answer || "Please connect with our team on WhatsApp for more details.",
-      });
+      if (data.answer) {
+        return NextResponse.json({
+          success: Boolean(data.success),
+          answer: data.answer,
+        });
+      }
+    }
+
+    // Fallback to live public courses catalog if chat LLM endpoint timed out
+    const coursesRes = await fetch(`${BACKEND_URL}/api/v1/public/courses`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4_000),
+    }).catch(() => null);
+
+    if (coursesRes?.ok) {
+      const body = (await coursesRes.json().catch(() => ({}))) as {
+        items?: Array<{ title: string; slug: string; type: string; duration?: string; charge_price?: number; is_free_override?: boolean }>;
+      };
+      const items = body.items ?? [];
+      if (items.length > 0) {
+        const lines = items.map((c) => {
+          const price = c.is_free_override || !c.charge_price ? "Free" : `INR ${Math.round(c.charge_price)}`;
+          return `• ${c.title} — ${c.duration ? `${c.duration} | ` : ""}${price} | /courses/${c.slug}?type=${c.type}`;
+        });
+        return NextResponse.json({
+          success: true,
+          answer: `Here are our published programs:\n${lines.join("\n")}\n\nBrowse all at /courses`,
+        });
+      }
     }
 
     return NextResponse.json({
       success: false,
-      answer: "Please connect with our team on WhatsApp for detailed batch and course information.",
+      answer: "Please use Contact Us below or visit /courses for detailed batch and course information.",
     });
   } catch {
     return NextResponse.json({
       success: false,
-      answer: "Sorry, I couldn't answer right now. Please connect with our team on WhatsApp.",
+      answer: "Please use Contact Us below or visit /courses for detailed batch and course information.",
     });
   }
 }

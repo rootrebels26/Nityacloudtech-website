@@ -206,11 +206,10 @@ export default function AdminInstructorsPage() {
                       onClick={() =>
                         setForm((f) => ({ ...f, course_ids: toggleId(f.course_ids, c.id) }))
                       }
-                      className={`rounded-md border px-2 py-1 ${
-                        active
-                          ? "border-[var(--ui-accent)] bg-[var(--ui-accent)]/15 text-[var(--ui-text)]"
-                          : "border-[var(--ui-border)] text-[var(--ui-text-muted)]"
-                      }`}
+                      className={`rounded-md border px-2 py-1 ${active
+                        ? "border-[var(--ui-accent)] bg-[var(--ui-accent)]/15 text-[var(--ui-text)]"
+                        : "border-[var(--ui-border)] text-[var(--ui-text-muted)]"
+                        }`}
                     >
                       {c.title}
                     </button>

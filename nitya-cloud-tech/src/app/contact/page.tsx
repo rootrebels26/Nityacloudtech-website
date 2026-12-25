@@ -1,7 +1,6 @@
 "use client";
 
 import Footer from "@/Components/Footer";
-import Script from "next/script";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import {
@@ -11,34 +10,13 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
-  Lock,
   Mail,
   MapPin,
   Phone,
   Send,
-  ShieldCheck,
   UsersRound,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: { credential?: string }) => void;
-          }) => void;
-          renderButton: (
-            parent: HTMLElement,
-            options: Record<string, unknown>,
-          ) => void;
-        };
-      };
-    };
-  }
-}
+import { useEffect, useState } from "react";
 
 const HERO_PHRASES = [
   "build, learn, or hire.",
@@ -105,78 +83,14 @@ type FormStatus =
   | { type: "idle"; message: "" }
   | { type: "success" | "error"; message: string };
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
-
 export default function ContactPage() {
   const [formData, setFormData] = useState(initialForm);
-  const [googleCredential, setGoogleCredential] = useState<string | null>(null);
-  const [isVerifyingGoogle, setIsVerifyingGoogle] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [status, setStatus] = useState<FormStatus>({
     type: "idle",
     message: "",
   });
-
-  const googleBtnRef = useRef<HTMLDivElement>(null);
-
-  const handleGoogleResponse = useCallback(
-    async (response: { credential?: string }) => {
-      if (!response?.credential) return;
-      setIsVerifyingGoogle(true);
-      setStatus({ type: "idle", message: "" });
-      try {
-        const res = await fetch("/api/auth/google-verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ credential: response.credential }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success || !data.email) {
-          throw new Error(data.message || "Google sign-in verification failed.");
-        }
-        setGoogleCredential(response.credential);
-        setFormData((prev) => ({
-          ...prev,
-          email: data.email,
-          name: prev.name || data.name || "",
-        }));
-      } catch (err) {
-        setStatus({
-          type: "error",
-          message:
-            err instanceof Error
-              ? err.message
-              : "Could not verify Google account.",
-        });
-      } finally {
-        setIsVerifyingGoogle(false);
-      }
-    },
-    [],
-  );
-
-  const initGoogleButton = useCallback(() => {
-    if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.id || !googleBtnRef.current) {
-      return;
-    }
-    window.google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: handleGoogleResponse,
-    });
-    googleBtnRef.current.innerHTML = "";
-    window.google.accounts.id.renderButton(googleBtnRef.current, {
-      theme: "outline",
-      size: "large",
-      shape: "pill",
-      text: "continue_with",
-      width: 280,
-    });
-  }, [handleGoogleResponse]);
-
-  useEffect(() => {
-    initGoogleButton();
-  }, [initGoogleButton]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -221,8 +135,6 @@ export default function ContactPage() {
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    // Email is strictly locked to the verified Google account and cannot be edited
-    if (e.target.name === "email") return;
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (status.type !== "idle") {
       setStatus({ type: "idle", message: "" });
@@ -231,14 +143,6 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!googleCredential || !formData.email) {
-      setStatus({
-        type: "error",
-        message: "Please authenticate with Google first to send your inquiry.",
-      });
-      return;
-    }
-
     setIsSubmitting(true);
     setStatus({ type: "idle", message: "" });
 
@@ -246,10 +150,7 @@ export default function ContactPage() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          googleCredential,
-        }),
+        body: JSON.stringify(formData),
       });
 
       const data = await res.json();
@@ -262,11 +163,7 @@ export default function ContactPage() {
         type: "success",
         message: "Your inquiry has been submitted. Our team will contact you soon.",
       });
-      setFormData((prev) => ({
-        ...initialForm,
-        email: prev.email,
-        name: prev.name,
-      }));
+      setFormData(initialForm);
     } catch (error) {
       setStatus({
         type: "error",
@@ -280,18 +177,8 @@ export default function ContactPage() {
     }
   };
 
-  const isGoogleVerified = Boolean(googleCredential && formData.email);
-
   return (
     <>
-      {GOOGLE_CLIENT_ID ? (
-        <Script
-          src="https://accounts.google.com/gsi/client"
-          strategy="afterInteractive"
-          onLoad={initGoogleButton}
-        />
-      ) : null}
-
       <main className="overflow-hidden bg-white text-[#111827]">
         {/* Hero */}
         <section className="relative bg-white px-4 pb-14 pt-12 sm:px-6 lg:pb-16 lg:pt-16">
@@ -487,70 +374,14 @@ export default function ContactPage() {
                   </h2>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2FF] px-3.5 py-1.5 text-xs font-semibold text-[#3B5BDB]">
-                  <ShieldCheck size={14} />
-                  Google Verified Required
+                  <Mail size={14} />
+                  Direct Callback &amp; Inquiry
                 </div>
-              </div>
-
-              {/* Google Authentication Gate */}
-              <div className="mt-6 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 sm:p-5">
-                {isGoogleVerified ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                          Google Verified
-                        </p>
-                        <p className="text-sm font-bold text-[#202658]">
-                          {formData.email}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGoogleCredential(null);
-                        setFormData((prev) => ({ ...prev, email: "" }));
-                        setTimeout(initGoogleButton, 0);
-                      }}
-                      className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#202658] transition hover:bg-[#F1F5F9]"
-                    >
-                      Switch Google Account
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                    <div>
-                      <p className="text-sm font-bold text-[#202658]">
-                        1. Verify your Google account
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#4B5563]">
-                        Sign in with Google to extract your verified email ID.
-                        Without Google authentication, inquiries cannot be sent.
-                      </p>
-                    </div>
-                    {GOOGLE_CLIENT_ID ? (
-                      <div className="shrink-0">
-                        <div ref={googleBtnRef} />
-                        {isVerifyingGoogle ? (
-                          <p className="mt-1 text-xs text-[#4361EE]">
-                            Verifying Google account…
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
-                        Set NEXT_PUBLIC_GOOGLE_CLIENT_ID in .env.local
-                      </span>
-                    )}
-                  </div>
-                )}
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 grid gap-5">
                 <div className="grid gap-5 md:grid-cols-2">
-                  <Field label="Full Name (Editable)" htmlFor="name">
+                  <Field label="Full Name" htmlFor="name">
                     <input
                       required
                       id="name"
@@ -558,33 +389,22 @@ export default function ContactPage() {
                       type="text"
                       value={formData.name}
                       onChange={handleChange}
-                      placeholder={
-                        isGoogleVerified
-                          ? "Edit your name if needed"
-                          : "Verify Google first to pre-fill name"
-                      }
+                      placeholder="Enter your full name"
                       className={inputClass}
                     />
                   </Field>
 
-                  <Field label="Google Email Address (Locked)" htmlFor="email">
-                    <div className="relative">
-                      <input
-                        required
-                        readOnly
-                        id="email"
-                        name="email"
-                        type="email"
-                        value={formData.email}
-                        placeholder="Extracted from Google Sign-In"
-                        aria-readonly="true"
-                        className={`${inputClass} cursor-not-allowed bg-[#EEF2FF]/60 pr-10 text-[#475569]`}
-                      />
-                      <Lock
-                        size={15}
-                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B]"
-                      />
-                    </div>
+                  <Field label="Email Address" htmlFor="email">
+                    <input
+                      required
+                      id="email"
+                      name="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="you@example.com"
+                      className={inputClass}
+                    />
                   </Field>
                 </div>
 
@@ -681,15 +501,11 @@ export default function ContactPage() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting || !isGoogleVerified}
+                  disabled={isSubmitting}
                   className="y2k-btn-primary group mt-1 w-full justify-center py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  {isSubmitting
-                    ? "Submitting inquiry..."
-                    : isGoogleVerified
-                      ? "Submit Inquiry"
-                      : "Sign in with Google above to Submit"}
-                  {!isSubmitting && isGoogleVerified && (
+                  {isSubmitting ? "Submitting inquiry..." : "Submit Inquiry"}
+                  {!isSubmitting && (
                     <Send
                       size={16}
                       className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
