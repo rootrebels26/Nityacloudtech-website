@@ -39,9 +39,17 @@ type CourseInfo = {
   duration?: string | null;
   thumbnail?: string | null;
   validity_label?: string | null;
-  features?: string[];
-  highlights?: string[];
+  features?: Array<string | Record<string, unknown>>;
+  highlights?: Array<string | Record<string, unknown>>;
 };
+
+function toErrorText(val: unknown, fallback: string): string {
+  if (typeof val === "string" && val.trim()) return val;
+  if (val && typeof val === "object" && "message" in val && typeof (val as { message?: unknown }).message === "string") {
+    return (val as { message: string }).message;
+  }
+  return fallback;
+}
 
 type AuthStep = "email" | "login" | "forgot" | "register";
 
@@ -397,7 +405,12 @@ function CoursePurchaseContent() {
         error?: { message?: string };
       };
       if (!resetRes.ok) {
-        setAuthError(resetJson.error?.message || resetJson.message || "Invalid or expired OTP.");
+        setAuthError(
+          toErrorText(
+            resetJson.error?.message ?? resetJson.message,
+            "Invalid or expired OTP.",
+          ),
+        );
         return;
       }
 
@@ -508,10 +521,23 @@ function CoursePurchaseContent() {
 
   const includedFeatures = useMemo(() => {
     if (!course) return [];
-    const list = (course.features && course.features.length > 0
-      ? course.features
-      : course.highlights) ?? [];
-    if (list.length > 0) return list.slice(0, 5);
+    const rawList =
+      (course.features && course.features.length > 0
+        ? course.features
+        : course.highlights) ?? [];
+    const normalized = rawList
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          const candidate =
+            obj.title ?? obj.label ?? obj.name ?? obj.text ?? obj.description;
+          if (typeof candidate === "string") return candidate.trim();
+        }
+        return "";
+      })
+      .filter(Boolean);
+    if (normalized.length > 0) return normalized.slice(0, 5);
     return [
       course.type === "recorded"
         ? "On-demand HD video lessons & group chat"
