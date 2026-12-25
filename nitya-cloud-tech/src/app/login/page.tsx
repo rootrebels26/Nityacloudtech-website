@@ -209,7 +209,10 @@ function UnifiedLoginForm() {
 
               <div className="mt-5 border-t border-white/20 pt-4 text-center text-xs text-white/90">
                 New student?{" "}
-                <Link href="/signup" className="font-bold text-white underline underline-offset-4">
+                <Link
+                  href={explicitNext ? `/signup?next=${encodeURIComponent(explicitNext)}` : "/signup"}
+                  className="font-bold text-white underline underline-offset-4"
+                >
                   Create a free account
                 </Link>{" "}
                 or{" "}

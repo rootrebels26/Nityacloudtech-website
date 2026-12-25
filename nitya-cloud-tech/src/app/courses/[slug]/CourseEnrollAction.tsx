@@ -98,20 +98,22 @@ export default function CourseEnrollAction({
     );
   }
 
+  const loginToPurchaseHref = `/login?next=${encodeURIComponent(purchaseHref)}`;
+
   return (
     <>
       <Link
-        href={purchaseHref}
+        href={loginToPurchaseHref}
         className="y2k-btn-accent mt-5 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm"
       >
-        <span>Enrol now</span>
+        <span>Proceed to Payment</span>
         <ArrowRight size={15} />
       </Link>
       <Link
-        href={`/login?next=${encodeURIComponent(courseRoomHref)}`}
-        className="mt-3 block text-center text-xs font-bold text-[#6D28D9] hover:underline"
+        href={loginToPurchaseHref}
+        className="mt-3 block text-center text-xs font-bold text-[#4361EE] hover:underline"
       >
-        Already enrolled? Sign in
+        Sign in or create an account to continue
       </Link>
     </>
   );

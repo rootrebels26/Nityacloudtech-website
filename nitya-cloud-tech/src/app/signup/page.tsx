@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 import { useToast } from "@/Components/ui";
@@ -23,13 +23,17 @@ function strength(password: string): { score: number; label: string } {
 export default function SignupPage() {
   return (
     <ToastProvider>
-      <SignupForm />
+      <Suspense fallback={<main className="min-h-screen bg-[#dff1eb]" aria-busy="true" />}>
+        <SignupForm />
+      </Suspense>
     </ToastProvider>
   );
 }
 
 function SignupForm() {
   const router = useRouter();
+  const params = useSearchParams();
+  const explicitNext = params.get("next");
   const { toast } = useToast();
   const [form, setForm] = useState({
     full_name: "",
@@ -83,13 +87,16 @@ function SignupForm() {
         return;
       }
       toast({ tone: "success", title: "Account created", description: "Welcome to Nitya CloudTech." });
-      const nextParam =
-        typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
       const safeNext =
-        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
-          ? nextParam
+        explicitNext &&
+        explicitNext.startsWith("/") &&
+        !explicitNext.startsWith("//") &&
+        !explicitNext.startsWith("/admin") &&
+        !explicitNext.startsWith("/instructor")
+          ? explicitNext
           : "/dashboard";
       router.push(safeNext);
+      router.refresh();
     } catch {
       setError("The account service is unreachable. Please try again.");
     } finally {
@@ -340,7 +347,10 @@ function SignupForm() {
 
               <div className="mt-4 border-t border-white/20 pt-4 text-center text-xs text-white/90">
                 Already have an account?{" "}
-                <Link href="/login" className="font-bold text-white underline underline-offset-4">
+                <Link
+                  href={explicitNext ? `/login?next=${encodeURIComponent(explicitNext)}` : "/login"}
+                  className="font-bold text-white underline underline-offset-4"
+                >
                   Log in
                 </Link>
               </div>

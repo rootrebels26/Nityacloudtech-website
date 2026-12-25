@@ -26,7 +26,7 @@ const inr = (value: number) =>
 type Sort = "recommended" | "price_low" | "price_high" | "title";
 
 const field =
-  "h-10 rounded-xl border-[1.5px] border-[#111111] bg-white px-3 text-sm text-[#111111] outline-none focus:border-[#6D28D9] focus:ring-2 focus:ring-[#C9B3FF]";
+  "h-10 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3 text-sm text-[#202658] outline-none transition focus:border-[#4361EE] focus:bg-white focus:ring-2 focus:ring-[#4361EE]/15";
 
 const PROGRAM_TYPE_LABELS: Record<string, string> = {
   live: "Live Cohort Programs",
@@ -79,7 +79,7 @@ export default function CourseExplorer({
 
   return (
     <>
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl border-2 border-[#111111] bg-white p-4 shadow-[4px_4px_0_#C9B3FF] md:flex-row md:items-center">
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(32,38,88,0.18)] md:flex-row md:items-center">
         <div className="relative flex-1">
           <Search
             size={15}
@@ -170,11 +170,11 @@ function CourseCard({ course }: { course: PublicCourse }) {
   return (
     <article className="y2k-card flex flex-col p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className={`rounded-full border border-[#111111] ${typeBadge.bg} px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#111111]`}>
+        <span className={`rounded-full border border-[#E5E7EB] ${typeBadge.bg} px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#202658]`}>
           {typeBadge.label}
         </span>
         {course.enrollment_open ? (
-          <span className="rounded-full border border-[#111111] bg-[#7CFF00] px-2.5 py-0.5 text-[11px] font-bold text-[#111111]">
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
             Enrolment open
           </span>
         ) : null}
@@ -211,9 +211,9 @@ function CourseCard({ course }: { course: PublicCourse }) {
         </li>
       </ul>
 
-      <div className="mt-4 flex items-end justify-between gap-3 border-t border-[#111111]/15 pt-4">
+      <div className="mt-4 flex items-end justify-between gap-3 border-t border-[#E5E7EB] pt-4">
         <div>
-          <p className="font-jakarta text-lg font-extrabold text-[#111111]">
+          <p className="font-jakarta text-lg font-extrabold text-[#202658]">
             {inr(course.charge_price)}
           </p>
           {discounted ? (

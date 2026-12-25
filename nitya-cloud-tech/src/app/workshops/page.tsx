@@ -6,14 +6,14 @@ import { Sparkles, GraduationCap, BrainCircuit } from "lucide-react";
 
 export default function WorkshopsPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#FAF8FF] px-6 py-16 text-[#111111] y2k-artboard-grid md:px-16">
+    <div className="relative min-h-screen overflow-hidden bg-white px-6 py-16 text-[#202658] md:px-16">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4 }}
         className="mx-auto max-w-3xl text-center"
       >
-        <div className="font-y2k-mono mb-5 inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111111] bg-[#7CFF00] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#111111]">
+        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#4361EE]/20 bg-[#EEF2FF] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#4361EE]">
           <Sparkles size={15} />
           Live Skill-Based Workshops
         </div>

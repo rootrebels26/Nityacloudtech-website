@@ -61,11 +61,11 @@ export default function AnnouncementBanner({
   }
 
   return (
-    <div className="w-full border-b-2 border-[#111111] bg-[#111111] px-4 py-2.5 text-white sm:px-6 lg:px-8">
+    <div className="w-full border-b border-white/10 bg-[#202658] px-4 py-2.5 text-white sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left">
         <p className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-[13px]">
           {banner.badge_text ? (
-            <span className="font-y2k-mono rounded border border-[#111111] bg-[#7CFF00] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#111111]">
+            <span className="rounded bg-[#4361EE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
               {banner.badge_text}
             </span>
           ) : null}

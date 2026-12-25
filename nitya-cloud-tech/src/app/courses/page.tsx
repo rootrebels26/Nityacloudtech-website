@@ -43,24 +43,24 @@ export default async function CoursesPage({
       : "all";
 
   return (
-    <div className="bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
-      <section className="border-b-2 border-[#111111] px-6 py-12 lg:py-16">
+    <div className="bg-white text-[#202658]">
+      <section className="border-b border-[#E5E7EB] bg-gradient-to-b from-[#F8FAFF] to-white px-6 py-12 lg:py-16">
         <div className="mx-auto max-w-7xl">
-          <nav aria-label="Breadcrumb" className="text-xs text-[#4A4A5A]">
-            <Link href="/" className="font-semibold hover:text-[#6D28D9]">
+          <nav aria-label="Breadcrumb" className="text-xs text-[#64748B]">
+            <Link href="/" className="font-semibold hover:text-[#4361EE]">
               Home
             </Link>
             <span aria-hidden="true"> / </span>
-            <span className="font-semibold text-[#111111]">Training Programs</span>
+            <span className="font-semibold text-[#202658]">Training Programs</span>
           </nav>
 
-          <span className="font-y2k-mono mt-4 inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#111111]">
+          <span className="mt-4 inline-block rounded-full border border-[#4361EE]/20 bg-[#EEF2FF] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#4361EE]">
             Training Catalog
           </span>
-          <h1 className="font-jakarta mt-3 text-3xl font-extrabold tracking-tight text-[#111111] md:text-5xl">
+          <h1 className="font-jakarta mt-3 text-3xl font-extrabold tracking-tight text-[#202658] md:text-5xl">
             Training programs built around real projects
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-7 text-[#4A4A5A]">
+          <p className="mt-3 max-w-2xl text-base leading-7 text-[#4A5568]">
             Browse all Nitya CloudTech courses without an account — enrollment uses your student login so we grant the right access.
           </p>
         </div>

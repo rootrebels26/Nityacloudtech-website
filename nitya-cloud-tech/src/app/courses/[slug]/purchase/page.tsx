@@ -106,17 +106,21 @@ function CoursePurchaseContent() {
           user?: { email?: string; full_name?: string; phone?: string };
         } | null)?.user;
 
-        if (user?.email) {
-          if (await checkAlreadyEnrolled()) {
-            router.replace(`/dashboard/courses/${encodeURIComponent(slug)}`);
-            return;
-          }
-          setStudent({
-            name: (user.full_name || user.email.split("@")[0] || "Student").trim(),
-            email: user.email,
-            phone: (user.phone || "").trim(),
-          });
+        if (!user?.email) {
+          const nextUrl = `/courses/${encodeURIComponent(slug)}/purchase?type=${encodeURIComponent(courseType)}`;
+          router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
+          return;
         }
+
+        if (await checkAlreadyEnrolled()) {
+          router.replace(`/dashboard/courses/${encodeURIComponent(slug)}`);
+          return;
+        }
+        setStudent({
+          name: (user.full_name || user.email.split("@")[0] || "Student").trim(),
+          email: user.email,
+          phone: (user.phone || "").trim(),
+        });
 
         if (courseRes?.ok) {
           const cBody = (await courseRes.json().catch(() => null)) as

@@ -66,13 +66,13 @@ export default async function PricingPage() {
   const { plans, error } = await loadPlans();
 
   return (
-    <div className="bg-[#FAF8FF] text-[#111111] y2k-artboard-grid">
+    <div className="bg-white text-[#202658]">
       <main className="mx-auto w-full max-w-6xl px-5 py-16">
         <header className="text-center">
-          <p className="font-y2k-mono inline-block rounded-full border border-[#111111] bg-[#7CFF00] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#111111]">
+          <p className="inline-block rounded-full border border-[#4361EE]/20 bg-[#EEF2FF] px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-[#4361EE]">
             Training &amp; Membership Plans
           </p>
-          <h1 className="font-jakarta mt-4 text-3xl font-extrabold text-[#111111] sm:text-5xl">
+          <h1 className="font-jakarta mt-4 text-3xl font-extrabold text-[#202658] sm:text-5xl">
             Platform Access &amp; Student Plans
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-[#4A4A5A]">
@@ -152,7 +152,7 @@ export default async function PricingPage() {
                 ) : null}
 
                 {plan.trial.enabled ? (
-                  <p className="mt-4 rounded-xl border border-[#111111] bg-[#F3ECFF] p-3 text-xs font-semibold text-[#111111]">
+                  <p className="mt-4 rounded-xl border border-[#4361EE]/20 bg-[#EEF2FF] p-3 text-xs font-semibold text-[#202658]">
                     {plan.trial.days}-day trial included
                     {plan.trial.resumes ? ` · ${plan.trial.resumes} resumes` : ""}
                     {plan.trial.interview_minutes

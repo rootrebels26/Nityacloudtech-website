@@ -53,9 +53,9 @@ function ResetForm() {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-[#FAF8FF] px-4 text-[#111111] y2k-artboard-grid">
-      <div className="w-full max-w-md rounded-2xl border-2 border-[#111111] bg-white p-8 shadow-[6px_6px_0_#C9B3FF]">
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#7CFF00] text-[#111111]">
+    <main className="relative flex min-h-screen items-center justify-center bg-gradient-to-b from-[#F8FAFF] to-white px-4 text-[#202658]">
+      <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8 shadow-[0_14px_32px_rgba(32,38,88,0.08)]">
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-[#4361EE]/20 bg-[#EEF2FF] text-[#4361EE]">
           <KeyRound size={22} />
         </div>
         <h1 className="font-jakarta text-2xl font-extrabold text-[#111111]">Set a new password</h1>

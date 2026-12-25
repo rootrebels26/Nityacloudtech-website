@@ -90,10 +90,10 @@ export default function KitPlansBrowser({ plans }: { plans: KitPlan[] }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-full border-[1.5px] border-[#111111] px-4 py-1.5 text-xs font-bold transition ${
+                className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? "bg-[#7CFF00] text-[#111111]"
-                    : "bg-white text-[#4A4A5A] hover:bg-[#F3ECFF] hover:text-[#111111]"
+                    ? "border-[#4361EE] bg-[#4361EE] text-white shadow-sm"
+                    : "border-[#E5E7EB] bg-white text-[#4A5568] hover:border-[#4361EE]/40 hover:bg-[#EEF2FF] hover:text-[#202658]"
                 }`}
               >
                 {tab.label}
@@ -127,7 +127,7 @@ export default function KitPlansBrowser({ plans }: { plans: KitPlan[] }) {
                     {plan.name}
                   </h2>
                   <span
-                    className={`shrink-0 rounded-full border border-[#111111] px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                    className={`shrink-0 rounded-full border border-[#E5E7EB] px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
                       kind === "combo"
                         ? "bg-[#7CFF00] text-[#111111]"
                         : "bg-[#F3ECFF] text-[#111111]"

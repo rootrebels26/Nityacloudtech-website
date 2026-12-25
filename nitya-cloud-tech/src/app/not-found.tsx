@@ -132,7 +132,7 @@ export default function NotFound() {
           </div>
 
           <div className="mt-4">
-            <span className="inline-block rounded-full border border-[#111827]/15 bg-[#7CFF00] px-4 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#111827] shadow-sm">
+            <span className="inline-block rounded-full border border-[#4361EE]/20 bg-[#EEF2FF] px-4 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#4361EE] shadow-sm">
               ERROR 404
             </span>
           </div>

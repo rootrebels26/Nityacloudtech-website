@@ -78,8 +78,8 @@ export default function CareersPage() {
                   whileHover={{ y: -8 }}
                   className="y2k-card group flex h-full flex-col p-8 transition-all duration-300"
                 >
-                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] border-[#111111] bg-[#F3ECFF] text-[#111111] transition-colors duration-300 group-hover:bg-[#7CFF00]">
-                    <Icon className="text-[#111111]" size={24} strokeWidth={2.5} />
+                  <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#EEF2FF] text-[#4361EE] transition-colors duration-300 group-hover:bg-[#4361EE] group-hover:text-white">
+                    <Icon size={24} strokeWidth={2.2} />
                   </div>
 
                   <h2 className="font-jakarta mb-4 text-2xl font-extrabold tracking-tight text-[#111111]">
