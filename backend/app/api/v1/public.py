@@ -89,8 +89,19 @@ def _course_payload(course: Course, *, detail: bool = False) -> dict:
         "seo_description": course.seo_description,
     }
     if detail:
+        v_months = getattr(course, "validity_months", None)
+        v_days = getattr(course, "validity_days", None)
+        if v_months and v_months > 0:
+            validity_label = f"{v_months} {'Month' if v_months == 1 else 'Months'} Access"
+        elif v_days and v_days > 0:
+            validity_label = f"{v_days} {'Day' if v_days == 1 else 'Days'} Access"
+        else:
+            validity_label = "Lifetime Access"
         payload.update(
             {
+                "validity_months": v_months,
+                "validity_days": v_days,
+                "validity_label": validity_label,
                 "description": course.description,
                 "overview": course.overview,
                 "curriculum": course.curriculum_json or [],

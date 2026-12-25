@@ -25,12 +25,15 @@ def test_forgot_and_reset_password_one_time_with_smtp_mock(
     client, db, make_user, monkeypatch
 ):
     make_user("reset.me@example.com", password="OldPassword1")
-    sent_links: list[str] = []
+    sent_otps: list[str] = []
 
-    def fake_send(to_email: str, full_name: str, reset_url: str):
-        sent_links.append(reset_url)
+    def fake_send(to_email: str, full_name: str, otp: str):
+        from app.services.email import EmailResult
 
-    monkeypatch.setattr("app.api.v1.auth.send_password_reset_email", fake_send)
+        sent_otps.append(otp)
+        return EmailResult(sent=True, reason="ok")
+
+    monkeypatch.setattr("app.api.v1.auth.send_password_reset_otp_email", fake_send)
 
     # Non-existent email returns identical generic message (no user enumeration)
     unknown_resp = client.post(
@@ -43,25 +46,26 @@ def test_forgot_and_reset_password_one_time_with_smtp_mock(
     )
     assert known_resp.status_code == 200
     assert known_resp.json()["message"] == unknown_resp.json()["message"]
-    assert len(sent_links) == 1
-    token = sent_links[0].split("token=")[-1]
+    assert len(sent_otps) == 1
+    otp = sent_otps[0]
+    assert len(otp) == 6 and otp.isdigit()
 
-    # Stored token in DB must be hashed (never equal to raw token)
+    # Stored token in DB must be hashed (never equal to raw OTP)
     row = db.execute(select(PasswordResetToken)).scalars().first()
     assert row is not None
-    assert row.token_hash != token
+    assert row.token_hash != otp
 
-    # Consume token once -> succeeds
+    # Consume OTP once -> succeeds
     ok = client.post(
         "/api/v1/auth/reset-password",
-        json={"token": token, "new_password": "NewPassword99"},
+        json={"email": "reset.me@example.com", "otp": otp, "new_password": "NewPassword99"},
     )
     assert ok.status_code == 200
 
-    # Reusing the same token must fail
+    # Reusing the same OTP must fail
     reused = client.post(
         "/api/v1/auth/reset-password",
-        json={"token": token, "new_password": "AnotherPass99"},
+        json={"email": "reset.me@example.com", "otp": otp, "new_password": "AnotherPass99"},
     )
     assert reused.status_code == 422
 

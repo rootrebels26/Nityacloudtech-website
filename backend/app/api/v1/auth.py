@@ -27,7 +27,7 @@ from app.core.security import (
     verify_password,
 )
 from app.models.identity import ROLE_USER, PasswordResetToken, RefreshToken, Role, User
-from app.services.email import send_password_reset_email
+from app.services.email import send_password_reset_otp_email
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -58,7 +58,8 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str = Field(min_length=16, max_length=256)
+    email: EmailStr
+    otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
     new_password: str = Field(min_length=8, max_length=128)
 
 
@@ -296,9 +297,9 @@ def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)) ->
     return _profile(db, user)
 
 
-RESET_TTL_MINUTES = 30
+RESET_TTL_MINUTES = 5
 GENERIC_FORGOT_MSG = (
-    "If an account exists for that email address, a password reset link has been sent."
+    "If an account exists for that email address, a 6-digit password reset OTP has been sent."
 )
 
 
@@ -308,7 +309,7 @@ def forgot_password(
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Rate-limited, non-enumerating password reset request via configured SMTP."""
+    """Rate-limited, non-enumerating password reset OTP request via configured SMTP."""
     ip = client_ip(request)
     email = payload.email.strip().lower()
     check_and_hit(
@@ -328,13 +329,25 @@ def forgot_password(
         return {"success": True, "message": GENERIC_FORGOT_MSG}
 
     now = utcnow()
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hash_refresh_token(raw_token)
-    reset_url = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={raw_token}"
+    otp = ""
+    token_hash = ""
+    for _ in range(12):
+        candidate = f"{secrets.randbelow(1_000_000):06d}"
+        candidate_hash = hash_refresh_token(f"otp:{user.email}:{candidate}")
+        collision = db.execute(
+            select(PasswordResetToken.id).where(PasswordResetToken.token_hash == candidate_hash)
+        ).scalar_one_or_none()
+        if collision is None:
+            otp = candidate
+            token_hash = candidate_hash
+            break
+    if not otp:
+        otp = f"{secrets.randbelow(1_000_000):06d}"
+        token_hash = hash_refresh_token(f"otp:{user.email}:{otp}")
 
-    email_res = send_password_reset_email(user.email, user.full_name, reset_url)
+    email_res = send_password_reset_otp_email(user.email, user.full_name, otp)
     if not email_res.sent:
-        # Never mislead the user with "reset link sent" and never invalidate previous valid tokens on SMTP failure.
+        # Never mislead the user with "OTP sent" and never invalidate previous valid OTPs on SMTP failure.
         raise AppError(
             status_code=503,
             code="email_delivery_failed",
@@ -365,24 +378,26 @@ def reset_password(
     request: Request,
     db: Session = Depends(get_db),
 ) -> dict:
-    """Consume a one-time reset token, set the new password, and revoke sessions."""
+    """Consume a one-time OTP (or legacy token), set the new password, and revoke sessions."""
     ip = client_ip(request)
     check_and_hit(
         db, "reset_ip", throttle_key("reset_ip", ip), limit=15, window_minutes=15, block_minutes=15
     )
 
-    token_hash = hash_refresh_token(payload.token.strip())
+    otp_code = payload.otp.strip()
+    token_hash = hash_refresh_token(f"otp:{str(payload.email).strip().lower()}:{otp_code}")
+
     now = utcnow()
     row = db.execute(
         select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
     ).scalar_one_or_none()
 
     if row is None or row.used_at is not None or row.expires_at <= now:
-        raise ValidationError("This password reset link is invalid or has expired.")
+        raise ValidationError("This OTP is invalid or has expired.")
 
     user = db.get(User, row.user_id)
     if user is None or not user.is_active or user.deleted_at is not None:
-        raise ValidationError("This password reset link is invalid or has expired.")
+        raise ValidationError("This OTP is invalid or has expired.")
 
     user.password_hash = hash_password(payload.new_password)
     user.must_change_password = False

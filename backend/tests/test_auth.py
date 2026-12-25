@@ -112,10 +112,10 @@ def test_forgot_password_smtp_failure_preserves_prior_token_and_returns_503(
 
     u = make_user("reset.smtp@example.com")
 
-    # 1. First request succeeds -> creates 1 active token
+    # 1. First request succeeds -> creates 1 active OTP token
     monkeypatch.setattr(
-        "app.api.v1.auth.send_password_reset_email",
-        lambda to_email, full_name, reset_url: EmailResult(sent=True, reason="ok"),
+        "app.api.v1.auth.send_password_reset_otp_email",
+        lambda to_email, full_name, otp: EmailResult(sent=True, reason="ok"),
     )
     r1 = client.post("/api/v1/auth/forgot-password", json={"email": u.email})
     assert r1.status_code == 200
@@ -124,8 +124,8 @@ def test_forgot_password_smtp_failure_preserves_prior_token_and_returns_503(
 
     # 2. Second request fails SMTP -> returns 503 and preserves tok1
     monkeypatch.setattr(
-        "app.api.v1.auth.send_password_reset_email",
-        lambda to_email, full_name, reset_url: EmailResult(sent=False, reason="smtp_error"),
+        "app.api.v1.auth.send_password_reset_otp_email",
+        lambda to_email, full_name, otp: EmailResult(sent=False, reason="smtp_error"),
     )
     r2 = client.post("/api/v1/auth/forgot-password", json={"email": u.email})
     assert r2.status_code == 503
@@ -142,42 +142,54 @@ def test_reset_password_expiry_single_use_and_replacement_invalidation(
     from app.services.email import EmailResult
 
     u = make_user("reset.lifecycle@example.com")
-    captured_urls: list[str] = []
+    captured_otps: list[str] = []
 
-    def _capture(to_email, full_name, reset_url):
-        captured_urls.append(reset_url)
+    def _capture(to_email, full_name, otp):
+        captured_otps.append(otp)
         return EmailResult(sent=True, reason="ok")
 
-    monkeypatch.setattr("app.api.v1.auth.send_password_reset_email", _capture)
+    monkeypatch.setattr("app.api.v1.auth.send_password_reset_otp_email", _capture)
 
     # Non-enumerating response for unknown email
     unknown = client.post("/api/v1/auth/forgot-password", json={"email": "nobody.here@example.com"})
     assert unknown.status_code == 200
 
-    # Issue token 1, then replace with token 2
+    # Issue OTP 1, then replace with OTP 2
     assert client.post("/api/v1/auth/forgot-password", json={"email": u.email}).status_code == 200
     assert client.post("/api/v1/auth/forgot-password", json={"email": u.email}).status_code == 200
-    tok1 = captured_urls[0].split("token=")[-1]
-    tok2 = captured_urls[1].split("token=")[-1]
-    assert tok1 != tok2
+    otp1, otp2 = captured_otps[0], captured_otps[1]
+    assert len(otp1) == 6 and otp1.isdigit()
+    assert len(otp2) == 6 and otp2.isdigit()
 
-    # Replaced token 1 must be rejected
-    r_old = client.post("/api/v1/auth/reset-password", json={"token": tok1, "new_password": "NewPassword123!"})
+    # Replaced OTP 1 must be rejected
+    r_old = client.post(
+        "/api/v1/auth/reset-password",
+        json={"email": u.email, "otp": otp1, "new_password": "NewPassword123!"},
+    )
     assert r_old.status_code == 422
 
-    # Token 2 succeeds once, then replay is rejected
-    r_ok = client.post("/api/v1/auth/reset-password", json={"token": tok2, "new_password": "NewPassword123!"})
+    # OTP 2 succeeds once, then replay is rejected
+    r_ok = client.post(
+        "/api/v1/auth/reset-password",
+        json={"email": u.email, "otp": otp2, "new_password": "NewPassword123!"},
+    )
     assert r_ok.status_code == 200
-    r_replay = client.post("/api/v1/auth/reset-password", json={"token": tok2, "new_password": "OtherPassword123!"})
+    r_replay = client.post(
+        "/api/v1/auth/reset-password",
+        json={"email": u.email, "otp": otp2, "new_password": "OtherPassword123!"},
+    )
     assert r_replay.status_code == 422
 
-    # Expired token is rejected
+    # Expired OTP is rejected
     assert client.post("/api/v1/auth/forgot-password", json={"email": u.email}).status_code == 200
-    tok3 = captured_urls[2].split("token=")[-1]
+    otp3 = captured_otps[2]
     row3 = db.query(PasswordResetToken).filter(PasswordResetToken.user_id == u.id, PasswordResetToken.used_at.is_(None)).one()
     row3.expires_at = utcnow() - timedelta(minutes=1)
     db.commit()
-    r_exp = client.post("/api/v1/auth/reset-password", json={"token": tok3, "new_password": "ExpiredPassword123!"})
+    r_exp = client.post(
+        "/api/v1/auth/reset-password",
+        json={"email": u.email, "otp": otp3, "new_password": "ExpiredPassword123!"},
+    )
     assert r_exp.status_code == 422
 
 

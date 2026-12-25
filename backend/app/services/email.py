@@ -68,6 +68,33 @@ def send_email(
         return EmailResult(sent=False, reason="smtp_error")
 
 
+def send_password_reset_otp_email(to_email: str, full_name: str, otp: str) -> EmailResult:
+    safe_name = html.escape(full_name or "there")
+    safe_otp = html.escape(otp)
+    subject = "Your Nitya CloudTech password reset OTP"
+    text_body = (
+        f"Hi {full_name or 'there'},\n\n"
+        "We received a request to reset your Nitya CloudTech password.\n"
+        f"Your 6-digit verification OTP is: {otp}\n\n"
+        "This OTP expires in 5 minutes and can only be used once.\n"
+        "If you did not request this, you can safely ignore this email."
+    )
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;"
+        "background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;'>"
+        "<h2 style='margin:0 0 12px;color:#0f172a;'>Password Reset OTP</h2>"
+        f"<p style='margin:0 0 14px;'>Hi {safe_name},</p>"
+        "<p style='margin:0 0 16px;line-height:1.5;'>Use the 6-digit OTP below to reset your "
+        "Nitya CloudTech password. It expires in 5 minutes and can only be used once.</p>"
+        f"<div style='margin:0 0 20px;padding:14px 20px;background:#eef2ff;border:1px solid #c7d2fe;"
+        "border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#202658;'>"
+        f"{safe_otp}</div>"
+        "<p style='margin:0;font-size:12px;color:#64748b;'>If you did not request this, "
+        "you can ignore this message.</p></div>"
+    )
+    return send_email(to_email, subject, html_body, text_body)
+
+
 def send_password_reset_email(to_email: str, full_name: str, reset_url: str) -> EmailResult:
     safe_name = html.escape(full_name or "there")
     safe_url = html.escape(reset_url, quote=True)
