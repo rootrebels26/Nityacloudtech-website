@@ -9,10 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from sqlalchemy import delete  # noqa: E402
+from sqlalchemy import select  # noqa: E402
 
 from app.core.db import SessionLocal  # noqa: E402
 from app.models.catalog import COURSE_LIVE, COURSE_RECORDED, COURSE_WORKSHOP, Course, CourseVideo  # noqa: E402
+from app.models.commerce import Enrollment, OrderItem  # noqa: E402
 
 COURSES = [
     # ------------------------------------------------------------------
@@ -485,26 +486,55 @@ COURSES = [
 def main() -> None:
     db = SessionLocal()
     try:
-        # Remove all existing courses across all types (live, recorded, workshop)
-        db.execute(delete(CourseVideo))
-        db.execute(delete(Course))
+        keep_keys = {(raw["type"], raw["slug"]) for raw in COURSES}
+
+        # Remove or archive any courses not in the canonical 18-course list
+        existing_all = db.execute(select(Course)).scalars().all()
+        for existing in existing_all:
+            if (existing.type, existing.slug) in keep_keys:
+                continue
+            has_enr = db.execute(
+                select(Enrollment.id).where(Enrollment.course_id == existing.id).limit(1)
+            ).first()
+            has_ord = db.execute(
+                select(OrderItem.id).where(OrderItem.course_id == existing.id).limit(1)
+            ).first()
+            if has_enr or has_ord:
+                existing.status = "archived"
+                existing.enrollment_open = False
+            else:
+                db.delete(existing)
         db.flush()
 
         for raw in COURSES:
             data = dict(raw)
             videos = data.pop("videos", [])
-            course = Course(**data, status="published", enrollment_open=True)
-            db.add(course)
-            db.flush()
-            for idx, v in enumerate(videos):
-                db.add(
-                    CourseVideo(
-                        course_id=course.id,
-                        title=v["title"],
-                        vdocipher_video_id=v.get("vdocipher_video_id"),
-                        sort_order=idx,
+            course = db.execute(
+                select(Course).where(Course.type == data["type"], Course.slug == data["slug"])
+            ).scalar_one_or_none()
+            if course is None:
+                course = Course(**data, status="published", enrollment_open=True)
+                db.add(course)
+                db.flush()
+            else:
+                for key, val in data.items():
+                    setattr(course, key, val)
+                course.status = "published"
+                course.enrollment_open = True
+                db.flush()
+
+            if videos and not db.execute(
+                select(CourseVideo.id).where(CourseVideo.course_id == course.id).limit(1)
+            ).first():
+                for idx, v in enumerate(videos):
+                    db.add(
+                        CourseVideo(
+                            course_id=course.id,
+                            title=v["title"],
+                            vdocipher_video_id=v.get("vdocipher_video_id"),
+                            sort_order=idx,
+                        )
                     )
-                )
         db.commit()
         print(f"Synced {len(COURSES)} courses (10 live, 3 recorded, 5 workshops/bootcamps).")
     finally:
